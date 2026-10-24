@@ -1608,7 +1608,7 @@
     </div>
 
     <h1>Timesheet Creator</h1>
-    <div id="appBuildTag">Build 15 · 2026-10-12</div>
+    <div id="appBuildTag">Build 16 · 2026-10-23</div>
 
     <div class="tabs">
       <button type="button" class="tab-btn active" data-tab="timesheetTab"><i class="fas fa-clock"></i> Timesheet</button>
@@ -6158,6 +6158,31 @@
         return draftAddress.trim();
       }
 
+      const ADDR_MISMATCH_NOTE = 'Different address than this invoice';
+
+      // Distinct (normalized) addresses across a list of entries; returns the
+      // original-cased address for each. Entries with no address are ignored.
+      function getDistinctEntryAddresses(entryList) {
+        const seen = new Map();
+        (entryList || []).forEach(e => {
+          const raw = getEntryAddress(e);
+          const norm = normalizeDraftAddress(raw);
+          if (norm && !seen.has(norm)) seen.set(norm, raw);
+        });
+        return [...seen.values()];
+      }
+
+      // The address the invoice is locked to: a saved draft's address wins;
+      // otherwise the one address shared by the currently checked entries.
+      // Returns '' when nothing is checked, or when the checked entries already
+      // disagree (the warning banner and save/PDF guards cover that case).
+      function getActiveInvoiceAddressLock(currentInvoiceId, checkedEntries) {
+        const draftAddr = normalizeDraftAddress(getLockedDraftAddress(currentInvoiceId));
+        if (draftAddr) return draftAddr;
+        const distinct = getDistinctEntryAddresses(checkedEntries);
+        return distinct.length === 1 ? normalizeDraftAddress(distinct[0]) : '';
+      }
+
       function setClientAddressFromFiltered(filtered) {
         const addrField = document.getElementById('clientAddress');
         const singleAddress = getSingleFilteredAddress(filtered);
@@ -6388,8 +6413,11 @@
 
         const currentInvoiceId = document.getElementById('invoiceId').value.trim();
         const currentIds = selectedIds ?? getSelectedInvoiceEntryIds();
-        const lockedDraftAddress = getLockedDraftAddress(currentInvoiceId);
-        const normalizedLockedDraftAddress = normalizeDraftAddress(lockedDraftAddress);
+        const currentIdStrs = currentIds.map(String);
+        const normalizedLockedDraftAddress = getActiveInvoiceAddressLock(
+          currentInvoiceId,
+          getAllEntriesForInvoicing().filter(e => currentIdStrs.includes(String(e.id)))
+        );
         const filterVal = (document.getElementById('entrySelectorFilter')?.value || '').toLowerCase().trim();
         const statusFilterVal = document.getElementById('entryStatusFilter')?.value || 'all';
 
@@ -6438,14 +6466,17 @@
           const addressMismatch = !!(normalizedLockedDraftAddress && entryAddress && normalizeDraftAddress(entryAddress) !== normalizedLockedDraftAddress);
           const isLocked = invoicedToOtherInvoice || linkedToOtherDraft || addressMismatch;
           const isChecked = (currentIds.includes(e.id) || isSameInvoice) && !addressMismatch;
-          const statusNote = addressMismatch
-            ? 'Address mismatch with loaded draft'
-            : isInvoiced
-              ? `Invoiced${e.invoiceId ? ` (${esc(e.invoiceId)})` : ''}${isSameInvoice ? ' — editable' : ''}`
-              : e.billingStatus === 'draft-linked'
-                ? `Draft Linked${e.invoiceId ? ` (${esc(e.invoiceId)})` : ''}`
-                : 'Unbilled';
-          return { isLocked, isChecked, statusNote };
+          const baseNote = isInvoiced
+            ? `Invoiced${e.invoiceId ? ` (${esc(e.invoiceId)})` : ''}${isSameInvoice ? ' — editable' : ''}`
+            : e.billingStatus === 'draft-linked'
+              ? `Draft Linked${e.invoiceId ? ` (${esc(e.invoiceId)})` : ''}`
+              : 'Unbilled';
+          const statusNote = addressMismatch ? ADDR_MISMATCH_NOTE : baseNote;
+          return {
+            isLocked, isChecked, statusNote, baseNote,
+            hardLocked: !!(invoicedToOtherInvoice || linkedToOtherDraft),
+            addr: normalizeDraftAddress(entryAddress)
+          };
         }
 
         function renderGroups(entryList, container) {
@@ -6518,7 +6549,7 @@
             rowsContainer.dataset.groupRows = groupId;
             rowsContainer.style.display = groupOpen ? 'block' : 'none';
 
-            metas.forEach(({ e, isLocked, isChecked, statusNote }) => {
+            metas.forEach(({ e, isLocked, isChecked, statusNote, baseNote, hardLocked, addr }) => {
               const row = document.createElement('label');
               row.className = 'selector-row';
               row.dataset.groupMember = groupId;
@@ -6530,6 +6561,8 @@
               cb.value = e.id;
               if (isChecked) cb.checked = true;
               if (isLocked) cb.disabled = true;
+              cb.dataset.addr = addr;
+              cb.dataset.hard = hardLocked ? '1' : '';
 
               const strong = document.createElement('strong');
               strong.textContent = formatDate(e.dateStr);
@@ -6537,6 +6570,7 @@
               const br = document.createElement('br');
 
               const small = document.createElement('small');
+              small.dataset.baseNote = baseNote;
               small.textContent = `${to12hr(e.timeIn)} - ${to12hr(e.timeOut)} | ${statusNote}`;
 
               row.appendChild(cb);
@@ -6639,6 +6673,7 @@
               }
             }
             _syncGroupHeaderFromMember(cb, box);
+            applyInvoiceAddressLock(box);
             populateInvoiceFromEntries();
             updateInvoiceSummary();
             saveInvoiceSession();
@@ -6672,11 +6707,62 @@
               }
             });
             groupCb.indeterminate = false;
+            applyInvoiceAddressLock(box);
             populateInvoiceFromEntries();
             updateInvoiceSummary();
             saveInvoiceSession();
           });
         });
+
+        // Apply the address lock to whatever is checked right now (also shows
+        // the warning banner if a restored selection already mixes addresses)
+        applyInvoiceAddressLock(box);
+      }
+
+      // Re-evaluates which unchecked entries must be disabled because they are
+      // from a different address than the work already checked — without
+      // re-rendering, so scroll position and expanded groups are untouched.
+      function applyInvoiceAddressLock(box) {
+        if (!box) return;
+        const currentInvoiceId = document.getElementById('invoiceId').value.trim();
+        const checkedIds = new Set([...box.querySelectorAll('.invoice-entry-check:checked')].map(cb => String(cb.value)));
+        const checkedEntries = getAllEntriesForInvoicing().filter(e => checkedIds.has(String(e.id)));
+        const lock = getActiveInvoiceAddressLock(currentInvoiceId, checkedEntries);
+        const distinct = getDistinctEntryAddresses(checkedEntries);
+
+        box.querySelectorAll('.invoice-entry-check').forEach(cb => {
+          const mismatch = !!(lock && cb.dataset.addr && cb.dataset.addr !== lock);
+          const blockedByAddress = mismatch && !cb.checked;
+          cb.disabled = cb.dataset.hard === '1' || blockedByAddress;
+          const small = cb.closest('label')?.querySelector('small');
+          if (small && small.dataset.baseNote !== undefined) {
+            const timePart = small.textContent.split(' | ')[0];
+            small.textContent = `${timePart} | ${blockedByAddress ? ADDR_MISMATCH_NOTE : small.dataset.baseNote}`;
+          }
+        });
+
+        box.querySelectorAll('[data-group-header]').forEach(groupCb => {
+          const gid = groupCb.dataset.groupHeader;
+          const members = [...box.querySelectorAll(`.selector-row[data-group-member="${gid}"] .invoice-entry-check`)];
+          const selectable = members.filter(c => !c.disabled);
+          const n = selectable.filter(c => c.checked).length;
+          groupCb.disabled = selectable.length === 0;
+          groupCb.checked = selectable.length > 0 && n === selectable.length;
+          groupCb.indeterminate = n > 0 && n < selectable.length;
+        });
+
+        let warn = box.querySelector('[data-addr-warning]');
+        if (distinct.length > 1) {
+          if (!warn) {
+            warn = document.createElement('div');
+            warn.dataset.addrWarning = '1';
+            warn.style.cssText = 'padding:.55rem .8rem;background:rgba(220,53,69,.28);color:#ffb3b3;font-size:.85rem;font-weight:600;';
+            box.insertBefore(warn, box.firstChild);
+          }
+          warn.textContent = '⚠ Checked entries are from different addresses. Uncheck one set before saving or generating.';
+        } else if (warn) {
+          warn.remove();
+        }
       }
 
       function _syncGroupHeaderFromMember(changedCb, box) {
@@ -6862,9 +6948,15 @@
           alert('Enter or load an Invoice / Work Order ID first.');
           return;
         }
+        const _pickedIds = getSelectedInvoiceEntryIds();
+        const _pickedAddrs = getDistinctEntryAddresses(getAllEntriesForInvoicing().filter(e => _pickedIds.includes(e.id)));
+        if (_pickedAddrs.length > 1) {
+          alert('The checked entries are from different addresses:\n\n' + _pickedAddrs.join('\n') + '\n\nUncheck one set before saving this draft.');
+          return;
+        }
         commitNewMaterialsFromInvoice();
 
-        let selectedIds = getSelectedInvoiceEntryIds();
+        let selectedIds = _pickedIds;
         const existingDraft = invoices[invoiceId];
         let isAppendingToExistingDraft = false;
 
@@ -7968,6 +8060,13 @@
         loading.style.display = 'block';
 
         try {
+          // Never build an invoice from work at more than one address
+          const _pdfAddrs = getDistinctEntryAddresses(getSelectedInvoiceEntries());
+          if (_pdfAddrs.length > 1) {
+            alert('The checked entries are from different addresses:\n\n' + _pdfAddrs.join('\n') + '\n\nUncheck one set, then generate again.');
+            return;
+          }
+
           // Snapshot the live session immediately. If the OS backgrounds/reloads
           // the PWA during PDF generation or the native save/share sheet (a known
           // iOS issue), loadInvoiceSession() restores from this snapshot — so it
@@ -8329,6 +8428,12 @@
           if (copyType !== 'boss') {
             markSelectedEntriesAsInvoiced(invoiceId);
             clearInvoice(true, true);
+            // The Saved Drafts dropdown was built before this draft became
+            // invoiced — rebuild it so the archived draft drops out of the list
+            const draftSel = document.getElementById('invoiceDraftList');
+            if (draftSel) draftSel.value = '';
+            refreshInvoiceDraftList();
+            renderTable();
           }
         } catch (err) {
           alert((copyType === 'boss' ? 'Boss copy' : 'Invoice') + ' generation failed. Please refresh and try again.');
