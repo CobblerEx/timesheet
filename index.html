@@ -1608,7 +1608,7 @@
     </div>
 
     <h1>Timesheet Creator</h1>
-    <div id="appBuildTag">Build 16 · 2026-10-23</div>
+    <div id="appBuildTag">Build 17 · 2026-11-14</div>
 
     <div class="tabs">
       <button type="button" class="tab-btn active" data-tab="timesheetTab"><i class="fas fa-clock"></i> Timesheet</button>
@@ -4428,6 +4428,106 @@
         }
       }
 
+      // ── File delivery (iOS standalone-PWA safe) ─────────────────────────────
+      // Same reasoning as deliverGeneratedPdf(): a hidden <a download> click
+      // navigates a standalone iOS PWA to the blob: URL instead of saving, so in
+      // standalone mode use the Web Share API with a File (native sheet overlays
+      // the app). navigator.share() is reached with NO await before it so the
+      // click's user-gesture context is still alive. Plain anchor download is
+      // the fallback and the normal path in a regular browser tab.
+      async function deliverGeneratedFile(data, filename, mimeType) {
+        const downloadViaAnchor = () => {
+          const blob = new Blob([data], { type: mimeType });
+          const url  = URL.createObjectURL(blob);
+          const a    = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 2000);
+        };
+
+        if (!isStandalonePwa()) { downloadViaAnchor(); return; }
+
+        try {
+          const file = new File([data], filename, { type: mimeType });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file] });
+            return;
+          }
+        } catch (err) {
+          if (err?.name === 'AbortError') return; // person dismissed the sheet — done
+          console.warn('File share failed, falling back to anchor download:', err);
+        }
+        downloadViaAnchor();
+      }
+
+      // ── Timesheet Excel (shared by Generate Excel and New Day) ──────────────
+      // ONE builder for the sheet layout, so the Generate Excel button and the
+      // New Day file can never drift apart. Takes plain values (not form fields)
+      // so New Day can build from a snapshot of the day being closed.
+      function buildTimesheetWorkbook(employee, dateStr, dayEntries) {
+        const wb = XLSX.utils.book_new();
+        const data = [
+          [`Timesheet - ${employee || ''}`, `Date: ${formatDate(dateStr)}`],
+          [],
+          ['Job Name', 'Address', 'Time In', 'Time Out', 'Hours', 'Description', 'Status', 'Invoice ID']
+        ];
+
+        let totalDec = 0;
+        (dayEntries || []).forEach(e => {
+          const inDec  = timeToDecimal(e.timeIn  || '0:00');
+          const outDec = timeToDecimal(e.timeOut || '0:00');
+          const dur = outDec >= inDec ? outDec - inDec : outDec - inDec + 24;
+          totalDec += dur;
+          data.push([
+            e.jobName || '',
+            e.address || '',
+            to12hr(e.timeIn),
+            to12hr(e.timeOut),
+            formatHours(dur),
+            e.description || '',
+            e.billingStatus || 'unbilled',
+            e.invoiceId || ''
+          ]);
+        });
+
+        const { h, m } = decimalToHM(totalDec);
+        data.push([]);
+        data.push(['TOTAL', '', '', '', `${h}:${m.toString().padStart(2,'0')}`, '', '', '']);
+
+        const ws = XLSX.utils.aoa_to_sheet(data);
+        ws['!cols'] = [{wch:20},{wch:30},{wch:14},{wch:14},{wch:10},{wch:40},{wch:14},{wch:18}];
+        XLSX.utils.book_append_sheet(wb, ws, 'Timesheet');
+        return wb;
+      }
+
+      function timesheetExcelFilename(employee, dateStr) {
+        // Same pattern Generate Excel always used; only characters that are
+        // illegal in file names are removed.
+        const name = String(employee || '').replace(/[\\/:*?"<>|]/g, '').trim();
+        return (name ? name + '_' : '') + 'Timesheet_' + dateStr + '.xlsx';
+      }
+
+      // Used by New Day: build from the snapshot, hand the file to the share sheet.
+      function deliverTimesheetDayExcel(dateStr, dayEntries, employee) {
+        if (!dayEntries || !dayEntries.length) return;
+        try {
+          if (typeof XLSX === 'undefined') throw new Error('XLSX not loaded');
+          const wb = buildTimesheetWorkbook(employee, dateStr, dayEntries);
+          const bytes = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+          deliverGeneratedFile(
+            bytes,
+            timesheetExcelFilename(employee, dateStr),
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+          );
+        } catch (err) {
+          console.warn('Timesheet Excel generation failed:', err);
+          // Non-blocking — new day still proceeds
+        }
+      }
+
       // ── Timesheet Day PDF ─────────────────────────────────────────────────────
       async function generateTimesheetDayPdf(dateStr, dayEntries, employee) {
         if (!dayEntries || !dayEntries.length) return;
@@ -4525,11 +4625,12 @@
 
         const archived = archiveCurrentTimesheetDay();
 
-        // Generate PDF of the day being closed. Fire-and-forget — this must NOT
-        // block the archiving/clear/render below on the share sheet being
+        // Hand over an Excel file of the day being closed. Fire-and-forget — this
+        // must NOT block the archiving/clear/render below on the share sheet being
         // dismissed, or the app appears to hang until the person deals with it.
+        // (generateTimesheetDayPdf() is intentionally left in place, just unused here.)
         if (entriesSnap.length) {
-          generateTimesheetDayPdf(currentDate, entriesSnap, employee);
+          deliverTimesheetDayExcel(currentDate, entriesSnap, employee);
         }
 
         entries = [];
@@ -4552,7 +4653,7 @@
           alert((archived
             ? `Archived ${currentDate} and started a new day on ${nextDate}.`
             : `Started a new day on ${nextDate}.`) +
-            (entriesSnap.length ? '\n\nTimesheet PDF ready — save or share it from the sheet that opened.' : ''));
+            (entriesSnap.length ? '\n\nTimesheet Excel file ready — save or share it from the sheet that opened.' : ''));
         }, 300);
       }
 
@@ -7674,7 +7775,7 @@
           return;
         }
 
-        if (confirm('Archive the current day, clear the timesheet, and move to the next date?')) {
+        if (confirm('Archive the current day, download its Excel file, clear the timesheet, and move to the next date?')) {
           startNewDay();
         }
       };
@@ -7915,43 +8016,10 @@
         document.getElementById('loading').style.display = 'block';
         setTimeout(() => {
           try {
-            const wb = XLSX.utils.book_new();
-            const data = [
-              [`Timesheet - ${document.getElementById('employee').value}`, `Date: ${formatDate(document.getElementById('sessionDate').value)}`],
-              [],
-              ['Job Name', 'Address', 'Time In', 'Time Out', 'Hours', 'Description', 'Status', 'Invoice ID']
-            ];
-
-            let totalDec = 0;
-            entries.forEach(e => {
-              const dur = timeToDecimal(e.timeOut) >= timeToDecimal(e.timeIn)
-                ? timeToDecimal(e.timeOut) - timeToDecimal(e.timeIn)
-                : timeToDecimal(e.timeOut) - timeToDecimal(e.timeIn) + 24;
-
-              totalDec += dur;
-
-              data.push([
-                e.jobName,
-                e.address || '',
-                to12hr(e.timeIn),
-                to12hr(e.timeOut),
-                formatHours(dur),
-                e.description || '',
-                e.billingStatus || 'unbilled',
-                e.invoiceId || ''
-              ]);
-            });
-
-            const { h, m } = decimalToHM(totalDec);
-            data.push([]);
-            data.push(['TOTAL', '', '', '', `${h}:${m.toString().padStart(2,'0')}`, '', '', '']);
-
-            const ws = XLSX.utils.aoa_to_sheet(data);
-            ws['!cols'] = [
-              {wch:20},{wch:30},{wch:14},{wch:14},{wch:10},{wch:40},{wch:14},{wch:18}
-            ];
-            XLSX.utils.book_append_sheet(wb, ws, 'Timesheet');
-            XLSX.writeFile(wb, `${document.getElementById('employee').value}_Timesheet_${document.getElementById('sessionDate').value}.xlsx`);
+            const employee = document.getElementById('employee').value;
+            const dateStr  = document.getElementById('sessionDate').value;
+            const wb = buildTimesheetWorkbook(employee, dateStr, entries);
+            XLSX.writeFile(wb, timesheetExcelFilename(employee, dateStr));
           } catch(e) {
             alert('Export failed');
             console.error(e);
