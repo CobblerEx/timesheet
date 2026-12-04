@@ -7384,7 +7384,30 @@
       });
 
       document.getElementById('goToInvoice').addEventListener('click', () => { _invoiceTabUserVisited = true; setActiveTab('invoiceTab'); });
-      document.getElementById('toggleArchiveButton').addEventListener('click', () => toggleArchiveDrawer());
+      // Scroll the archive drawer to the top of the screen after it opens.
+      // Wait for the .35s open transition to end. Before that, the page is too
+      // short to scroll to the panel. Only the Archived Timesheets button
+      // calls this. restoreArchiveDay() also opens the drawer, but must not scroll.
+      let _archiveScrollTimer = null;
+      function scrollToArchivePanel() {
+        const panel = document.getElementById('archivePanel');
+        if (!panel) return;
+        clearTimeout(_archiveScrollTimer);
+        _archiveScrollTimer = setTimeout(() => {
+          if (panel.dataset.open !== 'true') return; // closed again before scroll
+          panel.style.scrollMarginTop = '0.75rem';
+          panel.scrollIntoView({
+            behavior: ('scrollBehavior' in document.documentElement.style) ? 'smooth' : 'auto',
+            block: 'start'
+          });
+        }, 380);
+      }
+
+      document.getElementById('toggleArchiveButton').addEventListener('click', () => {
+        toggleArchiveDrawer();
+        const panel = document.getElementById('archivePanel');
+        if (panel && panel.dataset.open === 'true') scrollToArchivePanel();
+      });
       document.getElementById('hideArchiveButton')?.addEventListener('click', () => toggleArchiveDrawer(false));
       document.getElementById('archiveDates').addEventListener('change', () => {
         loadArchiveDay();
