@@ -1459,6 +1459,36 @@
       #quickTextImport .qti-hint code { background:rgba(255,69,0,.1); border:1px solid rgba(255,69,0,.25); border-radius:4px; padding:.05rem .35rem; color:#ffb08a; font-size:.75rem; }
       #qtiInput { width:100%; height:130px; resize:vertical; font-family:monospace; font-size:.82rem; }
       #qtiParseBtn { background:#17a2b8; }
+      #qtiAiBtn { background:#7b4dff; }
+      #qtiAiBtn[disabled] { opacity:.6; cursor:wait; }
+      #qtiAiCfgBtn { background:#444; padding:.45rem .7rem; }
+      #qtiAiSettings { display:none; margin-top:.75rem; padding:.75rem; border:1px solid rgba(123,77,255,.45); border-radius:8px; background:rgba(123,77,255,.07); }
+      #qtiAiSettings.open { display:block; }
+      #qtiAiSettings label { display:block; font-size:.8rem; margin-bottom:.5rem; }
+      #qtiAiSettings select, #qtiAiSettings input { width:100%; }
+      #qtiAiSettings .qti-ai-note { font-size:.74rem; color:#999; line-height:1.5; margin:.25rem 0 .6rem; }
+      #qtiAiSettings .qti-ai-note a { color:#b79bff; }
+      #qtiAiSettings .qti-ai-row { display:flex; gap:.5rem; flex-wrap:wrap; }
+      #qtiAiSaveBtn { background:#28a745; }
+      /* ── Job timer (Start / Stop with GPS) ── */
+      #jobTimerBox { margin:.25rem 0 .9rem; padding:.7rem .8rem; border:1px solid rgba(61,220,132,.45); border-radius:10px; background:rgba(61,220,132,.06); }
+      #jobTimerBox .jt-row { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; }
+      #jobTimerStartBtn { background:#28a745; margin:0; }
+      #jobTimerStopBtn { background:#dc3545; margin:0; display:none; }
+      #jobTimerCancelBtn { background:#555; margin:0; display:none; padding:.45rem .7rem; }
+      #jobTimerClock { font-family:monospace; font-size:1.15rem; color:#3ddc84; font-weight:700; display:none; }
+      #jobTimerInfo { font-size:.78rem; color:#bbb; margin-top:.4rem; line-height:1.45; }
+      #jobTimerInfo.err { color:#ff6b7a; }
+      #jobTimerInfo.ok { color:#7CFF9B; }
+      .entry-gps-link { font-size:.75rem; color:#3ddc84; text-decoration:none; white-space:nowrap; }
+      #laborAiRow { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; margin:.4rem 0 0; }
+      #laborAiBtn { background:#7b4dff; padding:.4rem .8rem; font-size:.85rem; min-height:auto; margin:0; }
+      #laborAiBtn[disabled] { opacity:.6; cursor:wait; }
+      #laborAiUndoBtn { background:#555; padding:.4rem .8rem; font-size:.85rem; min-height:auto; margin:0; display:none; }
+      #laborAiStatus { font-size:.78rem; color:#bbb; }
+      #laborAiStatus.ok { color:#7CFF9B; }
+      #laborAiStatus.err { color:#ff6b7a; }
+      #qtiAiDelBtn { background:#555; }
       #qtiImportBtn { background:#28a745; }
       #qtiClearBtn  { background:#555; }
       #qtiStatus { font-size:.8rem; margin:.5rem 0 0; min-height:1.2em; }
@@ -1692,6 +1722,16 @@
           <div id="addressHistory"></div>
         </label>
 
+        <div id="jobTimerBox">
+          <div class="jt-row">
+            <button type="button" id="jobTimerStartBtn">▶ Start Job</button>
+            <span id="jobTimerClock">0:00:00</span>
+            <button type="button" id="jobTimerStopBtn">⏹ Stop Job</button>
+            <button type="button" id="jobTimerCancelBtn">✕ Cancel</button>
+          </div>
+          <div id="jobTimerInfo">Push Start when you get to the job. Push Stop when you leave. The app saves the times and your GPS location.</div>
+        </div>
+
         <div class="time-row">
           <label>Time In: <select id="timeIn"></select></label>
           <label>Time Out: <select id="timeOut"></select></label>
@@ -1825,7 +1865,32 @@
             </label>
             <div style="margin-top:.6rem;display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
               <button type="button" id="qtiParseBtn">🔍 Parse</button>
+              <button type="button" id="qtiAiBtn">✨ AI Parse</button>
+              <button type="button" id="qtiAiCfgBtn" aria-expanded="false" aria-controls="qtiAiSettings" title="AI settings">⚙️ AI</button>
               <div id="qtiStatus"></div>
+            </div>
+            <div id="qtiAiSettings">
+              <label>AI provider:
+                <select id="qtiAiProvider">
+                  <option value="gemini">Google Gemini (free key)</option>
+                  <option value="groq">Groq (free key)</option>
+                </select>
+              </label>
+              <div class="qti-ai-note" id="qtiAiKeyHelp"></div>
+              <label>API key:
+                <input id="qtiAiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your free API key"/>
+              </label>
+              <label>Model:
+                <input id="qtiAiModel" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"/>
+              </label>
+              <div class="qti-ai-note">
+                The key stays on this phone only. It is not in Backup Data.
+                AI Parse sends the pasted notes to the provider. Free plans can use your text to improve their AI. Do not paste card numbers or passwords.
+              </div>
+              <div class="qti-ai-row">
+                <button type="button" id="qtiAiSaveBtn">💾 Save</button>
+                <button type="button" id="qtiAiDelBtn">🗑 Remove key</button>
+              </div>
             </div>
             <div id="qtiPreviewWrap">
               <table id="qtiPreviewTable">
@@ -2033,6 +2098,11 @@
 
         <label style="margin-top:1rem;">Labor Description:
           <textarea id="laborDescription" placeholder="Service summary auto-filled from your selected timesheet entries."></textarea>
+          <span id="laborAiRow">
+            <button type="button" id="laborAiBtn" title="Rewrite as clear customer text with AI">✨ AI Write</button>
+            <button type="button" id="laborAiUndoBtn">↩ Undo</button>
+            <span id="laborAiStatus"></span>
+          </span>
           <small class="muted-note" id="laborDescSyncHint" style="display:none;color:#ffb08a;">
             Description edited. <button type="button" id="syncDescToTimesheetBtn" style="background:none;border:none;color:#ff4500;text-decoration:underline;cursor:pointer;font-size:.88rem;padding:0;min-height:auto;">Update matching timesheet entries</button>
           </small>
@@ -2699,6 +2769,17 @@
       });
       timeIn.value = '08:00';
       timeOut.value = '08:30';
+
+      // Add an exact-minute option (e.g. 08:47) to a time select if it is not there.
+      function ensureTimeOption(sel, mil) {
+        if (!sel || !/^\d{2}:\d{2}$/.test(mil || '')) return;
+        if ([...sel.options].some(o => o.value === mil)) return;
+        const h = +mil.slice(0, 2), m = mil.slice(3);
+        const disp = `${h === 0 ? 12 : h > 12 ? h - 12 : h}:${m} ${h < 12 ? 'AM' : 'PM'}`;
+        const opt = new Option(disp, mil);
+        const after = [...sel.options].find(o => o.value > mil);
+        sel.add(opt, after || null);
+      }
       document.getElementById('sessionDate').value = new Date().toISOString().split('T')[0];
 
       document.getElementById('jobType').addEventListener('change', function() {
@@ -7422,11 +7503,21 @@
       document.getElementById('downloadArchiveCSVButton').addEventListener('click', downloadSelectedArchiveCSV);
       document.getElementById('downloadAllArchivesButton').addEventListener('click', downloadAllArchivesZip);
 
+      function gpsLinkHtml(e) {
+        const g = e && e.gps && (e.gps.start || e.gps.end);
+        if (!g || typeof g.lat !== 'number' || typeof g.lng !== 'number') return '';
+        const ll = `${g.lat.toFixed(6)},${g.lng.toFixed(6)}`;
+        const acc = typeof g.acc === 'number' ? ` ±${Math.round(g.acc)} m` : '';
+        return `<br><a class="entry-gps-link" href="https://maps.apple.com/?ll=${ll}&q=${encodeURIComponent(e.jobName || 'Job site')}" target="_blank" rel="noopener" title="GPS at job start${acc}">📍 Map${esc(acc)}</a>`;
+      }
+
       function editEntry(i) {
         const e = entries[i];
         document.getElementById('jobName').value = e.jobName;
         document.getElementById('address').value = e.address || '';
         document.getElementById('customerNameInput').value = e.customerName || '';
+        ensureTimeOption(document.getElementById('timeIn'), e.timeIn);
+        ensureTimeOption(document.getElementById('timeOut'), e.timeOut);
         document.getElementById('timeIn').value = e.timeIn;
         document.getElementById('timeOut').value = e.timeOut;
         document.getElementById('description').value = e.description || '';
@@ -7489,7 +7580,7 @@
 
           tr.innerHTML = `
             <td>${esc(formatDate(e.dateStr))}</td>
-            <td><strong>${esc(e.jobName)}</strong><br><small>${esc(e.address || '')}</small></td>
+            <td><strong>${esc(e.jobName)}</strong><br><small>${esc(e.address || '')}</small>${gpsLinkHtml(e)}</td>
             <td>${esc(to12hr(e.timeIn))}</td>
             <td>${esc(to12hr(e.timeOut))}</td>
             <td>${esc(formatHours(duration))}</td>
@@ -7726,6 +7817,10 @@
           billingStatus: existing?.billingStatus || 'unbilled',
           invoiceId: existing?.invoiceId || ''
         };
+        // GPS from Start / Stop Job (new) or kept from the old entry (edit)
+        const _gps = window._pendingJobGps || existing?.gps;
+        if (_gps) entry.gps = _gps;
+        window._pendingJobGps = null;
 
         if (idx === -1) {
           entries.push(entry);
@@ -10776,6 +10871,220 @@
           setStatus(`✓ ${_parsed.length} entr${_parsed.length===1?'y':'ies'} parsed — edit any cell, then click "Add to Timesheet".`, 'ok');
         });
 
+        // ── AI Parse (free cloud key: Gemini or Groq) ─────────────────────────
+        const AI_CFG_KEY = 'qtiAiCfg';
+        const AI_PROVIDERS = {
+          gemini: {
+            defaultModel: 'gemini-3.5-flash-lite',
+            help: 'Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> (Google account needed).'
+          },
+          groq: {
+            defaultModel: 'llama-3.3-70b-versatile',
+            help: 'Get a free key at <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>.'
+          }
+        };
+
+        function loadAiCfg() {
+          let c = {};
+          try { c = JSON.parse(localStorage.getItem(AI_CFG_KEY) || '{}') || {}; } catch (e) { c = {}; }
+          if (!AI_PROVIDERS[c.provider]) c.provider = 'gemini';
+          c.keys = c.keys || {};
+          c.models = c.models || {};
+          return c;
+        }
+        function saveAiCfg(c) {
+          try { localStorage.setItem(AI_CFG_KEY, JSON.stringify(c)); return true; } catch (e) { return false; }
+        }
+
+        function fillAiForm(c, provider) {
+          document.getElementById('qtiAiProvider').value = provider;
+          document.getElementById('qtiAiKey').value = c.keys[provider] || '';
+          document.getElementById('qtiAiModel').value = c.models[provider] || AI_PROVIDERS[provider].defaultModel;
+          document.getElementById('qtiAiKeyHelp').innerHTML = AI_PROVIDERS[provider].help;
+        }
+
+        function todayISO() {
+          const t = new Date();
+          return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
+        }
+
+        function buildAiPrompt(notes) {
+          const today = todayISO();
+          const dow = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date().getDay()];
+          return [
+            'You convert an HVAC / gas technician\'s freeform job notes into timesheet entries.',
+            `Today is ${dow} ${today}.`,
+            'Return ONLY JSON in this exact shape:',
+            '{"entries":[{"dateStr":"YYYY-MM-DD","timeIn":"HH:MM","timeOut":"HH:MM","jobName":"","address":""}]}',
+            'Rules:',
+            '- One entry per time range. Times are 24-hour HH:MM.',
+            '- Work day is about 6:00 to 20:00. A bare hour 1-6 with no am/pm means PM (e.g. "11-2" is 11:00-14:00; "9-3" is 09:00-15:00).',
+            '- Dates with no year use the current year. "All May 20" applies to the undated entries before it.',
+            '- An entry with no date uses the date of the entry before it; if none, use today.',
+            '- jobName is a short job description or customer name in Title Case (e.g. "Ductless Service", "Pool Heater - Esser"). If unknown use "Service".',
+            '- address is the street address only (e.g. "1940 London Rd Unit 23"), or "" if none.',
+            '- Do not invent entries. Ignore lines with no time range.',
+            '',
+            'Notes:',
+            notes
+          ].join('\n');
+        }
+
+        async function callGemini(key, model, prompt) {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: prompt }] }],
+              generationConfig: { temperature: 0, responseMimeType: 'application/json' }
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error((data.error && data.error.message) || `HTTP ${res.status}`);
+          const parts = (((data.candidates || [])[0] || {}).content || {}).parts || [];
+          return parts.map(p => p.text || '').join('');
+        }
+
+        async function callGroq(key, model, prompt) {
+          const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+            body: JSON.stringify({
+              model,
+              temperature: 0,
+              response_format: { type: 'json_object' },
+              messages: [{ role: 'user', content: prompt }]
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error((data.error && data.error.message) || `HTTP ${res.status}`);
+          return (((data.choices || [])[0] || {}).message || {}).content || '';
+        }
+
+        function cleanAiEntries(text) {
+          let obj;
+          try {
+            obj = JSON.parse(text);
+          } catch (e) {
+            const m = String(text).match(/\{[\s\S]*\}/);
+            if (!m) throw new Error('AI did not return JSON.');
+            obj = JSON.parse(m[0]);
+          }
+          const list = Array.isArray(obj) ? obj : (obj.entries || []);
+          const DATE_OK = /^\d{4}-\d{2}-\d{2}$/;
+          const fixTime = t => {
+            const m = String(t || '').trim().match(/^(\d{1,2}):(\d{2})/);
+            if (!m || +m[1] > 23 || +m[2] > 59) return null;
+            return `${m[1].padStart(2,'0')}:${m[2]}`;
+          };
+          const today = todayISO();
+          return list.map(e => {
+            const timeIn = fixTime(e.timeIn), timeOut = fixTime(e.timeOut);
+            if (!timeIn || !timeOut) return null;
+            const dateStr = DATE_OK.test(String(e.dateStr || '')) && !isNaN(new Date(e.dateStr + 'T00:00:00')) ? e.dateStr : today;
+            return {
+              dateStr, timeIn, timeOut,
+              jobName: String(e.jobName || '').trim().slice(0, 120) || 'Service',
+              address: String(e.address || '').trim().slice(0, 160)
+            };
+          }).filter(Boolean);
+        }
+
+        function aiErrorHint(msg) {
+          if (/quota|rate|429|exhausted/i.test(msg)) return ' Free limit reached. Wait a minute and try again.';
+          if (/api key|401|403|permission|invalid/i.test(msg)) return ' Check the API key in ⚙️ AI (Timesheet tab, Quick Text Import).';
+          if (/model/i.test(msg)) return ' Check the model name in ⚙️ AI.';
+          if (/failed to fetch|load failed|network/i.test(msg)) return ' No connection to the AI service.';
+          return '';
+        }
+
+        // Shared AI call: returns the raw text reply. Throws Error with code
+        // 'NO_KEY' or 'OFFLINE' for the two setup problems.
+        async function runAi(prompt) {
+          const c = loadAiCfg();
+          const p = c.provider;
+          const key = c.keys[p];
+          if (!key) { const e = new Error('Add a free API key first (⚙️ AI in Timesheet tab, Quick Text Import).'); e.code = 'NO_KEY'; throw e; }
+          if (!navigator.onLine) { const e = new Error('AI needs internet.'); e.code = 'OFFLINE'; throw e; }
+          const model = c.models[p] || AI_PROVIDERS[p].defaultModel;
+          return p === 'groq' ? callGroq(key, model, prompt) : callGemini(key, model, prompt);
+        }
+        window.AppAI = { run: runAi, errorHint: aiErrorHint };
+
+        (function wireAi() {
+          const panel = document.getElementById('qtiAiSettings');
+          const cfgBtn = document.getElementById('qtiAiCfgBtn');
+          const provSel = document.getElementById('qtiAiProvider');
+          let cfg = loadAiCfg();
+          fillAiForm(cfg, cfg.provider);
+
+          function togglePanel(open) {
+            panel.classList.toggle('open', open);
+            cfgBtn.setAttribute('aria-expanded', String(open));
+          }
+          cfgBtn.addEventListener('click', () => togglePanel(!panel.classList.contains('open')));
+          provSel.addEventListener('change', () => fillAiForm(cfg, provSel.value));
+
+          document.getElementById('qtiAiSaveBtn').addEventListener('click', () => {
+            const p = provSel.value;
+            cfg.provider = p;
+            cfg.keys[p] = document.getElementById('qtiAiKey').value.trim();
+            cfg.models[p] = document.getElementById('qtiAiModel').value.trim() || AI_PROVIDERS[p].defaultModel;
+            if (saveAiCfg(cfg)) {
+              setStatus(cfg.keys[p] ? '✓ AI settings saved.' : 'Saved. Add a key to use AI Parse.', cfg.keys[p] ? 'ok' : 'err');
+              if (cfg.keys[p]) togglePanel(false);
+            } else {
+              setStatus('Could not save AI settings (storage full?).', 'err');
+            }
+          });
+
+          document.getElementById('qtiAiDelBtn').addEventListener('click', () => {
+            const p = provSel.value;
+            delete cfg.keys[p];
+            saveAiCfg(cfg);
+            document.getElementById('qtiAiKey').value = '';
+            setStatus('Key removed from this phone.', 'ok');
+          });
+
+          const aiBtn = document.getElementById('qtiAiBtn');
+          aiBtn.addEventListener('click', async function () {
+            const raw = document.getElementById('qtiInput').value;
+            if (!raw.trim()) { setStatus('Paste some notes first.', 'err'); return; }
+            cfg = loadAiCfg();
+            if (!cfg.keys[cfg.provider]) { togglePanel(true); setStatus('Add a free API key first (⚙️ AI).', 'err'); return; }
+            if (!navigator.onLine) { setStatus('AI Parse needs internet. Use 🔍 Parse offline.', 'err'); return; }
+
+            aiBtn.disabled = true;
+            const oldLabel = aiBtn.textContent;
+            aiBtn.textContent = '⏳ Working…';
+            setStatus('Sending notes to AI…', '');
+            try {
+              const prompt = buildAiPrompt(raw);
+              const text = await runAi(prompt);
+              const rows = cleanAiEntries(text);
+              if (!rows.length) {
+                setStatus('AI found no entries. Check the notes, or try 🔍 Parse.', 'err');
+                return;
+              }
+              rows.sort((a, b) => (a.dateStr + a.timeIn).localeCompare(b.dateStr + b.timeIn));
+              _parsed = rows;
+              renderPreview();
+              document.getElementById('qtiPreviewWrap').style.display = 'block';
+              showBtnRow(true);
+              setStatus(`✨ ${rows.length} entr${rows.length===1?'y':'ies'} from AI — check every row, then click "Add to Timesheet".`, 'ok');
+            } catch (err) {
+              const msg = String((err && err.message) || err);
+              let hint = aiErrorHint(msg);
+              if (/limit/i.test(hint)) hint += ' Or use 🔍 Parse.';
+              setStatus(`AI Parse failed: ${msg.slice(0, 160)}.${hint}`, 'err');
+            } finally {
+              aiBtn.disabled = false;
+              aiBtn.textContent = oldLabel;
+            }
+          });
+        })();
+
         // ── Import button ─────────────────────────────────────────────────────
         document.getElementById('qtiImportBtn').addEventListener('click', function () {
           if (!_parsed.length) return;
@@ -10857,6 +11166,190 @@
         })();
 
       })(); // end Quick Text Import IIFE
+
+      // ── Job timer: Start / Stop Job with GPS ────────────────────────────────
+      (function () {
+        const KEY = 'jobTimer';
+        const startBtn = document.getElementById('jobTimerStartBtn');
+        const stopBtn = document.getElementById('jobTimerStopBtn');
+        const cancelBtn = document.getElementById('jobTimerCancelBtn');
+        const clock = document.getElementById('jobTimerClock');
+        const info = document.getElementById('jobTimerInfo');
+        if (!startBtn) return;
+        let tick = null;
+
+        const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
+        const save = v => { try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch (e) {} };
+        const pad = n => String(n).padStart(2, '0');
+        const hhmm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        const t12 = d => { const h = d.getHours(); return `${h % 12 || 12}:${pad(d.getMinutes())} ${h < 12 ? 'AM' : 'PM'}`; };
+        const setInfo = (msg, cls) => { info.textContent = msg; info.className = cls || ''; };
+
+        function getGps() {
+          return new Promise(resolve => {
+            if (!navigator.geolocation) return resolve({ err: 'GPS not available on this device' });
+            navigator.geolocation.getCurrentPosition(
+              pos => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy }),
+              err => resolve({ err: err && err.code === 1 ? 'Location permission is off' : 'No GPS fix' }),
+              { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
+            );
+          });
+        }
+        const gpsText = g => g && !g.err ? `📍 ±${Math.round(g.acc)} m` : `⚠️ ${g ? g.err : 'no GPS'}`;
+
+        function render() {
+          const st = load();
+          const running = !!(st && st.start);
+          startBtn.style.display = running ? 'none' : 'inline-block';
+          stopBtn.style.display = running ? 'inline-block' : 'none';
+          cancelBtn.style.display = running ? 'inline-block' : 'none';
+          clock.style.display = running ? 'inline' : 'none';
+          clearInterval(tick); tick = null;
+          if (running) {
+            const s0 = new Date(st.start);
+            const upd = () => {
+              const sec = Math.max(0, Math.floor((Date.now() - s0) / 1000));
+              clock.textContent = `${Math.floor(sec / 3600)}:${pad(Math.floor(sec / 60) % 60)}:${pad(sec % 60)}`;
+            };
+            upd(); tick = setInterval(upd, 1000);
+            setInfo(`On site since ${t12(s0)} · ${gpsText(st.startGps)}`, st.startGps && st.startGps.err ? 'err' : '');
+          }
+        }
+
+        startBtn.addEventListener('click', async () => {
+          startBtn.disabled = true;
+          const now = new Date();
+          save({ start: now.toISOString(), startGps: null });   // save time first, GPS can be slow
+          render();
+          setInfo(`On site since ${t12(now)} · getting GPS…`);
+          const g = await getGps();
+          const st = load();
+          if (st && st.start === now.toISOString()) { st.startGps = g; save(st); }
+          startBtn.disabled = false;
+          render();
+        });
+
+        stopBtn.addEventListener('click', async () => {
+          const st = load();
+          if (!st || !st.start) return render();
+          stopBtn.disabled = true;
+          setInfo('Getting GPS…');
+          const end = new Date();
+          const g = await getGps();
+          const s0 = new Date(st.start);
+          const tIn = hhmm(s0), tOut = hhmm(end);
+          const inSel = document.getElementById('timeIn'), outSel = document.getElementById('timeOut');
+          ensureTimeOption(inSel, tIn); ensureTimeOption(outSel, tOut);
+          document.getElementById('sessionDate').value = ymd(s0);
+          inSel.value = tIn; outSel.value = tOut;
+          const pt = (gg, d) => gg && !gg.err ? { t: d.toISOString(), lat: gg.lat, lng: gg.lng, acc: gg.acc } : { t: d.toISOString(), err: (gg && gg.err) || 'no GPS' };
+          window._pendingJobGps = { start: pt(st.startGps, s0), end: pt(g, end) };
+          save(null);
+          stopBtn.disabled = false;
+          render();
+          const mins = Math.round((end - s0) / 60000);
+          setInfo(`✓ ${t12(s0)} to ${t12(end)} (${Math.floor(mins / 60)}h ${mins % 60}m) · ${gpsText(g)}. Add the job name, then push Add Entry.`, 'ok');
+          const jn = document.getElementById('jobName');
+          if (jn && !jn.value) jn.focus();
+        });
+
+        cancelBtn.addEventListener('click', () => {
+          if (!confirm('Cancel the job timer? The start time will be lost.')) return;
+          save(null);
+          window._pendingJobGps = null;
+          render();
+          setInfo('Timer cancelled.');
+        });
+
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+        render();
+      })();
+
+      // ── AI Write: invoice Labor Description ───────────────────────────────────
+      (function () {
+        const ta = document.getElementById('laborDescription');
+        const btn = document.getElementById('laborAiBtn');
+        const undoBtn = document.getElementById('laborAiUndoBtn');
+        const statusEl = document.getElementById('laborAiStatus');
+        if (!ta || !btn) return;
+        let undoText = null;
+
+        function setSt(msg, cls) { statusEl.textContent = msg; statusEl.className = cls || ''; }
+        function setText(v) {
+          ta.value = v;
+          ta.dispatchEvent(new Event('input', { bubbles: true })); // saves invoice session + shows sync hint
+        }
+
+        function buildPrompt(notes) {
+          return [
+            'You are writing the labour description on an invoice for a residential/commercial HVAC and gas service company in Ontario, Canada.',
+            'Rewrite the technician\'s short notes below into clear, professional text the customer will read.',
+            'Rules:',
+            '- Keep the SAME number of lines, in the same order. One output line for each input line.',
+            '- If a line starts with a date and " — " (for example "Dec 10 — "), keep that date prefix exactly as written.',
+            '- If a line has "Job Name: details", keep the job name, then rewrite the details.',
+            '- Expand shorthand (repl = replaced, insp = inspected, ign = igniter, HX = heat exchanger, TXV, etc.). Use full sentences in past tense. Canadian spelling.',
+            '- Keep every part name, model number, measurement, pressure and reading exactly.',
+            '- Do NOT add work, parts, findings, prices or warranties that are not in the notes. Do not add greetings or sign-offs.',
+            '- Keep it short: about 1 to 3 sentences per line.',
+            'Return ONLY JSON: {"text":"line 1\\nline 2"}',
+            '',
+            'Notes:',
+            notes
+          ].join('\n');
+        }
+
+        function extractText(raw) {
+          let t = String(raw || '').trim();
+          try {
+            const o = JSON.parse(t);
+            if (o && typeof o.text === 'string') return o.text;
+          } catch (e) {
+            const m = t.match(/\{[\s\S]*\}/);
+            if (m) { try { const o = JSON.parse(m[0]); if (o && typeof o.text === 'string') return o.text; } catch (e2) {} }
+          }
+          return t.replace(/^```[a-z]*\n?|```$/g, '');
+        }
+
+        btn.addEventListener('click', async function () {
+          const notes = ta.value.trim();
+          if (!notes) { setSt('Type short notes first. Then push AI Write.', 'err'); return; }
+          if (!window.AppAI) { setSt('AI is not available.', 'err'); return; }
+          btn.disabled = true;
+          const old = btn.textContent;
+          btn.textContent = '⏳ Writing…';
+          setSt('');
+          try {
+            const out = extractText(await window.AppAI.run(buildPrompt(notes)))
+              .split('\n').map(l => l.trim()).filter(Boolean).join('\n').slice(0, 4000);
+            if (!out) { setSt('AI gave no text. Try again.', 'err'); return; }
+            undoText = ta.value;
+            setText(out);
+            undoBtn.style.display = 'inline-block';
+            setSt('✓ Done. Read it before you send the invoice.', 'ok');
+          } catch (err) {
+            const msg = String((err && err.message) || err);
+            setSt(err && (err.code === 'NO_KEY' || err.code === 'OFFLINE') ? msg : `AI Write failed: ${msg.slice(0, 140)}.${window.AppAI.errorHint(msg)}`, 'err');
+          } finally {
+            btn.disabled = false;
+            btn.textContent = old;
+          }
+        });
+
+        undoBtn.addEventListener('click', function () {
+          if (undoText === null) return;
+          setText(undoText);
+          undoText = null;
+          undoBtn.style.display = 'none';
+          setSt('Old text is back.', '');
+        });
+
+        // Hide Undo when the user types new notes by hand
+        ta.addEventListener('keydown', function () {
+          if (undoText !== null) { undoText = null; undoBtn.style.display = 'none'; setSt(''); }
+        });
+      })();
       // ─────────────────────────────────────────────────────────────────────────
 
     </script>
