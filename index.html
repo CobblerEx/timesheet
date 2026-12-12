@@ -7512,6 +7512,7 @@
       }
 
       function editEntry(i) {
+        window._pendingJobGps = null; // do not move timer GPS onto another entry
         const e = entries[i];
         document.getElementById('jobName').value = e.jobName;
         document.getElementById('address').value = e.address || '';
@@ -7817,8 +7818,10 @@
           billingStatus: existing?.billingStatus || 'unbilled',
           invoiceId: existing?.invoiceId || ''
         };
-        // GPS from Start / Stop Job (new) or kept from the old entry (edit)
-        const _gps = window._pendingJobGps || existing?.gps;
+        // GPS from Start / Stop Job goes only on a new entry for the date the
+        // timer filled in. An edited entry keeps its own GPS.
+        const _pend = window._pendingJobGps;
+        const _gps = (idx === -1 && _pend && _pend.date === date) ? _pend.gps : existing?.gps;
         if (_gps) entry.gps = _gps;
         window._pendingJobGps = null;
 
@@ -7840,6 +7843,7 @@
       };
 
       function clearForm() {
+        window._pendingJobGps = null; // timer GPS belongs to the form being cleared
         document.getElementById('jobName').value = '';
         document.getElementById('jobType').value = '';
         document.getElementById('address').value = '';
@@ -11244,7 +11248,7 @@
           document.getElementById('sessionDate').value = ymd(s0);
           inSel.value = tIn; outSel.value = tOut;
           const pt = (gg, d) => gg && !gg.err ? { t: d.toISOString(), lat: gg.lat, lng: gg.lng, acc: gg.acc } : { t: d.toISOString(), err: (gg && gg.err) || 'no GPS' };
-          window._pendingJobGps = { start: pt(st.startGps, s0), end: pt(g, end) };
+          window._pendingJobGps = { date: ymd(s0), gps: { start: pt(st.startGps, s0), end: pt(g, end) } };
           save(null);
           stopBtn.disabled = false;
           render();
