@@ -1742,6 +1742,31 @@
       .photo-lightbox { position:fixed; inset:0; background:rgba(0,0,0,.88); z-index:3000; display:flex; align-items:center; justify-content:center; padding:1rem; }
       .photo-lightbox img { max-width:95vw; max-height:90vh; border-radius:8px; object-fit:contain; box-shadow:0 10px 40px rgba(0,0,0,.7); }
       .photo-lightbox-close { position:fixed; top:calc(env(safe-area-inset-top) + 1rem); right:1.25rem; color:#fff; font-size:1.8rem; cursor:pointer; z-index:3001; background:rgba(0,0,0,.5); width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:none; min-height:auto; margin:0; }
+      /* ── Wolseley order list & price check ── */
+      .wol-btn { background:#00529b; }
+      #wolOrderModal .saved-materials-panel, #priceCheckModal .saved-materials-panel { max-width:640px; }
+      .wol-add-row { display:flex; gap:.5rem; flex-wrap:wrap; margin:.5rem 0; }
+      .wol-add-row button { margin:0; padding:.4rem .7rem; font-size:.82rem; min-height:auto; }
+      .wol-line { display:flex; flex-wrap:wrap; gap:.4rem .5rem; align-items:center; padding:.5rem 0; border-bottom:1px solid #333; }
+      .wol-line .wol-desc { flex:1 1 100%; min-width:0; font-size:.88rem; }
+      .wol-line input.wol-code { flex:1 1 7rem; }
+      .wol-line .wol-desc small { display:block; color:#999; }
+      .wol-line input.wol-qty { width:4.2rem; margin:0; padding:.3rem .4rem; min-height:auto; text-align:center; }
+      .wol-line input.wol-code { margin:0; padding:.3rem .4rem; min-height:auto; font-size:.8rem; }
+      .wol-line button { margin:0; padding:.25rem .5rem; font-size:.78rem; min-height:auto; }
+      .wol-send-row { display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.75rem; }
+      .wol-send-row button { margin:0; }
+      #wolStatus, #pcStatus { font-size:.8rem; color:#7CFF9B; min-height:1.1em; margin-top:.4rem; }
+      #wolBranch { display:none; margin-top:.6rem; padding:.6rem; border:1px solid #00529b; border-radius:8px; }
+      #wolBranch.open { display:block; }
+      #wolBranch label { margin:.25rem 0; font-size:.82rem; }
+      .pc-card { border:1px solid rgba(255,69,0,.35); border-radius:10px; padding:.8rem; background:#1e1e1e; }
+      .pc-card .pc-name { font-weight:700; color:#ffb08a; font-size:1rem; }
+      .pc-card .pc-meta { font-size:.82rem; color:#bbb; margin:.3rem 0 .6rem; line-height:1.5; }
+      .pc-card .pc-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:.5rem; }
+      .pc-card label { margin:0; font-size:.78rem; }
+      .pc-btns { display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.7rem; }
+      .pc-btns button { margin:0; }
       /* ── Equipment records ── */
       .equip-open-btn { background:#2d4a7a; padding:.4rem .8rem; font-size:.85rem; min-height:auto; margin:.35rem 0 .5rem; }
       #equipmentModal .saved-materials-panel { max-width:720px; }
@@ -2349,6 +2374,7 @@
 
         <div id="invoiceToolsPanel" class="invoice-tools-panel">
           <button type="button" id="manageSavedMaterials" class="mini-btn">Saved Materials</button>
+          <button type="button" class="mini-btn wol-btn" data-wol-open="invoice">🛒 Wolseley Order List</button>
           <button type="button" id="manageClientProfiles" class="mini-btn">Clients / Addresses</button>
           <div style="width:100%;border-top:1px solid rgba(255,69,0,.2);margin:.5rem 0;"></div>
           <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;width:100%;">
@@ -2447,6 +2473,7 @@
           <div style="display:flex;gap:.5rem;align-items:center;">
             <button type="button" id="toggleAddMaterialForm" class="mini-btn" style="background:#ff4500;">＋ Add Material</button>
             <button type="button" id="toggleMassEditBtn" class="mini-btn" style="background:#6f42c1;">✏️ Mass Edit</button>
+            <button type="button" id="openPriceCheckBtn" class="mini-btn" style="background:#0d6efd;">🔁 Check Old Prices</button>
             <button type="button" id="closeSavedMaterials" class="mini-btn" style="background:#dc3545;">Close</button>
           </div>
         </div>
@@ -2474,6 +2501,9 @@
               </label>
               <label class="sml-edit-full"><span>Supplier Link (optional)</span>
                 <input type="url" id="newMatLink" placeholder="Paste Wolseley Express product link" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
+              </label>
+              <label><span>Wolseley Product #</span>
+                <input type="text" id="newMatCode" placeholder="Item / product #" autocapitalize="characters" autocorrect="off" spellcheck="false">
               </label>
               <label><span>Unit</span>
                 <input type="text" id="newMatUnit" placeholder="ea">
@@ -2636,6 +2666,59 @@
             </label>
           </h4>
           <div id="locationProfilesList" class="profile-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="wolOrderModal" class="saved-materials-modal" aria-hidden="true">
+      <div class="saved-materials-panel">
+        <div class="saved-materials-header">
+          <h3>🛒 Wolseley Order List</h3>
+          <button type="button" id="wolCloseBtn" class="mini-btn" style="background:#dc3545;">Close</button>
+        </div>
+        <div class="saved-materials-body">
+          <div class="wol-add-row">
+            <button type="button" id="wolAddLowBtn" style="background:#dc3545;">⚠️ Add low truck stock</button>
+            <button type="button" id="wolAddInvoiceBtn" style="background:#ff4500;">🧾 Add invoice materials</button>
+          </div>
+          <div class="wol-add-row" style="align-items:center;">
+            <input type="text" id="wolAddInput" list="wolMatList" placeholder="Add a saved material or type any item" style="flex:1 1 220px;margin:0;" autocomplete="off">
+            <datalist id="wolMatList"></datalist>
+            <button type="button" id="wolAddBtn" style="background:#28a745;">➕ Add</button>
+          </div>
+          <div id="wolLines"></div>
+          <div class="wol-send-row">
+            <button type="button" id="wolCopyBtn">📋 Copy</button>
+            <button type="button" id="wolShareBtn">📤 Share</button>
+            <button type="button" id="wolEmailBtn">✉️ Email branch</button>
+            <button type="button" id="wolTextBtn">💬 Text branch</button>
+            <button type="button" id="wolSiteBtn" class="wol-btn">🌐 Wolseley Express</button>
+          </div>
+          <div class="wol-send-row">
+            <button type="button" id="wolBranchBtn" style="background:#444;">⚙️ Branch contact</button>
+            <button type="button" id="wolClearBtn" style="background:#555;">✓ Ordered — clear list</button>
+          </div>
+          <div id="wolStatus"></div>
+          <div id="wolBranch">
+            <label>Branch / counter email: <input type="email" id="wolBranchEmail" placeholder="branch@…" autocomplete="off"></label>
+            <label>Branch / rep phone (for texts): <input type="tel" id="wolBranchPhone" placeholder="519-…" autocomplete="off"></label>
+            <label>Put on the order (company / account name or #, PO): <input type="text" id="wolBranchAccount" placeholder="e.g. Archer's Equipment Repair · Acct 12345" autocomplete="off"></label>
+            <small class="muted-note">Saved on this phone and in Backup Data.</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="priceCheckModal" class="saved-materials-modal" aria-hidden="true">
+      <div class="saved-materials-panel">
+        <div class="saved-materials-header">
+          <h3>🔁 Check Old Prices</h3>
+          <button type="button" id="pcCloseBtn" class="mini-btn" style="background:#dc3545;">Done</button>
+        </div>
+        <div class="saved-materials-body">
+          <div id="pcProgress" class="muted-note" style="margin-bottom:.5rem;"></div>
+          <div id="pcBody"></div>
+          <div id="pcStatus"></div>
         </div>
       </div>
     </div>
@@ -2959,6 +3042,7 @@
         </div>
       </div>
 
+      <button type="button" class="mini-btn wol-btn" data-wol-open="inventory" style="margin:0 0 .75rem;">🛒 Wolseley Order List</button>
       <input type="text" id="invSearch" class="saved-materials-search" placeholder="Search inventory">
       <div id="biSizeChips" style="display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;margin:-.35rem 0 .75rem;">
         <span style="font-size:.72rem;color:#888;text-transform:uppercase;letter-spacing:.04em;">Black Iron:</span>
@@ -3305,6 +3389,20 @@
         return String(desc || '').trim().toLowerCase();
       }
 
+      // Wolseley Express search (through Google, limited to their site). If you
+      // are signed in on this phone, the result opens in your account.
+      function wolseleySearchUrl(term) {
+        return 'https://www.google.com/search?q=' + encodeURIComponent('site:wolseleyexpress.com ' + String(term || '').trim());
+      }
+      window.wolseleySearchUrl = wolseleySearchUrl;
+      // Product page if saved, else a Wolseley search on the product # or name.
+      function wolseleyUrlFor(item) {
+        if (!item) return '';
+        if (item.supplierLink) return item.supplierLink;
+        return wolseleySearchUrl(item.wolseleyCode ? '"' + item.wolseleyCode + '"' : '"' + (item.desc || '') + '"');
+      }
+      window.wolseleyUrlFor = wolseleyUrlFor;
+
       function normalizeSupplierUrl(url) {
         const trimmed = String(url || '').trim();
         if (!trimmed) return '';
@@ -3318,6 +3416,7 @@
         const key = normalizeMaterialKey(desc);
         const existing = materialCatalog[key] || {};
         materialCatalog[key] = {
+          ...existing,   // keep truck stock (qty, minQty, alerts), Wolseley #, etc.
           uuid: existing.uuid || generateEntryId(),
           desc,
           unit: String(values.unit || 'ea').trim() || 'ea',
@@ -3326,6 +3425,7 @@
           customerPrice: +values.customerPrice || 0,
           category: values.category || existing.category || '',
           supplierLink: values.supplierLink !== undefined ? values.supplierLink : (existing.supplierLink || ''),
+          wolseleyCode: values.wolseleyCode !== undefined ? String(values.wolseleyCode).trim() : (existing.wolseleyCode || ''),
           priceAlertEnabled: existing.priceAlertEnabled !== false, // default true
           priceLastUpdated: markPriceUpdated ? new Date().toISOString() : (existing.priceLastUpdated || null)
         };
@@ -3735,10 +3835,10 @@
           row.innerHTML = `
             <div class="saved-material-main">
               <div class="saved-material-name">${esc(item.desc)}</div>
-              <div class="saved-material-meta">Unit: ${esc(item.unit || 'ea')} &nbsp;·&nbsp; Cost: $${formatMoney(item.distributorCost || 0)} &nbsp;·&nbsp; Sell: $${formatMoney(item.customerPrice || 0)}</div>
+              <div class="saved-material-meta">Unit: ${esc(item.unit || 'ea')} &nbsp;·&nbsp; Cost: $${formatMoney(item.distributorCost || 0)} &nbsp;·&nbsp; Sell: $${formatMoney(item.customerPrice || 0)}${item.wolseleyCode ? ` &nbsp;·&nbsp; Wolseley #${esc(item.wolseleyCode)}` : ''}</div>
               <div style="display:flex;align-items:center;gap:.5rem;margin-top:.4rem;flex-wrap:wrap;" class="sml-view-actions">
                 <span style="font-size:.76rem;color:${daysColor};">${esc(daysLabel)}</span>
-                ${item.supplierLink ? `<button type="button" class="mini-btn sml-link-btn" style="padding:.25rem .6rem;font-size:.75rem;min-height:auto;background:#0d6efd;">🔗 Check Price</button>` : ''}
+                <button type="button" class="mini-btn sml-link-btn" style="padding:.25rem .6rem;font-size:.75rem;min-height:auto;background:#0d6efd;" title="${item.supplierLink ? 'Open the saved Wolseley Express page' : 'Search Wolseley Express'}">${item.supplierLink ? '🔗 Check Price' : '🔎 Wolseley'}</button>
                 <button type="button" class="mini-btn sml-edit-btn" style="padding:.25rem .6rem;font-size:.75rem;min-height:auto;background:#ff4500;">✏️ Edit</button>
                 <button type="button" class="mini-btn sml-mark-updated" style="padding:.25rem .55rem;font-size:.75rem;min-height:auto;background:#28a745;">✓ Mark Updated</button>
                 <label style="display:flex;align-items:center;gap:.3rem;font-size:.76rem;cursor:pointer;margin:0;">
@@ -3756,6 +3856,9 @@
                   </label>
                   <label class="sml-edit-full"><span>Supplier Link (optional)</span>
                     <input type="url" class="sml-in-link" value="${esc(item.supplierLink || '')}" placeholder="Paste Wolseley Express product link" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
+                  </label>
+                  <label><span>Wolseley Product #</span>
+                    <input type="text" class="sml-in-code" value="${esc(item.wolseleyCode || '')}" placeholder="Item / product #" autocapitalize="characters" autocorrect="off" spellcheck="false">
                   </label>
                   <label><span>Unit</span>
                     <input type="text" class="sml-in-unit" value="${esc(item.unit || 'ea')}">
@@ -3821,15 +3924,18 @@
             const newCost   = parseFloat(inCost.value)   || 0;
             const newMarkup = parseFloat(inMarkup.value) || 0;
             const newSell   = parseFloat(inSell.value)   || 0;
+            const newCode   = row.querySelector('.sml-in-code').value.trim();
             if (!newDesc) { alert('Description cannot be empty.'); return; }
 
-            // Remove old key if name changed
+            // Remove old key if name changed (keep its stock count etc.)
+            const oldItem = materialCatalog[key] || {};
             if (normalizeMaterialKey(newDesc) !== key) {
               delete materialCatalog[key];
             }
             const newKey = normalizeMaterialKey(newDesc);
             materialCatalog[newKey] = {
-              ...(materialCatalog[newKey] || {}),
+              ...(materialCatalog[newKey] || oldItem),
+              wolseleyCode: newCode,
               uuid: (materialCatalog[key] || materialCatalog[newKey] || {}).uuid || generateEntryId(),
               desc: newDesc,
               unit: newUnit,
@@ -3861,7 +3967,7 @@
           });
           row.querySelector('.sml-delete').addEventListener('click', () => deleteSavedMaterial(item.desc));
           row.querySelector('.sml-link-btn')?.addEventListener('click', () => {
-            window.open(item.supplierLink, '_blank', 'noopener');
+            window.open(wolseleyUrlFor(item), '_blank', 'noopener');
           });
 
           // ── Mass edit: prepend checkbox if mode is active ──
@@ -8319,6 +8425,7 @@
         const saveBtn    = document.getElementById('saveNewMaterial');
         const descIn     = document.getElementById('newMatDesc');
         const linkIn     = document.getElementById('newMatLink');
+        const codeIn     = document.getElementById('newMatCode');
         const unitIn     = document.getElementById('newMatUnit');
         const catIn      = document.getElementById('newMatCat');
         const costIn     = document.getElementById('newMatCost');
@@ -8326,7 +8433,7 @@
         const sellIn     = document.getElementById('newMatSell');
 
         function resetAddForm() {
-          descIn.value = ''; linkIn.value = ''; unitIn.value = ''; catIn.value = '';
+          descIn.value = ''; linkIn.value = ''; codeIn.value = ''; unitIn.value = ''; catIn.value = '';
           costIn.value = ''; markupIn.value = ''; sellIn.value = '';
           form.classList.remove('show');
           toggleBtn.textContent = '＋ Add Material';
@@ -8369,8 +8476,9 @@
             if (!confirm('A material with this name already exists. Overwrite it?')) return;
           }
           materialCatalog[key] = {
+            ...(materialCatalog[key] || {}),   // overwriting keeps truck stock
             uuid: (materialCatalog[key] || {}).uuid || generateEntryId(),
-            desc, unit, category: cat, supplierLink: link,
+            desc, unit, category: cat, supplierLink: link, wolseleyCode: codeIn.value.trim(),
             distributorCost: cost, markup, customerPrice: sell,
             priceLastUpdated: new Date().toISOString(),
             priceAlertEnabled: true
@@ -11772,6 +11880,246 @@
         render();
       })();
 
+      // ── Wolseley order list ───────────────────────────────────────────────
+      // _ls 'wolseleyOrder'  = { items: [{ key, desc, code, unit, qty }] }
+      // _ls 'wolseleyBranch' = { email, phone, account }
+      (function () {
+        const $ = id => document.getElementById(id);
+        const modal = $('wolOrderModal');
+        if (!modal) return;
+        const h = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const loadJ = (k, d) => { try { return JSON.parse(_ls.getItem(k) || 'null') || d; } catch (e) { return d; } };
+        let order = loadJ('wolseleyOrder', { items: [] });
+        if (!Array.isArray(order.items)) order.items = [];
+        const saveOrder = () => _ls.setItem('wolseleyOrder', JSON.stringify(order));
+        const branch = () => loadJ('wolseleyBranch', {});
+        const status = (m) => { $('wolStatus').textContent = m || ''; };
+
+        function addItem(desc, qty, opts = {}) {
+          desc = String(desc || '').trim();
+          if (!desc) return false;
+          const key = normalizeMaterialKey(desc);
+          const mat = materialCatalog[key];
+          const ex = order.items.find(x => x.key === key);
+          qty = Math.max(1, Math.round((+qty || 1) * 100) / 100);
+          if (ex) { ex.qty = opts.replace ? Math.max(ex.qty, qty) : Math.round((ex.qty + qty) * 100) / 100; }
+          else order.items.push({ key, desc: mat ? mat.desc : desc, code: (mat && mat.wolseleyCode) || '', unit: (mat && mat.unit) || 'ea', qty });
+          return true;
+        }
+
+        // How many to order for a low item: back up to twice the alert level.
+        function restockQty(item) {
+          const have = +item.qty || 0, min = +item.minQty || 0;
+          return Math.max(1, Math.ceil(Math.max(min * 2, min + 1) - have));
+        }
+
+        function render() {
+          const wrap = $('wolLines');
+          if (!order.items.length) {
+            wrap.innerHTML = '<p class="muted-note">The list is empty. Add low truck stock, this invoice’s materials, or type an item above.</p>';
+          } else {
+            wrap.innerHTML = order.items.map((it, i) => {
+              const mat = materialCatalog[it.key];
+              return `<div class="wol-line" data-i="${i}">
+                <div class="wol-desc">${h(it.desc)}<small>${h(it.unit || 'ea')}${mat ? (mat.qty !== undefined ? ' · on truck: ' + h(mat.qty || 0) : '') : ' · not a saved material'}</small></div>
+                <input class="wol-code" value="${h(it.code)}" placeholder="Product #" aria-label="Wolseley product number" autocapitalize="characters">
+                <input class="wol-qty" type="number" min="0" step="1" value="${h(it.qty)}" aria-label="Quantity">
+                <button type="button" class="wol-find" style="background:#00529b;" title="Find on Wolseley Express">🔎</button>
+                <button type="button" class="wol-del" style="background:#dc3545;" aria-label="Remove">✕</button>
+              </div>`;
+            }).join('');
+          }
+          wrap.querySelectorAll('.wol-line').forEach(row => {
+            const i = +row.dataset.i, it = order.items[i];
+            row.querySelector('.wol-qty').addEventListener('change', e => { it.qty = Math.max(0, +e.target.value || 0); saveOrder(); });
+            row.querySelector('.wol-code').addEventListener('change', e => {
+              it.code = e.target.value.trim();
+              // Remember the product # on the saved material too
+              const mat = materialCatalog[it.key];
+              if (mat) { mat.wolseleyCode = it.code; saveMaterialCatalog(); }
+              saveOrder();
+            });
+            row.querySelector('.wol-find').onclick = () => {
+              const mat = materialCatalog[it.key] || { desc: it.desc, wolseleyCode: it.code };
+              window.open(wolseleyUrlFor({ ...mat, wolseleyCode: it.code || mat.wolseleyCode }), '_blank', 'noopener');
+            };
+            row.querySelector('.wol-del').onclick = () => { order.items.splice(i, 1); saveOrder(); render(); };
+          });
+          // datalist of saved materials
+          const dl = $('wolMatList');
+          dl.innerHTML = Object.values(materialCatalog).map(m => `<option value="${h(m.desc)}">`).join('');
+        }
+
+        function orderText() {
+          const b = branch();
+          const d = new Date().toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' });
+          const lines = order.items.filter(it => it.qty > 0).map((it, n) =>
+            `${n + 1}. ${it.qty} ${it.unit && it.unit !== 'ea' ? it.unit + ' ' : 'x '}${it.desc}${it.code ? '  (#' + it.code + ')' : ''}`);
+          return [`Wolseley order${b.account ? ' — ' + b.account : ''}`, d, '', ...lines, '', 'Thank you'].join('\n');
+        }
+        function needItems() { if (order.items.some(it => it.qty > 0)) return true; status('Add something to the list first.'); return false; }
+
+        function open() { status(''); fillBranch(); render(); modal.classList.add('show'); modal.setAttribute('aria-hidden', 'false'); }
+        function close() { modal.classList.remove('show'); modal.setAttribute('aria-hidden', 'true'); }
+        window.openWolseleyOrder = open;
+        window.addToWolseleyOrder = (desc, qty) => { addItem(desc, qty); saveOrder(); };
+
+        function fillBranch() { const b = branch(); $('wolBranchEmail').value = b.email || ''; $('wolBranchPhone').value = b.phone || ''; $('wolBranchAccount').value = b.account || ''; }
+        ['wolBranchEmail', 'wolBranchPhone', 'wolBranchAccount'].forEach(id => $(id).addEventListener('input', () => {
+          _ls.setItem('wolseleyBranch', JSON.stringify({ email: $('wolBranchEmail').value.trim(), phone: $('wolBranchPhone').value.trim(), account: $('wolBranchAccount').value.trim() }));
+        }));
+
+        document.querySelectorAll('[data-wol-open]').forEach(b => b.addEventListener('click', open));
+        $('wolCloseBtn').onclick = close;
+        modal.addEventListener('click', e => { if (e.target === modal) close(); });
+
+        $('wolAddLowBtn').onclick = () => {
+          const low = Object.values(materialCatalog).filter(m => m.lowStockAlertEnabled && (m.qty || 0) <= (m.minQty || 0));
+          if (!low.length) { status('No truck stock is at or below its alert level. (Set alert levels in the Inventory tab.)'); return; }
+          low.forEach(m => addItem(m.desc, restockQty(m), { replace: true }));
+          saveOrder(); render(); status(`Added ${low.length} low item${low.length === 1 ? '' : 's'} (enough to get back to twice the alert level). Adjust the quantities as needed.`);
+        };
+        $('wolAddInvoiceBtn').onclick = () => {
+          let n = 0;
+          document.querySelectorAll('#itemsTableBody .item-row').forEach(row => {
+            if (typeof isMaterialInvoiceRow === 'function' && !isMaterialInvoiceRow(row)) return;
+            const desc = row.querySelector('.item-desc')?.value.trim();
+            const qty = +row.querySelector('.item-qty')?.value || 0;
+            if (desc && qty > 0 && addItem(desc, qty)) n++;
+          });
+          saveOrder(); render();
+          status(n ? `Added ${n} material${n === 1 ? '' : 's'} from the invoice.` : 'The invoice has no materials.');
+        };
+        $('wolAddBtn').onclick = () => {
+          const v = $('wolAddInput').value;
+          if (addItem(v, 1)) { $('wolAddInput').value = ''; saveOrder(); render(); status(''); }
+        };
+        $('wolAddInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('wolAddBtn').click(); } });
+
+        $('wolCopyBtn').onclick = async () => {
+          if (!needItems()) return;
+          try { await navigator.clipboard.writeText(orderText()); status('✓ Copied. Paste it into an email, text, or a Wolseley Express list.'); }
+          catch (e) { prompt('Copy the order:', orderText()); }
+        };
+        $('wolShareBtn').onclick = async () => {
+          if (!needItems()) return;
+          if (navigator.share) { try { await navigator.share({ title: 'Wolseley order', text: orderText() }); } catch (e) {} }
+          else $('wolCopyBtn').click();
+        };
+        $('wolEmailBtn').onclick = () => {
+          if (!needItems()) return;
+          const b = branch();
+          if (!b.email) { $('wolBranch').classList.add('open'); status('Add the branch email under ⚙️ Branch contact (or use 📤 Share).'); $('wolBranchEmail').focus(); return; }
+          location.href = `mailto:${encodeURIComponent(b.email)}?subject=${encodeURIComponent('Order' + (b.account ? ' — ' + b.account : ''))}&body=${encodeURIComponent(orderText())}`;
+        };
+        $('wolTextBtn').onclick = () => {
+          if (!needItems()) return;
+          const b = branch();
+          if (!b.phone) { $('wolBranch').classList.add('open'); status('Add the branch phone under ⚙️ Branch contact (or use 📤 Share).'); $('wolBranchPhone').focus(); return; }
+          const sep = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) ? '&' : '?';
+          location.href = `sms:${b.phone.replace(/[^\d+]/g, '')}${sep}body=${encodeURIComponent(orderText())}`;
+        };
+        $('wolSiteBtn').onclick = () => window.open('https://www.wolseleyexpress.com/', '_blank', 'noopener');
+        $('wolBranchBtn').onclick = () => $('wolBranch').classList.toggle('open');
+        $('wolClearBtn').onclick = () => {
+          if (!order.items.length) return;
+          if (!confirm('Clear the order list? (Truck stock counts are not changed. Update them in the Inventory tab when the parts arrive.)')) return;
+          order.items = []; saveOrder(); render(); status('List cleared.');
+        };
+      })();
+
+      // ── Check old prices, one at a time ───────────────────────────────────
+      (function () {
+        const $ = id => document.getElementById(id);
+        const modal = $('priceCheckModal');
+        if (!modal) return;
+        const h = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        let queue = [], pos = 0, done = 0;
+
+        function staleKeys() {
+          return Object.values(materialCatalog)
+            .filter(m => m.priceAlertEnabled !== false && (daysSince(m.priceLastUpdated) === null || daysSince(m.priceLastUpdated) >= PRICE_ALERT_DAYS))
+            .sort((a, b) => String(a.priceLastUpdated || '').localeCompare(String(b.priceLastUpdated || '')))  // never / oldest first
+            .map(m => normalizeMaterialKey(m.desc));
+        }
+        function updateBtnLabel() {
+          const b = $('openPriceCheckBtn'); if (!b) return;
+          const n = staleKeys().length;
+          b.textContent = `🔁 Check Old Prices${n ? ' (' + n + ')' : ''}`;
+        }
+        window.updatePriceCheckButton = updateBtnLabel;
+
+        function open() {
+          queue = staleKeys(); pos = 0; done = 0;
+          $('pcStatus').textContent = '';
+          show();
+          modal.classList.add('show'); modal.setAttribute('aria-hidden', 'false');
+        }
+        function close() {
+          modal.classList.remove('show'); modal.setAttribute('aria-hidden', 'true');
+          if (typeof renderSavedMaterialsList === 'function') renderSavedMaterialsList(document.getElementById('savedMaterialsSearch')?.value || '');
+          updateBtnLabel();
+        }
+
+        function show() {
+          while (pos < queue.length && !materialCatalog[queue[pos]]) pos++;   // skip deleted
+          const body = $('pcBody');
+          if (pos >= queue.length) {
+            $('pcProgress').textContent = '';
+            body.innerHTML = `<p style="color:#7CFF9B;">✓ ${queue.length ? `Done. ${done} price${done === 1 ? '' : 's'} updated.` : 'All prices are up to date.'}</p>`;
+            return;
+          }
+          const key = queue[pos], m = materialCatalog[key];
+          const days = daysSince(m.priceLastUpdated);
+          $('pcProgress').textContent = `${pos + 1} of ${queue.length}`;
+          body.innerHTML = `<div class="pc-card">
+            <div class="pc-name">${h(m.desc)}</div>
+            <div class="pc-meta">${days === null ? 'Price never set' : 'Last updated ' + days + ' days ago'}${m.wolseleyCode ? ' · Wolseley #' + h(m.wolseleyCode) : ''} · per ${h(m.unit || 'ea')}</div>
+            <button type="button" id="pcOpenBtn" class="wol-btn" style="margin:0 0 .6rem;">${m.supplierLink ? '🔗 Open Wolseley page' : '🔎 Search Wolseley'}</button>
+            <div class="pc-grid">
+              <label>New cost ($)<input type="number" id="pcCost" min="0" step="0.01" value="${formatMoney(m.distributorCost || 0)}" inputmode="decimal"></label>
+              <label>Markup (%)<input type="number" id="pcMarkup" min="0" step="0.01" value="${formatMoney(m.markup || 0)}" inputmode="decimal"></label>
+              <label>Sell ($)<input type="number" id="pcSell" min="0" step="0.01" value="${formatMoney(m.customerPrice || 0)}" inputmode="decimal"></label>
+            </div>
+            <label style="margin-top:.5rem;">Wolseley product link (optional)<input type="url" id="pcLink" value="${h(m.supplierLink || '')}" placeholder="Paste the product page link" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+            <div class="pc-btns">
+              <button type="button" id="pcSaveBtn" style="background:#28a745;">💾 Save &amp; Next</button>
+              <button type="button" id="pcSameBtn" style="background:#2d4a7a;">✓ Same price</button>
+              <button type="button" id="pcSkipBtn" style="background:#555;">Skip</button>
+            </div>
+          </div>`;
+          const cost = $('pcCost'), mk = $('pcMarkup'), sell = $('pcSell');
+          cost.addEventListener('input', () => { sell.value = formatMoney(customerPriceFromCost(cost.value, mk.value)); });
+          mk.addEventListener('input', () => { sell.value = formatMoney(customerPriceFromCost(cost.value, mk.value)); });
+          sell.addEventListener('input', () => { mk.value = formatMoney(markupFromCostAndPrice(cost.value, sell.value)); });
+          $('pcOpenBtn').onclick = () => window.open(wolseleyUrlFor(m), '_blank', 'noopener');
+          const next = msg => { $('pcStatus').textContent = msg || ''; pos++; show(); };
+          $('pcSaveBtn').onclick = () => {
+            m.distributorCost = parseFloat(cost.value) || 0;
+            m.markup = parseFloat(mk.value) || 0;
+            m.customerPrice = parseFloat(sell.value) || 0;
+            const link = normalizeSupplierUrl($('pcLink').value);
+            m.supplierLink = link;
+            m.priceLastUpdated = new Date().toISOString();
+            saveMaterialCatalog(); done++;
+            next(`✓ Saved ${m.desc}: cost $${formatMoney(m.distributorCost)}, sell $${formatMoney(m.customerPrice)}.`);
+          };
+          $('pcSameBtn').onclick = () => {
+            const link = normalizeSupplierUrl($('pcLink').value);
+            m.supplierLink = link;
+            m.priceLastUpdated = new Date().toISOString(); saveMaterialCatalog(); done++;
+            next(`✓ ${m.desc}: price confirmed.`);
+          };
+          $('pcSkipBtn').onclick = () => next('');
+        }
+
+        $('openPriceCheckBtn').onclick = open;
+        $('pcCloseBtn').onclick = close;
+        modal.addEventListener('click', e => { if (e.target === modal) close(); });
+        updateBtnLabel();
+        document.getElementById('manageSavedMaterials')?.addEventListener('click', updateBtnLabel);
+      })();
+
       // ── Equipment records (per address) ───────────────────────────────────
       // _ls 'equipmentRecords' = { [addressKey]: { address, units: [unit] } }
       // unit: { id, type, make, model, serial, mfg, installed, fuel, input,
@@ -11910,7 +12258,8 @@
             ['⚡ Wiring diagram', g(`${q} wiring diagram`)],
             ['🏷 Spec sheet', g(`${q} specifications submittal`)],
             ['📚 ManualsLib', g(`${q} site:manualslib.com`)],
-            ['🛒 Buy parts', g(`"${model}" parts site:partstown.com OR site:repairclinic.com OR site:supplyhouse.com OR site:appliancepartspros.com`)]
+            ['🛒 Wolseley', g(`site:wolseleyexpress.com "${model}"`)],
+            ['🛒 Other suppliers', g(`"${model}" parts site:partstown.com OR site:repairclinic.com OR site:supplyhouse.com OR site:appliancepartspros.com`)]
           ];
         }
 
@@ -11921,7 +12270,7 @@
             u.serial ? `Serial: ${u.serial}` : '', u.mfg ? `Manufactured: ${u.mfg}` : '',
             '',
             'Find, in this order of preference: the installation manual, the service manual, the parts list / parts breakdown, the wiring diagram, and the spec sheet.',
-            'Prefer the manufacturer’s own site, then ManualsLib, then parts suppliers (PartsTown, RepairClinic, SupplyHouse).',
+            'Prefer the manufacturer’s own site, then ManualsLib. For parts suppliers, prefer Wolseley Express (wolseleyexpress.com, Canada), then PartsTown, RepairClinic, SupplyHouse.',
             'Only include links you found in the search results, for this model or its model family. Do not make up URLs.',
             'Reply with ONLY a JSON array, no other text:',
             '[{"kind":"Install manual|Service manual|Parts list|Wiring diagram|Spec sheet|Parts supplier|Other","title":"short title","url":"https://...","note":"which models it covers, if known"}]'
@@ -12432,7 +12781,7 @@
       function saveFitGroupCollapsed(st) {
         try { _ls.setItem(FIT_COLLAPSE_KEY, JSON.stringify(st)); } catch(e) {}
       }
-      const APP_STORAGE_KEYS = ['equipmentRecords', 'timesheetData', 'addressHistory', 'customerNameHistory', 'savedCustomTasks', 'savedInvoices', 'materialCatalog', 'inventoryLedgers', 'timesheetArchive', 'lastClient', 'clientProfiles', 'locationProfiles', 'lastBackupDate', STORAGE_KEY, HISTORY_KEY];
+      const APP_STORAGE_KEYS = ['equipmentRecords', 'wolseleyOrder', 'wolseleyBranch', 'timesheetData', 'addressHistory', 'customerNameHistory', 'savedCustomTasks', 'savedInvoices', 'materialCatalog', 'inventoryLedgers', 'timesheetArchive', 'lastClient', 'clientProfiles', 'locationProfiles', 'lastBackupDate', STORAGE_KEY, HISTORY_KEY];
       const els = {
         tab: document.getElementById('blackIronTab'),
         fitGrid: document.getElementById('biFitGrid'),
