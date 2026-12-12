@@ -7,6 +7,217 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
     <title>Timesheet Creator</title>
 
+    <!-- ── App storage loader (IndexedDB) ──────────────────────────────────
+         All app data lives in IndexedDB. Before the app's own scripts run, this
+         loads every saved value into memory, so the app can keep reading it
+         straight away through _ls.getItem(). Writes go to memory at once and to
+         IndexedDB a moment later.
+         The app's inline scripts are marked type="text/x-after-store". This
+         loader runs them, in page order, once the page and the data are both
+         ready. On first run it copies the old localStorage data into IndexedDB.
+         If IndexedDB is not available, the app uses localStorage as before. -->
+    <script>
+    (function () {
+      'use strict';
+      var DB_NAME = 'timesheet-app', DB_VERSION = 1;
+      var KV = 'kv', PHOTOS = 'photos', META = 'meta';
+      // Keys still read with localStorage directly elsewhere in the app.
+      var LS_ONLY = { qtiAiCfg: 1, jobTimer: 1, qaRecentMaterials_v1: 1, qtiMinimized: 1, __t: 1 };
+
+      var mem = new Map();
+      var db = null;
+      var pending = new Map();      // key -> string, or null to delete
+      var flushTimer = null;
+      var inflight = Promise.resolve();
+      var warnedWriteFail = false;
+      var abandoned = false;        // true once we fell back to localStorage
+
+      function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+      function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* full: IndexedDB still has it */ } }
+      function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+      function req(r) {
+        return new Promise(function (res, rej) {
+          r.onsuccess = function () { res(r.result); };
+          r.onerror = function () { rej(r.error); };
+        });
+      }
+      function txDone(tx) {
+        return new Promise(function (res, rej) {
+          tx.oncomplete = function () { res(); };
+          tx.onerror = function () { rej(tx.error); };
+          tx.onabort = function () { rej(tx.error || new Error('Transaction aborted')); };
+        });
+      }
+
+      function openDb() {
+        return new Promise(function (res, rej) {
+          if (!('indexedDB' in window)) return rej(new Error('No IndexedDB'));
+          var r = indexedDB.open(DB_NAME, DB_VERSION);
+          r.onupgradeneeded = function () {
+            var d = r.result;
+            if (!d.objectStoreNames.contains(KV)) d.createObjectStore(KV);
+            if (!d.objectStoreNames.contains(PHOTOS)) d.createObjectStore(PHOTOS, { keyPath: 'id' });
+            if (!d.objectStoreNames.contains(META)) d.createObjectStore(META);
+          };
+          r.onsuccess = function () { res(r.result); };
+          r.onerror = function () { rej(r.error); };
+          r.onblocked = function () { rej(new Error('IndexedDB blocked')); };
+        });
+      }
+
+      // Load every key into memory; on first run copy localStorage across.
+      async function hydrate() {
+        var d = await openDb();
+        if (abandoned) { d.close(); return; }
+        var tx = d.transaction([KV, META], 'readonly');
+        var migrated = await req(tx.objectStore(META).get('migratedFromLocalStorage'));
+        var keys = await req(tx.objectStore(KV).getAllKeys());
+        var vals = await req(tx.objectStore(KV).getAll());
+        keys.forEach(function (k, i) { mem.set(String(k), vals[i]); });
+
+        if (!migrated) {
+          var copy = [];
+          for (var i = 0; i < localStorage.length; i++) {
+            var k = localStorage.key(i);
+            if (k == null || LS_ONLY[k] || mem.has(k)) continue;
+            copy.push([k, localStorage.getItem(k)]);
+          }
+          var wtx = d.transaction([KV, META], 'readwrite');
+          copy.forEach(function (p) { wtx.objectStore(KV).put(p[1], p[0]); mem.set(p[0], p[1]); });
+          wtx.objectStore(META).put(new Date().toISOString(), 'migratedFromLocalStorage');
+          await txDone(wtx);
+          console.log('[Storage] Copied ' + copy.length + ' items from localStorage to IndexedDB.');
+        }
+        if (abandoned) { d.close(); return; }
+        d.onversionchange = function () { d.close(); };
+        db = d;
+      }
+
+      function scheduleFlush() {
+        if (flushTimer) return;
+        flushTimer = setTimeout(flush, 0);
+      }
+      function flush() {
+        clearTimeout(flushTimer); flushTimer = null;
+        if (!db || !pending.size) return inflight;
+        var batch = pending; pending = new Map();
+        inflight = inflight.then(function () {
+          var tx = db.transaction(KV, 'readwrite');
+          var st = tx.objectStore(KV);
+          batch.forEach(function (v, k) { v === null ? st.delete(k) : st.put(v, k); });
+          return txDone(tx);
+        }).catch(function (err) {
+          console.error('[Storage] Save failed:', err);
+          if (!warnedWriteFail) {
+            warnedWriteFail = true;
+            alert('The app could not save your latest changes on this phone (' + (err && err.name || 'error') + '). Make a backup now (Settings → Backup Data).');
+          }
+        });
+        return inflight;
+      }
+      // Save before the app is put away or closed.
+      document.addEventListener('visibilitychange', function () { if (document.hidden) flush(); });
+      window.addEventListener('pagehide', flush);
+
+      // Same shape as localStorage, so the app's _ls calls need no change.
+      // localStorage keeps a copy while it fits, as a safety net.
+      var idbStore = {
+        getItem: function (k) { k = String(k); return mem.has(k) ? mem.get(k) : null; },
+        setItem: function (k, v) { k = String(k); v = String(v); mem.set(k, v); pending.set(k, v); lsSet(k, v); scheduleFlush(); },
+        removeItem: function (k) { k = String(k); mem.delete(k); pending.set(k, null); lsDel(k); scheduleFlush(); },
+        clear: function () { Array.from(mem.keys()).forEach(idbStore.removeItem); },
+        key: function (i) { return Array.from(mem.keys())[i] ?? null; },
+        get length() { return mem.size; },
+        flush: flush
+      };
+
+      // Photo store: { id, dataUrl, caption, include, order }
+      var photos = {
+        available: function () { return !!db; },
+        getAll: async function () {
+          if (!db) return [];
+          var all = await req(db.transaction(PHOTOS, 'readonly').objectStore(PHOTOS).getAll());
+          return all.sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+        },
+        put: function (p) {
+          if (!db) return Promise.resolve();
+          var tx = db.transaction(PHOTOS, 'readwrite'); tx.objectStore(PHOTOS).put(p); return txDone(tx);
+        },
+        remove: function (id) {
+          if (!db) return Promise.resolve();
+          var tx = db.transaction(PHOTOS, 'readwrite'); tx.objectStore(PHOTOS).delete(id); return txDone(tx);
+        },
+        clear: function () {
+          if (!db) return Promise.resolve();
+          var tx = db.transaction(PHOTOS, 'readwrite'); tx.objectStore(PHOTOS).clear(); return txDone(tx);
+        }
+      };
+
+      window.AppStore = { kv: null, photos: photos, backend: 'pending', persisted: null };
+
+      // Ask the browser not to clear the app's data when space is low.
+      function requestPersist() {
+        if (!(navigator.storage && navigator.storage.persist)) return;
+        navigator.storage.persisted().then(function (p) { return p || navigator.storage.persist(); })
+          .then(function (p) { window.AppStore.persisted = !!p; console.log('[Storage] Persistent storage: ' + (p ? 'granted' : 'not granted')); })
+          .catch(function () {});
+      }
+
+      // Run the app's deferred inline scripts in page order. DOMContentLoaded
+      // and load handlers they add are run once all scripts are done, as they
+      // would have been when the scripts ran during page load.
+      function runAppScripts() {
+        var dclQueue = [], loadQueue = [];
+        var docAdd = document.addEventListener, winAdd = window.addEventListener;
+        document.addEventListener = function (type, fn, opts) {
+          if (type === 'DOMContentLoaded') { dclQueue.push(fn); return; }
+          return docAdd.call(document, type, fn, opts);
+        };
+        window.addEventListener = function (type, fn, opts) {
+          if (type === 'DOMContentLoaded') { dclQueue.push(fn); return; }
+          if (type === 'load' && document.readyState === 'complete') { loadQueue.push(fn); return; }
+          return winAdd.call(window, type, fn, opts);
+        };
+        try {
+          document.querySelectorAll('script[type="text/x-after-store"]').forEach(function (old) {
+            var s = document.createElement('script');
+            s.textContent = old.textContent;
+            old.replaceWith(s);   // inline scripts run as soon as they are inserted
+          });
+        } finally {
+          document.addEventListener = docAdd;
+          window.addEventListener = winAdd;
+        }
+        var evt = new Event('DOMContentLoaded');
+        dclQueue.forEach(function (fn) { try { fn.call(document, evt); } catch (e) { console.error(e); } });
+        var lev = new Event('load');
+        loadQueue.forEach(function (fn) { try { fn.call(window, lev); } catch (e) { console.error(e); } });
+      }
+
+      var pageReady = new Promise(function (res) {
+        if (document.readyState !== 'loading') res();
+        else document.addEventListener('DOMContentLoaded', res, { once: true });
+      });
+      // Give IndexedDB up to 4 s; after that, fall back to localStorage.
+      var timeout = new Promise(function (_, rej) { setTimeout(function () { rej(new Error('IndexedDB timed out')); }, 4000); });
+      var storeReady = Promise.race([hydrate(), timeout]).then(function () {
+        window.AppStore.kv = idbStore;
+        window.AppStore.backend = 'indexeddb';
+        requestPersist();
+      }).catch(function (err) {
+        console.warn('[Storage] IndexedDB not available, using localStorage:', err);
+        abandoned = true;
+        db = null;
+        window.AppStore.kv = null;   // _ls falls back to localStorage
+        window.AppStore.backend = 'localstorage';
+      });
+
+      Promise.all([pageReady, storeReady]).then(runAppScripts);
+    })();
+    </script>
+
+
     <!-- PWA / iPhone install support -->
     <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#0e1430">
@@ -1614,7 +1825,7 @@
           </div>
           <div class="settings-storage-meta">
             <span id="storageUsedLabel">Calculating…</span>
-            <span style="color:#555;">~5 MB limit</span>
+            <span style="color:#555;" id="storageLimitLabel">~5 MB limit</span>
           </div>
           <div class="settings-archive-info" id="archiveHealthInfo">Loading archive info…</div>
           <button type="button" class="settings-btn" id="settingsCleanArchiveBtn" style="padding:.6rem 0;min-height:auto;">
@@ -2656,9 +2867,10 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.3/jspdf.plugin.autotable.min.js"></script>
 
-    <script>
-      // Safe _ls wrapper — prevents crashes in Safari private browsing
-      const _ls = (() => {
+    <script type="text/x-after-store">
+      // Storage: IndexedDB (via the loader in <head>) when available, else
+      // localStorage, else memory (Safari private browsing).
+      const _ls = (window.AppStore && window.AppStore.kv) || (() => {
         try { localStorage.setItem('__t','1'); localStorage.removeItem('__t'); return localStorage; }
         catch(e) { const m={}; return { getItem:k=>m[k]??null, setItem:(k,v)=>{m[k]=String(v);}, removeItem:k=>{delete m[k];}, clear:()=>{for(const k in m) delete m[k];} }; }
       })();
@@ -4004,11 +4216,38 @@
         return total;
       }
 
+      function fmtBytes(b) {
+        return b >= 1024 * 1024 * 1024 ? (b / 1073741824).toFixed(1) + ' GB'
+             : b >= 1024 * 1024 ? (b / 1048576).toFixed(1) + ' MB'
+             : (b / 1024).toFixed(1) + ' KB';
+      }
+
       function updateStorageHealth() {
-        const used = getLocalStorageUsedBytes();
-        const limit = 5 * 1024 * 1024; // 5 MB
+        let used = getLocalStorageUsedBytes();
+        let limit = 5 * 1024 * 1024; // localStorage: about 5 MB
+        const onIdb = window.AppStore && window.AppStore.backend === 'indexeddb';
+        // With IndexedDB the limit is the browser's quota; ask it (async) and redraw.
+        if (onIdb && navigator.storage && navigator.storage.estimate && !updateStorageHealth._busy) {
+          updateStorageHealth._busy = true;
+          navigator.storage.estimate().then(e => {
+            const prev = updateStorageHealth._est;
+            updateStorageHealth._est = e;
+            updateStorageHealth._busy = false;
+            if (!prev || prev.usage !== e.usage || prev.quota !== e.quota) updateStorageHealth();
+          }).catch(() => { updateStorageHealth._busy = false; });
+        }
+        const est = updateStorageHealth._est;
+        if (onIdb && est && est.quota) { used = est.usage || used; limit = est.quota; }
         const pct = Math.min(100, (used / limit) * 100);
-        const usedKB = (used / 1024).toFixed(1);
+        const usedKB = fmtBytes(used);
+        const limitEl = document.getElementById('storageLimitLabel');
+        if (limitEl) {
+          const prot = window.AppStore && window.AppStore.persisted;
+          limitEl.textContent = (onIdb ? fmtBytes(limit) + ' available' : '~5 MB limit')
+            + (onIdb ? (prot ? ' · protected ✓' : ' · not protected') : '');
+          limitEl.title = prot ? 'The phone will not clear this app\'s data when space is low.'
+                               : 'The phone may clear this app\'s data when space is very low. Keep backups.';
+        }
 
         const bar = document.getElementById('storageBar');
         const label = document.getElementById('storageUsedLabel');
@@ -4016,7 +4255,7 @@
           bar.style.width = pct.toFixed(1) + '%';
           bar.style.background = pct > 80 ? '#dc3545' : pct > 55 ? '#ffd86a' : '#ff4500';
         }
-        if (label) label.textContent = usedKB + ' KB used (' + pct.toFixed(1) + '%)';
+        if (label) label.textContent = usedKB + ' used (' + (pct < 0.1 && pct > 0 ? '<0.1' : pct.toFixed(1)) + '%)';
 
         const archiveInfo = document.getElementById('archiveHealthInfo');
         if (archiveInfo) {
@@ -11358,7 +11597,7 @@
 
     </script>
 
-    <script>
+    <script type="text/x-after-store">
     (function(){
       const FITTING_GROUPS = [
         { label: 'Black Iron — Fittings', fittings: ['Nipple','90° Elbow','45° Elbow','Tee','Union','Reducer','Coupling','Bushing','Cap','Plug'] },
@@ -11608,7 +11847,7 @@
               }
             });
             alert('Backup restored successfully. The app will now reload.');
-            location.reload();
+            Promise.resolve(_ls.flush && _ls.flush()).then(() => location.reload());
           } catch (err) {
             console.error(err);
             alert('Restore failed. Please choose a valid backup JSON file from this app.');
@@ -12656,7 +12895,7 @@
       <button type="button" id="undoDeleteBtn">↩ Undo</button>
     </div>
 
-    <script>
+    <script type="text/x-after-store">
     /* ── Clear (×) buttons on text inputs & textareas ── */
     (function() {
       function addClearBtn(input) {
@@ -12730,7 +12969,23 @@
     //  JOB PHOTOS  — upload, preview, caption, include in PDF
     // ═══════════════════════════════════════════════════════════════
     (function() {
-      let jobPhotos = []; // { id, dataUrl, caption, include }
+      let jobPhotos = []; // { id, dataUrl, caption, include, order }
+
+      // Photos are saved on the phone (IndexedDB) so they survive a reload.
+      const photoStore = (window.AppStore && window.AppStore.photos) || null;
+      function savePhoto(p) {
+        if (!photoStore) return;
+        photoStore.put(p).catch(err => {
+          console.error('[Photos] Save failed:', err);
+          alert('Could not save this photo on the phone (storage full?). It stays until the app is closed.');
+        });
+      }
+      function deletePhoto(id) { if (photoStore) photoStore.remove(id).catch(err => console.error('[Photos] Delete failed:', err)); }
+      const captionTimers = {};
+      function savePhotoSoon(p) {   // captions: save after typing pauses
+        clearTimeout(captionTimers[p.id]);
+        captionTimers[p.id] = setTimeout(() => savePhoto(p), 400);
+      }
 
       const header     = document.getElementById('jobPhotosHeader');
       const body       = document.getElementById('jobPhotosBody');
@@ -12753,18 +13008,28 @@
       fileInput.addEventListener('change', async () => {
         const files = [...fileInput.files];
         if (!files.length) return;
-        for (const file of files) {
-          const dataUrl = await fileToDataUrl(file);
-          jobPhotos.push({ id: Date.now() + Math.random(), dataUrl, caption: '', include: true });
+        uploadBtn.disabled = true;
+        try {
+          for (const file of files) {
+            let dataUrl;
+            try { dataUrl = await shrinkPhoto(file); }
+            catch (e) { dataUrl = await fileToDataUrl(file); }   // could not resize: keep original
+            const photo = { id: Date.now() + Math.random(), dataUrl, caption: '', include: true, order: Date.now() + Math.random() };
+            jobPhotos.push(photo);
+            savePhoto(photo);
+          }
+        } finally {
+          uploadBtn.disabled = false;
+          fileInput.value = '';
+          renderPhotos();
         }
-        fileInput.value = '';
-        renderPhotos();
       });
 
       // ── Clear all ─────────────────────────────────────────────────
       clearBtn.addEventListener('click', () => {
         if (!confirm('Remove all job photos?')) return;
         jobPhotos = [];
+        if (photoStore) photoStore.clear().catch(err => console.error('[Photos] Clear failed:', err));
         renderPhotos();
       });
 
@@ -12801,13 +13066,17 @@
 
           card.querySelector('img').addEventListener('click', () => showLightbox(photo.dataUrl));
           card.querySelector('.photo-caption-input').addEventListener('input', e => {
-            jobPhotos[idx].caption = e.target.value;
+            photo.caption = e.target.value;
+            savePhotoSoon(photo);
           });
           card.querySelector('.photo-include-cb').addEventListener('change', e => {
-            jobPhotos[idx].include = e.target.checked;
+            photo.include = e.target.checked;
+            savePhoto(photo);
           });
           card.querySelector('.photo-del-btn').addEventListener('click', () => {
-            jobPhotos.splice(idx, 1);
+            clearTimeout(captionTimers[photo.id]);
+            jobPhotos = jobPhotos.filter(p => p !== photo);
+            deletePhoto(photo.id);
             renderPhotos();
           });
 
@@ -12829,6 +13098,31 @@
         });
       }
 
+      // ── Resize to at most 2000 px and save as JPEG ────────────────
+      // Phone photos are often 3–6 MB. This keeps them sharp on an invoice
+      // but about 10x smaller, so more fit on the phone and PDFs stay small.
+      const PHOTO_MAX_PX = 2000, PHOTO_QUALITY = 0.82;
+      async function shrinkPhoto(file) {
+        const src = await fileToDataUrl(file);
+        const img = await new Promise((res, rej) => {
+          const im = new Image();
+          im.onload = () => res(im);
+          im.onerror = () => rej(new Error('Could not open image'));
+          im.src = src;
+        });
+        const scale = Math.min(1, PHOTO_MAX_PX / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+        if (!w || !h) throw new Error('Empty image');
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);   // JPEG has no transparency
+        ctx.drawImage(img, 0, 0, w, h);
+        const out = c.toDataURL('image/jpeg', PHOTO_QUALITY);
+        // Keep the original if it was already smaller (e.g. a small screenshot)
+        return out.length < src.length || /^data:image\/(heic|heif)/i.test(src) ? out : src;
+      }
+
       // ── Lightbox ──────────────────────────────────────────────────
       function showLightbox(src) {
         const lb = document.createElement('div');
@@ -12845,13 +13139,21 @@
         return jobPhotos.filter(p => p.include && p.dataUrl);
       };
 
-      // Initial render
+      // Initial render, then load photos saved on the phone
       renderPhotos();
+      if (photoStore && photoStore.available()) {
+        photoStore.getAll().then(saved => {
+          if (!saved.length) return;
+          const have = new Set(jobPhotos.map(p => p.id));
+          jobPhotos = saved.filter(p => !have.has(p.id)).concat(jobPhotos);
+          renderPhotos();
+        }).catch(err => console.error('[Photos] Load failed:', err));
+      }
     })();
     // ═══════════════════════════════════════════════════════════════
     </script>
     <!-- PWA: register service worker for offline use -->
-    <script>
+    <script type="text/x-after-store">
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('./sw.js')
@@ -12864,7 +13166,8 @@
                   if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
                     if (confirm('A new version of Timesheet is available. Reload to update?')) {
                       newWorker.postMessage({ type: 'SKIP_WAITING' });
-                      window.location.reload();
+                      const kv = window.AppStore && window.AppStore.kv;
+                      Promise.resolve(kv && kv.flush()).then(() => window.location.reload());
                     }
                   }
                 });
