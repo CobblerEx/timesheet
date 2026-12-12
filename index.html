@@ -2019,7 +2019,7 @@
             <button type="button" id="jobTimerStopBtn">⏹ Stop Job</button>
             <button type="button" id="jobTimerCancelBtn">✕ Cancel</button>
           </div>
-          <div id="jobTimerInfo">Push Start when you leave for the first job. Push Stop when each job is done: its time rounds up to the half hour, and the next job’s clock starts where that time ends.</div>
+          <div id="jobTimerInfo">Push Start when you leave for the first job. Push Stop when each job is done. Start and end round up to the next half hour (4:10 → 4:30), and the next job starts where this one ends.</div>
         </div>
 
         <div class="time-row">
@@ -11739,10 +11739,10 @@
       // Billing runs from when you leave the last site to when you finish this
       // job. So each Stop ends one job and starts the clock for the next one.
       // Start is only for the first job of the day. The job's GPS is taken at
-      // Stop (you are at the job site then). Billed time = actual time rounded
-      // UP to the next half hour (at least ½ hour), counted from the exact start.
-      // The next job starts where this one's billed time ends, so no time is
-      // billed twice and the day's entries add up to clock time.
+      // Stop (you are at the job site then). Start and end times each round UP
+      // to the next half hour (4:10 → 4:30, 5:23 → 5:30; :00 and :30 stay),
+      // and a job is at least ½ hour. The next job starts at this job's rounded
+      // end, so no time is billed twice.
       (function () {
         const KEY = 'jobTimer';
         const ROUND_MIN = 30;
@@ -11764,12 +11764,20 @@
         const hm = mins => `${Math.floor(mins / 60)}h ${pad(mins % 60)}m`;
         const setInfo = (msg, cls) => { info.textContent = msg; info.className = cls || ''; };
 
-        // Minutes worked -> minutes billed: up to the next half hour, at least one.
-        function billedMinutes(workedMs) {
-          const mins = Math.max(1, Math.ceil(workedMs / 60000));
-          return Math.max(ROUND_MIN, Math.ceil(mins / ROUND_MIN) * ROUND_MIN);
+        // Round a time UP to the next half hour (seconds ignored; :00/:30 stay).
+        function roundUpHalfHour(d) {
+          const r = new Date(d); r.setSeconds(0, 0);
+          const m = r.getMinutes(), up = Math.ceil(m / ROUND_MIN) * ROUND_MIN;
+          r.setMinutes(up);   // 60 rolls into the next hour
+          return r;
         }
-        window.jobTimerBilledMinutes = billedMinutes;
+        // Billed span for a job: both ends rounded up, at least ½ hour.
+        function billedSpan(start, end) {
+          let a = roundUpHalfHour(start), b = roundUpHalfHour(end);
+          if (b - a < ROUND_MIN * 60000) b = new Date(a.getTime() + ROUND_MIN * 60000);
+          return { a, b };
+        }
+        window.jobTimerBilledSpan = billedSpan;
 
         function getGps() {
           return new Promise(resolve => {
@@ -11803,7 +11811,8 @@
               const ms = Math.max(0, Date.now() - s0);
               const sec = Math.floor(ms / 1000);
               clock.textContent = `${Math.floor(sec / 3600)}:${pad(Math.floor(sec / 60) % 60)}:${pad(sec % 60)}`;
-              clock.title = `Billed so far: ${hm(billedMinutes(ms))}`;
+              const sp = billedSpan(s0, new Date());
+              clock.title = `If you stop now: ${t12(sp.a)} to ${t12(sp.b)}`;
             };
             upd(); tick = setInterval(upd, 1000);
             const since = !st.chained ? `Clock running since ${t12(s0)}`
@@ -11811,7 +11820,7 @@
               : `Next job · clock running since ${t12(s0)} (end of the last billed time)`;
             setInfo((lastResult ? lastResult + '\n' : '') + `${since}. Push Stop when this job is done.`, lastResult ? 'ok' : '');
           } else if (!lastResult) {
-            setInfo('Push Start when you leave for the first job. Push Stop when each job is done: its time rounds up to the half hour, and the next job’s clock starts where that time ends.');
+            setInfo('Push Start when you leave for the first job. Push Stop when each job is done. Start and end round up to the next half hour (4:10 → 4:30), and the next job starts where this one ends.');
           }
         }
 
@@ -11836,15 +11845,15 @@
           setInfo('Getting GPS at the job site…');
           const g = await getGps();
           const s0 = new Date(st.start);
-          const billed = billedMinutes(end - s0);
-          const worked = Math.max(0, Math.round((end - s0) / 60000));
-          let billedEnd = new Date(s0.getTime() + billed * 60000);
+          let { a: billedStart, b: billedEnd } = billedSpan(s0, end);
           let note = '';
+          if (ymd(billedStart) !== ymd(s0)) { billedStart = new Date(s0); billedStart.setHours(23, 30, 0, 0); }
           if (ymd(billedEnd) !== ymd(s0)) {   // would pass midnight: stop at 11:59 PM
             billedEnd = new Date(s0); billedEnd.setHours(23, 59, 0, 0);
             note = ' Ends at 11:59 PM (cannot pass midnight).';
           }
-          const tIn = hhmm(s0), tOut = hhmm(billedEnd);
+          const billed = Math.round((billedEnd - billedStart) / 60000);
+          const tIn = hhmm(billedStart), tOut = hhmm(billedEnd);
           const inSel = document.getElementById('timeIn'), outSel = document.getElementById('timeOut');
           ensureTimeOption(inSel, tIn); ensureTimeOption(outSel, tOut);
           document.getElementById('sessionDate').value = ymd(s0);
@@ -11855,7 +11864,7 @@
           // The next job starts at this job's rounded end, so entries never overlap.
           // (That can be a few minutes from now; the clock shows 0:00:00 until then.)
           save({ start: billedEnd.toISOString(), startGps: g, chained: true });
-          lastResult = `✓ Job: ${t12(s0)} to ${t12(billedEnd)} = ${hm(billed)} billed (worked ${hm(worked)}) · ${gpsText(g)}. Add the job name, then push Add Entry.${note}`;
+          lastResult = `✓ Job: ${t12(billedStart)} to ${t12(billedEnd)} = ${hm(billed)} (${end >= s0 ? `clock ${t12(s0)}–${t12(end)}` : 'stopped before this job’s clock started'}) · ${gpsText(g)}. Add the job name, then push Add Entry.${note}`;
           stopBtn.disabled = false;
           render();
           const jn = document.getElementById('jobName');
