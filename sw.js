@@ -43,6 +43,12 @@ self.addEventListener('activate', event => {
 // ── Fetch: cache-first for app files, network-first for everything else ──────
 self.addEventListener('fetch', event => {
   const { request } = event;
+
+  // Leave POSTs (AI Parse / AI Write calls) and other non-GET requests to the
+  // browser: they cannot be cached, and an offline fallback to index.html
+  // would look like an empty AI reply.
+  if (request.method !== 'GET') return;
+
   const url = new URL(request.url);
 
   // Serve root or bare path from cached index.html
