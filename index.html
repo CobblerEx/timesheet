@@ -1979,7 +1979,7 @@
             <button type="button" id="jobTimerStopBtn">⏹ Stop Job</button>
             <button type="button" id="jobTimerCancelBtn">✕ Cancel</button>
           </div>
-          <div id="jobTimerInfo">Push Start when you leave for the first job. Push Stop when each job is done: that job is billed from when you left the last site, and the next job’s clock starts.</div>
+          <div id="jobTimerInfo">Push Start when you leave for the first job. Push Stop when each job is done: its time rounds up to the half hour, and the next job’s clock starts where that time ends.</div>
         </div>
 
         <div class="time-row">
@@ -11593,6 +11593,8 @@
       // Start is only for the first job of the day. The job's GPS is taken at
       // Stop (you are at the job site then). Billed time = actual time rounded
       // UP to the next half hour (at least ½ hour), counted from the exact start.
+      // The next job starts where this one's billed time ends, so no time is
+      // billed twice and the day's entries add up to clock time.
       (function () {
         const KEY = 'jobTimer';
         const ROUND_MIN = 30;
@@ -11656,10 +11658,12 @@
               clock.title = `Billed so far: ${hm(billedMinutes(ms))}`;
             };
             upd(); tick = setInterval(upd, 1000);
-            const since = st.chained ? `Next job · clock running since you left at ${t12(s0)}` : `Clock running since ${t12(s0)}`;
+            const since = !st.chained ? `Clock running since ${t12(s0)}`
+              : s0 > Date.now() ? `Next job · clock starts at ${t12(s0)} (end of the last billed time)`
+              : `Next job · clock running since ${t12(s0)} (end of the last billed time)`;
             setInfo((lastResult ? lastResult + '\n' : '') + `${since}. Push Stop when this job is done.`, lastResult ? 'ok' : '');
           } else if (!lastResult) {
-            setInfo('Push Start when you leave for the first job. Push Stop when each job is done: that job is billed from when you left the last site, and the next job’s clock starts.');
+            setInfo('Push Start when you leave for the first job. Push Stop when each job is done: its time rounds up to the half hour, and the next job’s clock starts where that time ends.');
           }
         }
 
@@ -11700,8 +11704,9 @@
           // site = where Stop was pressed (the job). start = where the clock began.
           window._pendingJobGps = { date: ymd(s0), gps: { site: pt(g, end), start: pt(st.startGps, s0), end: pt(g, end) } };
 
-          // The next job is billed from now: start its clock here.
-          save({ start: end.toISOString(), startGps: g, chained: true });
+          // The next job starts at this job's rounded end, so entries never overlap.
+          // (That can be a few minutes from now; the clock shows 0:00:00 until then.)
+          save({ start: billedEnd.toISOString(), startGps: g, chained: true });
           lastResult = `✓ Job: ${t12(s0)} to ${t12(billedEnd)} = ${hm(billed)} billed (worked ${hm(worked)}) · ${gpsText(g)}. Add the job name, then push Add Entry.${note}`;
           stopBtn.disabled = false;
           render();
