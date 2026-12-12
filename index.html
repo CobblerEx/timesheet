@@ -1688,7 +1688,7 @@
       #jobTimerStopBtn { background:#dc3545; margin:0; display:none; }
       #jobTimerCancelBtn { background:#555; margin:0; display:none; padding:.45rem .7rem; }
       #jobTimerClock { font-family:monospace; font-size:1.15rem; color:#3ddc84; font-weight:700; display:none; }
-      #jobTimerInfo { font-size:.78rem; color:#bbb; margin-top:.4rem; line-height:1.45; }
+      #jobTimerInfo { font-size:.78rem; color:#bbb; margin-top:.4rem; line-height:1.45; white-space:pre-line; }
       #jobTimerInfo.err { color:#ff6b7a; }
       #jobTimerInfo.ok { color:#7CFF9B; }
       .entry-gps-link { font-size:.75rem; color:#3ddc84; text-decoration:none; white-space:nowrap; }
@@ -1742,6 +1742,44 @@
       .photo-lightbox { position:fixed; inset:0; background:rgba(0,0,0,.88); z-index:3000; display:flex; align-items:center; justify-content:center; padding:1rem; }
       .photo-lightbox img { max-width:95vw; max-height:90vh; border-radius:8px; object-fit:contain; box-shadow:0 10px 40px rgba(0,0,0,.7); }
       .photo-lightbox-close { position:fixed; top:calc(env(safe-area-inset-top) + 1rem); right:1.25rem; color:#fff; font-size:1.8rem; cursor:pointer; z-index:3001; background:rgba(0,0,0,.5); width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:none; min-height:auto; margin:0; }
+      /* ── Equipment records ── */
+      .equip-open-btn { background:#2d4a7a; padding:.4rem .8rem; font-size:.85rem; min-height:auto; margin:.35rem 0 .5rem; }
+      #equipmentModal .saved-materials-panel { max-width:720px; }
+      .equip-addr-row { display:flex; gap:.5rem; flex-wrap:wrap; align-items:flex-end; }
+      .equip-addr-row label { flex:1 1 240px; margin:0; }
+      .equip-actions { display:flex; gap:.5rem; flex-wrap:wrap; margin:.75rem 0; }
+      .equip-actions button { margin:0; }
+      #equipPlateBtn { background:#7b4dff; }
+      #equipPlateBtn[disabled] { opacity:.6; cursor:wait; }
+      #equipStatus { font-size:.8rem; color:#bbb; min-height:1.1em; margin:.25rem 0; }
+      #equipStatus.ok { color:#7CFF9B; } #equipStatus.err { color:#ff6b7a; }
+      .equip-card { border:1px solid rgba(255,69,0,.35); border-radius:10px; padding:.6rem .75rem; margin:.5rem 0; background:#1e1e1e; display:flex; gap:.75rem; }
+      .equip-card img { width:72px; height:72px; object-fit:cover; border-radius:6px; cursor:zoom-in; flex-shrink:0; }
+      .equip-card .eq-main { flex:1; min-width:0; }
+      .equip-card .eq-title { font-weight:700; color:#ffb08a; }
+      .equip-card .eq-meta { font-size:.8rem; color:#ccc; line-height:1.5; word-break:break-word; }
+      .equip-card .eq-btns { display:flex; gap:.35rem; flex-wrap:wrap; margin-top:.4rem; }
+      .equip-card .eq-btns button { padding:.25rem .6rem; font-size:.78rem; min-height:auto; margin:0; }
+      #equipForm { display:none; border:1px solid rgba(123,77,255,.5); border-radius:10px; padding:.75rem; background:rgba(123,77,255,.06); margin:.5rem 0; }
+      #equipForm.open { display:block; }
+      #equipForm .eq-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:.5rem; }
+      #equipForm label { margin:0; font-size:.8rem; }
+      #equipForm textarea { min-height:60px; }
+      #equipPlatePreview { max-width:160px; max-height:120px; border-radius:6px; display:none; margin:.4rem 0; }
+      .equip-visits { font-size:.8rem; color:#ccc; }
+      .equip-visits div { padding:.3rem 0; border-bottom:1px solid #333; }
+      .equip-addr-list button { display:block; width:100%; text-align:left; background:#2a2a2a; margin:.3rem 0; }
+      /* ── Customer signature ── */
+      #signatureSection { margin-top:1rem; background:rgba(30,30,30,.95); border:1px solid rgba(255,69,0,.4); border-radius:10px; padding:.75rem 1rem 1rem; }
+      #signatureSection .sig-title { font-weight:700; color:#ff4500; font-size:.93rem; text-transform:uppercase; letter-spacing:.06em; display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
+      #signatureSection .sig-state { font-size:.75rem; text-transform:none; letter-spacing:0; color:#bbb; font-weight:400; }
+      #signatureSection .sig-state.ok { color:#7CFF9B; }
+      #sigPad { display:block; width:100%; height:170px; margin-top:.6rem; background:#fff; border-radius:8px; border:2px dashed #999; touch-action:none; cursor:crosshair; }
+      #sigPad.signed { border-style:solid; border-color:#28a745; }
+      #signatureSection .sig-row { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; margin-top:.6rem; }
+      #signatureSection .sig-row label { flex:1 1 180px; margin:0; font-size:.82rem; }
+      #sigClearBtn { background:#555; margin:0; }
+      #sigNote { font-size:.75rem; color:#999; margin-top:.4rem; line-height:1.45; }
       #jobPhotosGrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:.75rem; margin-top:.85rem; }
       @media (max-width:480px) { #jobPhotosGrid { grid-template-columns:repeat(2,1fr); } }
 
@@ -1932,15 +1970,16 @@
           <button type="button" class="history-btn" id="historyBtn"><i class="fas fa-history"></i></button>
           <div id="addressHistory"></div>
         </label>
+        <button type="button" class="equip-open-btn" data-equip-from="address">🔧 Equipment at this address</button>
 
         <div id="jobTimerBox">
           <div class="jt-row">
-            <button type="button" id="jobTimerStartBtn">▶ Start Job</button>
+            <button type="button" id="jobTimerStartBtn">▶ Start Day</button>
             <span id="jobTimerClock">0:00:00</span>
             <button type="button" id="jobTimerStopBtn">⏹ Stop Job</button>
             <button type="button" id="jobTimerCancelBtn">✕ Cancel</button>
           </div>
-          <div id="jobTimerInfo">Push Start when you get to the job. Push Stop when you leave. The app saves the times and your GPS location.</div>
+          <div id="jobTimerInfo">Push Start when you leave for the first job. Push Stop when each job is done: that job is billed from when you left the last site, and the next job’s clock starts.</div>
         </div>
 
         <div class="time-row">
@@ -2236,6 +2275,7 @@
           <label>Overtime Rate ($): <input type="number" id="overtimeRate" min="0" step="0.01" value="175"></label>
           <label>HST Rate: <input type="number" id="hstRate" min="0" step="0.01" value="0.13"></label>
         </div>
+        <button type="button" class="equip-open-btn" data-equip-from="clientAddress">🔧 Equipment at client address</button>
 
         <div class="profile-lock-wrap">
           <label style="display:flex;align-items:center;gap:.55rem;cursor:pointer;">
@@ -2368,6 +2408,19 @@
             </div>
             <div id="jobPhotosGrid"></div>
           </div>
+        </div>
+
+        <!-- ── Customer Signature ── -->
+        <div id="signatureSection">
+          <div class="sig-title">✍️ Customer Signature <span class="sig-state" id="sigState">Not signed</span></div>
+          <canvas id="sigPad" aria-label="Customer signature pad"></canvas>
+          <div class="sig-row">
+            <label>Signed by:
+              <input type="text" id="sigName" placeholder="Customer name" autocomplete="off">
+            </label>
+            <button type="button" id="sigClearBtn">✕ Clear Signature</button>
+          </div>
+          <div id="sigNote">Hand the phone to the customer to sign with a finger. The signature prints on the Invoice PDF under “Work completed to my satisfaction.” It saves with this invoice and its draft.</div>
         </div>
       </div>
     </div>
@@ -2568,6 +2621,64 @@
             </label>
           </h4>
           <div id="locationProfilesList" class="profile-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="equipmentModal" class="saved-materials-modal" aria-hidden="true">
+      <div class="saved-materials-panel">
+        <div class="saved-materials-header">
+          <h3>🔧 Equipment</h3>
+          <button type="button" id="equipCloseBtn" class="mini-btn" style="background:#dc3545;">Close</button>
+        </div>
+        <div class="saved-materials-body">
+          <div class="equip-addr-row">
+            <label>Address:
+              <input type="text" id="equipAddress" list="equipAddressList" placeholder="Job site address" autocomplete="off">
+              <datalist id="equipAddressList"></datalist>
+            </label>
+          </div>
+          <div class="equip-actions">
+            <button type="button" id="equipAddBtn">➕ Add Unit</button>
+            <button type="button" id="equipPlateBtn">📷 Read Data Plate (AI)</button>
+            <input type="file" id="equipPlateInput" accept="image/*" capture="environment" style="display:none;">
+          </div>
+          <div id="equipStatus"></div>
+          <div id="equipForm">
+            <img id="equipPlatePreview" alt="Data plate photo">
+            <div class="eq-grid">
+              <label>Type:
+                <select id="eqType">
+                  <option>Furnace</option><option>Boiler</option><option>Water Heater</option><option>Tankless Water Heater</option>
+                  <option>Air Conditioner</option><option>Heat Pump</option><option>Mini-Split</option><option>Rooftop Unit</option>
+                  <option>Pool Heater</option><option>Fireplace</option><option>Unit Heater</option><option>BBQ / Outdoor Gas</option>
+                  <option>Commercial Kitchen</option><option>Ice Machine</option><option>Other</option>
+                </select>
+              </label>
+              <label>Make: <input type="text" id="eqMake" autocomplete="off"></label>
+              <label>Model #: <input type="text" id="eqModel" autocomplete="off" autocapitalize="characters"></label>
+              <label>Serial #: <input type="text" id="eqSerial" autocomplete="off" autocapitalize="characters"></label>
+              <label>Manufactured: <input type="text" id="eqMfg" placeholder="e.g. 2018-04" autocomplete="off"></label>
+              <label>Installed: <input type="text" id="eqInstalled" placeholder="e.g. 2019" autocomplete="off"></label>
+              <label>Fuel:
+                <select id="eqFuel"><option value=""></option><option>Natural Gas</option><option>Propane</option><option>Electric</option><option>Oil</option><option>Other</option></select>
+              </label>
+              <label>Input / Size: <input type="text" id="eqInput" placeholder="80,000 BTU/h · 2.5 ton" autocomplete="off"></label>
+              <label>Refrigerant: <input type="text" id="eqRefrigerant" placeholder="R-410A" autocomplete="off"></label>
+              <label>Electrical: <input type="text" id="eqElectrical" placeholder="115V 1Ph 60Hz" autocomplete="off"></label>
+              <label>Filter size: <input type="text" id="eqFilter" placeholder="16x25x1" autocomplete="off"></label>
+              <label>Location: <input type="text" id="eqLocation" placeholder="Basement, roof…" autocomplete="off"></label>
+            </div>
+            <label style="margin-top:.5rem;">Notes: <textarea id="eqNotes"></textarea></label>
+            <div class="equip-actions">
+              <button type="button" id="eqSaveBtn" style="background:#28a745;">💾 Save Unit</button>
+              <button type="button" id="eqCancelBtn" style="background:#555;">Cancel</button>
+            </div>
+          </div>
+          <h4 class="profile-section-title">Units at this address</h4>
+          <div id="equipList"></div>
+          <h4 class="profile-section-title" style="margin-top:1rem;">Visit history</h4>
+          <div id="equipVisits" class="equip-visits"></div>
         </div>
       </div>
     </div>
@@ -4019,6 +4130,10 @@
           selectedEntryIds: getSelectedInvoiceEntryIds(),
           groupMaterials: !!document.getElementById('groupMaterialsToggle')?.checked,
           items,
+          // Before the signature pad has started (page load), keep the saved one.
+          signature: window.InvoiceSignature
+            ? (window.InvoiceSignature.get() || null)
+            : ((() => { try { return JSON.parse(_ls.getItem('invoiceSession') || 'null').signature || null; } catch (e) { return null; } })()),
           _invUuid: currentInvoiceUuid,
           _invLocked: currentInvoiceInventoryLocked
         };
@@ -4046,6 +4161,7 @@
           if (s.laborDescription) document.getElementById('laborDescription').value = s.laborDescription;
           const gmt = document.getElementById('groupMaterialsToggle');
           if (gmt && s.groupMaterials !== undefined) gmt.checked = !!s.groupMaterials;
+          if (window.InvoiceSignature) window.InvoiceSignature.set(s.signature || null, { silent: true });
 
           // Restore inventory tracking identity so re-deduction isn't triggered
           // when rows are rebuilt below.
@@ -7331,6 +7447,7 @@
         currentInvoiceInventoryLocked = false;
 
         _ls.removeItem('invoiceSession');
+        if (window.InvoiceSignature) window.InvoiceSignature.clear({ silent: true });
         document.getElementById('invoiceId').value = '';
         document.getElementById('clientName').value = '';
         document.getElementById('clientPhone').value = '';
@@ -7475,6 +7592,7 @@
           linkedEntryIds: selectedIds,
           groupMaterials: !!document.getElementById('groupMaterialsToggle')?.checked,
           items: collectInvoiceItems(),
+          signature: (window.InvoiceSignature && window.InvoiceSignature.get()) || null,
           serviceDate,
           serviceDateLabel,
           status: existingDraft?.status === 'invoiced' ? 'invoiced' : 'draft',
@@ -7529,6 +7647,7 @@
         currentInvoiceInventoryLocked = !!inv.inventoryFinalized;
 
         document.getElementById('invoiceId').value = inv.id || '';
+        if (window.InvoiceSignature) window.InvoiceSignature.set(inv.signature || null, { silent: true });
         document.getElementById('clientName').value = inv.clientName || '';
         document.getElementById('clientPhone').value = inv.clientPhone || '';
         document.getElementById('clientEmail').value = inv.clientEmail || '';
@@ -7743,11 +7862,13 @@
       document.getElementById('downloadAllArchivesButton').addEventListener('click', downloadAllArchivesZip);
 
       function gpsLinkHtml(e) {
-        const g = e && e.gps && (e.gps.start || e.gps.end);
-        if (!g || typeof g.lat !== 'number' || typeof g.lng !== 'number') return '';
+        // Job site: where Stop was pressed (site / end); older entries may only have start.
+        const ok = x => x && typeof x.lat === 'number' && typeof x.lng === 'number';
+        const g = e && e.gps && [e.gps.site, e.gps.end, e.gps.start].find(ok);
+        if (!g) return '';
         const ll = `${g.lat.toFixed(6)},${g.lng.toFixed(6)}`;
         const acc = typeof g.acc === 'number' ? ` ±${Math.round(g.acc)} m` : '';
-        return `<br><a class="entry-gps-link" href="https://maps.apple.com/?ll=${ll}&q=${encodeURIComponent(e.jobName || 'Job site')}" target="_blank" rel="noopener" title="GPS at job start${acc}">📍 Map${esc(acc)}</a>`;
+        return `<br><a class="entry-gps-link" href="https://maps.apple.com/?ll=${ll}&q=${encodeURIComponent(e.jobName || 'Job site')}" target="_blank" rel="noopener" title="GPS at the job site${acc}">📍 Map${esc(acc)}</a>`;
       }
 
       function editEntry(i) {
@@ -8302,6 +8423,7 @@
         currentInvoiceInventoryLocked = false;
 
         _ls.removeItem('invoiceSession');
+        if (window.InvoiceSignature) window.InvoiceSignature.clear({ silent: true });
         document.getElementById('invoiceId').value = '';
         document.getElementById('clientName').value = '';
         document.getElementById('clientPhone').value = '';
@@ -8530,6 +8652,7 @@
               overtimeHours: oRow ? (+oRow.querySelector('.item-qty').value || 0) : 0,
               linkedEntryIds: selectedIds,
               items: collectInvoiceItems(),
+              signature: (window.InvoiceSignature && window.InvoiceSignature.get()) || null,
               status: invoices[invoiceIdForSave]?.status || 'draft',
               createdAt: invoices[invoiceIdForSave]?.createdAt || new Date().toISOString(),
               updatedAt: new Date().toISOString()
@@ -8730,6 +8853,22 @@
           doc.setFont("helvetica", "normal");
           doc.setFontSize(8);
           doc.text(copyType === 'boss' ? 'Internal copy for costing review' : 'e-transfer accepted at Jason@archerser.ca', 105, 280, { align: 'center' });
+
+          // ── Customer signature (customer copy) ───────────────────────────
+          const sig = copyType !== 'boss' && window.InvoiceSignature ? window.InvoiceSignature.get() : null;
+          if (sig && sig.img) {
+            const SIG_W = 70, SIG_H = 23;
+            let sy = finalY - 4;                       // left column, beside the totals
+            if (sy + SIG_H + 16 > 274) { doc.addPage(); sy = 20; }
+            doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(60);
+            doc.text('Work completed to my satisfaction:', 10, sy);
+            try { doc.addImage(sig.img, 'PNG', 10, sy + 2, SIG_W, SIG_H); } catch (e) { console.warn('Signature image failed', e); }
+            doc.setDrawColor(120); doc.line(10, sy + SIG_H + 3, 10 + SIG_W, sy + SIG_H + 3);
+            const when = sig.signedAt ? new Date(sig.signedAt) : null;
+            const whenTxt = when && !isNaN(when) ? when.toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' }) : '';
+            doc.text(['Customer signature', sig.name ? sig.name : '', whenTxt].filter(Boolean).join('  ·  '), 10, sy + SIG_H + 8);
+            doc.setTextColor(0);
+          }
 
           // ── Append job photos (if any) ────────────────────────────────────
           const photosForPdf = (typeof window.getJobPhotosForPdf === 'function') ? window.getJobPhotosForPdf() : [];
@@ -11253,7 +11392,45 @@
           const model = c.models[p] || AI_PROVIDERS[p].defaultModel;
           return p === 'groq' ? callGroq(key, model, prompt) : callGemini(key, model, prompt);
         }
-        window.AppAI = { run: runAi, errorHint: aiErrorHint };
+        // Read a photo (data URL) with AI. Gemini is used when it has a key
+        // (best at reading plates); otherwise a Groq vision model.
+        const GROQ_VISION_MODEL = 'meta-llama/llama-4-scout-17b-16e-instruct';
+        async function runAiVision(prompt, dataUrl) {
+          const c = loadAiCfg();
+          const m = /^data:([^;]+);base64,(.*)$/.exec(String(dataUrl || ''));
+          if (!m) throw new Error('Bad image.');
+          const useGemini = !!c.keys.gemini || !c.keys.groq;
+          const key = useGemini ? c.keys.gemini : c.keys.groq;
+          if (!key) { const e = new Error('Add a free Gemini API key first (⚙️ AI in Timesheet tab, Quick Text Import).'); e.code = 'NO_KEY'; throw e; }
+          if (!navigator.onLine) { const e = new Error('AI needs internet.'); e.code = 'OFFLINE'; throw e; }
+          if (useGemini) {
+            const model = c.models.gemini || AI_PROVIDERS.gemini.defaultModel;
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+              body: JSON.stringify({
+                contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType: m[1], data: m[2] } }] }],
+                generationConfig: { temperature: 0, responseMimeType: 'application/json' }
+              })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error((data.error && data.error.message) || `HTTP ${res.status}`);
+            const parts = (((data.candidates || [])[0] || {}).content || {}).parts || [];
+            return parts.map(p => p.text || '').join('');
+          }
+          const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+            body: JSON.stringify({
+              model: GROQ_VISION_MODEL, temperature: 0, response_format: { type: 'json_object' },
+              messages: [{ role: 'user', content: [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: dataUrl } }] }]
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(((data.error && data.error.message) || `HTTP ${res.status}`) + ' (Groq photo reading; a Gemini key works best)');
+          return (((data.choices || [])[0] || {}).message || {}).content || '';
+        }
+        window.AppAI = { run: runAi, vision: runAiVision, errorHint: aiErrorHint };
 
         (function wireAi() {
           const panel = document.getElementById('qtiAiSettings');
@@ -11410,9 +11587,15 @@
 
       })(); // end Quick Text Import IIFE
 
-      // ── Job timer: Start / Stop Job with GPS ────────────────────────────────
+      // ── Job timer: chained Stop-to-Stop, with GPS ───────────────────────────
+      // Billing runs from when you leave the last site to when you finish this
+      // job. So each Stop ends one job and starts the clock for the next one.
+      // Start is only for the first job of the day. The job's GPS is taken at
+      // Stop (you are at the job site then). Billed time = actual time rounded
+      // UP to the next half hour (at least ½ hour), counted from the exact start.
       (function () {
         const KEY = 'jobTimer';
+        const ROUND_MIN = 30;
         const startBtn = document.getElementById('jobTimerStartBtn');
         const stopBtn = document.getElementById('jobTimerStopBtn');
         const cancelBtn = document.getElementById('jobTimerCancelBtn');
@@ -11420,6 +11603,7 @@
         const info = document.getElementById('jobTimerInfo');
         if (!startBtn) return;
         let tick = null;
+        let lastResult = null;   // message about the job just stopped
 
         const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
         const save = v => { try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch (e) {} };
@@ -11427,7 +11611,15 @@
         const hhmm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
         const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
         const t12 = d => { const h = d.getHours(); return `${h % 12 || 12}:${pad(d.getMinutes())} ${h < 12 ? 'AM' : 'PM'}`; };
+        const hm = mins => `${Math.floor(mins / 60)}h ${pad(mins % 60)}m`;
         const setInfo = (msg, cls) => { info.textContent = msg; info.className = cls || ''; };
+
+        // Minutes worked -> minutes billed: up to the next half hour, at least one.
+        function billedMinutes(workedMs) {
+          const mins = Math.max(1, Math.ceil(workedMs / 60000));
+          return Math.max(ROUND_MIN, Math.ceil(mins / ROUND_MIN) * ROUND_MIN);
+        }
+        window.jobTimerBilledMinutes = billedMinutes;
 
         function getGps() {
           return new Promise(resolve => {
@@ -11440,33 +11632,44 @@
           });
         }
         const gpsText = g => g && !g.err ? `📍 ±${Math.round(g.acc)} m` : `⚠️ ${g ? g.err : 'no GPS'}`;
+        const pt = (gg, d) => gg && !gg.err
+          ? { t: d.toISOString(), lat: gg.lat, lng: gg.lng, acc: gg.acc }
+          : { t: d.toISOString(), err: (gg && gg.err) || 'no GPS' };
 
         function render() {
-          const st = load();
+          let st = load();
+          // A clock carried over from an earlier day is not a real job: drop it.
+          if (st && st.start && st.chained && ymd(new Date(st.start)) !== ymd(new Date())) { save(null); st = null; }
           const running = !!(st && st.start);
           startBtn.style.display = running ? 'none' : 'inline-block';
           stopBtn.style.display = running ? 'inline-block' : 'none';
           cancelBtn.style.display = running ? 'inline-block' : 'none';
+          cancelBtn.textContent = st && st.chained ? '✕ End Day' : '✕ Cancel';
           clock.style.display = running ? 'inline' : 'none';
           clearInterval(tick); tick = null;
           if (running) {
             const s0 = new Date(st.start);
             const upd = () => {
-              const sec = Math.max(0, Math.floor((Date.now() - s0) / 1000));
+              const ms = Math.max(0, Date.now() - s0);
+              const sec = Math.floor(ms / 1000);
               clock.textContent = `${Math.floor(sec / 3600)}:${pad(Math.floor(sec / 60) % 60)}:${pad(sec % 60)}`;
+              clock.title = `Billed so far: ${hm(billedMinutes(ms))}`;
             };
             upd(); tick = setInterval(upd, 1000);
-            setInfo(`On site since ${t12(s0)} · ${gpsText(st.startGps)}`, st.startGps && st.startGps.err ? 'err' : '');
+            const since = st.chained ? `Next job · clock running since you left at ${t12(s0)}` : `Clock running since ${t12(s0)}`;
+            setInfo((lastResult ? lastResult + '\n' : '') + `${since}. Push Stop when this job is done.`, lastResult ? 'ok' : '');
+          } else if (!lastResult) {
+            setInfo('Push Start when you leave for the first job. Push Stop when each job is done: that job is billed from when you left the last site, and the next job’s clock starts.');
           }
         }
 
         startBtn.addEventListener('click', async () => {
           startBtn.disabled = true;
+          lastResult = null;
           const now = new Date();
-          save({ start: now.toISOString(), startGps: null });   // save time first, GPS can be slow
+          save({ start: now.toISOString(), startGps: null, chained: false });
           render();
-          setInfo(`On site since ${t12(now)} · getting GPS…`);
-          const g = await getGps();
+          const g = await getGps();   // where you left from (shop / home)
           const st = load();
           if (st && st.start === now.toISOString()) { st.startGps = g; save(st); }
           startBtn.disabled = false;
@@ -11477,36 +11680,417 @@
           const st = load();
           if (!st || !st.start) return render();
           stopBtn.disabled = true;
-          setInfo('Getting GPS…');
-          const end = new Date();
+          const end = new Date();          // time of the press, not of the GPS fix
+          setInfo('Getting GPS at the job site…');
           const g = await getGps();
           const s0 = new Date(st.start);
-          const tIn = hhmm(s0), tOut = hhmm(end);
+          const billed = billedMinutes(end - s0);
+          const worked = Math.max(0, Math.round((end - s0) / 60000));
+          let billedEnd = new Date(s0.getTime() + billed * 60000);
+          let note = '';
+          if (ymd(billedEnd) !== ymd(s0)) {   // would pass midnight: stop at 11:59 PM
+            billedEnd = new Date(s0); billedEnd.setHours(23, 59, 0, 0);
+            note = ' Ends at 11:59 PM (cannot pass midnight).';
+          }
+          const tIn = hhmm(s0), tOut = hhmm(billedEnd);
           const inSel = document.getElementById('timeIn'), outSel = document.getElementById('timeOut');
           ensureTimeOption(inSel, tIn); ensureTimeOption(outSel, tOut);
           document.getElementById('sessionDate').value = ymd(s0);
           inSel.value = tIn; outSel.value = tOut;
-          const pt = (gg, d) => gg && !gg.err ? { t: d.toISOString(), lat: gg.lat, lng: gg.lng, acc: gg.acc } : { t: d.toISOString(), err: (gg && gg.err) || 'no GPS' };
-          window._pendingJobGps = { date: ymd(s0), gps: { start: pt(st.startGps, s0), end: pt(g, end) } };
-          save(null);
+          // site = where Stop was pressed (the job). start = where the clock began.
+          window._pendingJobGps = { date: ymd(s0), gps: { site: pt(g, end), start: pt(st.startGps, s0), end: pt(g, end) } };
+
+          // The next job is billed from now: start its clock here.
+          save({ start: end.toISOString(), startGps: g, chained: true });
+          lastResult = `✓ Job: ${t12(s0)} to ${t12(billedEnd)} = ${hm(billed)} billed (worked ${hm(worked)}) · ${gpsText(g)}. Add the job name, then push Add Entry.${note}`;
           stopBtn.disabled = false;
           render();
-          const mins = Math.round((end - s0) / 60000);
-          setInfo(`✓ ${t12(s0)} to ${t12(end)} (${Math.floor(mins / 60)}h ${mins % 60}m) · ${gpsText(g)}. Add the job name, then push Add Entry.`, 'ok');
           const jn = document.getElementById('jobName');
           if (jn && !jn.value) jn.focus();
         });
 
         cancelBtn.addEventListener('click', () => {
-          if (!confirm('Cancel the job timer? The start time will be lost.')) return;
+          const st = load();
+          const chained = st && st.chained;
+          if (!confirm(chained
+              ? 'End the day? The clock for a next job stops. The job you just stopped stays in the form.'
+              : 'Cancel the job timer? The start time will be lost.')) return;
           save(null);
-          window._pendingJobGps = null;
+          if (!chained) window._pendingJobGps = null;
+          lastResult = chained ? lastResult : null;
           render();
-          setInfo('Timer cancelled.');
+          if (!chained) setInfo('Timer cancelled.');
+          else setInfo((lastResult ? lastResult + '\n' : '') + 'Day ended. Push Start to begin again.', lastResult ? 'ok' : '');
         });
 
         document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
         render();
+      })();
+
+      // ── Equipment records (per address) ───────────────────────────────────
+      // _ls 'equipmentRecords' = { [addressKey]: { address, units: [unit] } }
+      // unit: { id, type, make, model, serial, mfg, installed, fuel, input,
+      //         refrigerant, electrical, filter, location, notes, plate, createdAt, updatedAt }
+      (function () {
+        const KEY = 'equipmentRecords';
+        const $ = id => document.getElementById(id);
+        const modal = $('equipmentModal');
+        if (!modal) return;
+        const FIELDS = { type: 'eqType', make: 'eqMake', model: 'eqModel', serial: 'eqSerial', mfg: 'eqMfg', installed: 'eqInstalled',
+          fuel: 'eqFuel', input: 'eqInput', refrigerant: 'eqRefrigerant', electrical: 'eqElectrical', filter: 'eqFilter', location: 'eqLocation', notes: 'eqNotes' };
+        const h = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const keyOf = a => String(a || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        let editingId = null, platePhoto = null, openedFrom = null;
+
+        function loadAll() { try { return JSON.parse(_ls.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
+        function saveAll(all) { _ls.setItem(KEY, JSON.stringify(all)); }
+        function unitsAt(addr) { const r = loadAll()[keyOf(addr)]; return r && Array.isArray(r.units) ? r.units : []; }
+        function setStatus(msg, cls) { const el = $('equipStatus'); el.textContent = msg || ''; el.className = cls || ''; }
+
+        function openModal(addr) {
+          $('equipAddress').value = addr || '';
+          fillAddressList();
+          closeForm();
+          setStatus('');
+          render();
+          modal.classList.add('show'); modal.setAttribute('aria-hidden', 'false');
+        }
+        function close() { modal.classList.remove('show'); modal.setAttribute('aria-hidden', 'true'); }
+        window.openEquipmentModal = openModal;
+
+        function fillAddressList() {
+          const dl = $('equipAddressList'); dl.innerHTML = '';
+          const seen = new Set();
+          const add = a => { const k = keyOf(a); if (!k || seen.has(k)) return; seen.add(k); const o = document.createElement('option'); o.value = a; dl.appendChild(o); };
+          Object.values(loadAll()).forEach(r => add(r.address));
+          try { (typeof addressHistory !== 'undefined' ? addressHistory : []).forEach(add); } catch (e) {}
+        }
+
+        function summary(u) {
+          return [u.make, u.type, u.model && 'Model ' + u.model, u.serial && 'S/N ' + u.serial].filter(Boolean).join(' · ');
+        }
+
+        function render() {
+          const addr = $('equipAddress').value.trim();
+          const list = $('equipList');
+          list.innerHTML = '';
+          $('equipAddBtn').disabled = $('equipPlateBtn').disabled = !addr;
+          if (!addr) {
+            // No address yet: show every address that has equipment
+            const all = Object.values(loadAll()).filter(r => r.units && r.units.length).sort((a, b) => a.address.localeCompare(b.address));
+            list.innerHTML = all.length ? '<div class="equip-addr-list"></div>' : '<p class="muted-note">No equipment saved yet. Type an address to add some.</p>';
+            all.forEach(r => {
+              const b = document.createElement('button'); b.type = 'button';
+              b.textContent = `${r.address} — ${r.units.length} unit${r.units.length === 1 ? '' : 's'}`;
+              b.onclick = () => { $('equipAddress').value = r.address; render(); };
+              list.firstChild.appendChild(b);
+            });
+            $('equipVisits').innerHTML = '';
+            return;
+          }
+          const units = unitsAt(addr);
+          if (!units.length) list.innerHTML = '<p class="muted-note">No units saved at this address. Use ➕ Add Unit or 📷 Read Data Plate.</p>';
+          units.forEach(u => {
+            const card = document.createElement('div'); card.className = 'equip-card';
+            const meta = [
+              u.mfg && 'Made ' + u.mfg, u.installed && 'Installed ' + u.installed, u.fuel, u.input, u.refrigerant, u.electrical,
+              u.filter && 'Filter ' + u.filter, u.location
+            ].filter(Boolean).map(h).join(' · ');
+            card.innerHTML = `${u.plate ? `<img src="${u.plate}" alt="Data plate">` : ''}
+              <div class="eq-main">
+                <div class="eq-title">${h(u.type || 'Unit')}${u.make ? ' — ' + h(u.make) : ''}</div>
+                <div class="eq-meta">${u.model ? 'Model <b>' + h(u.model) + '</b>' : ''}${u.serial ? ' · S/N <b>' + h(u.serial) + '</b>' : ''}</div>
+                <div class="eq-meta">${meta}</div>
+                ${u.notes ? `<div class="eq-meta" style="color:#999;">${h(u.notes)}</div>` : ''}
+                <div class="eq-btns">
+                  <button type="button" data-act="labor" style="background:#2d4a7a;">➕ Labor Description</button>
+                  <button type="button" data-act="edit">✏️ Edit</button>
+                  <button type="button" data-act="del" style="background:#dc3545;">🗑</button>
+                </div>
+              </div>`;
+            const img = card.querySelector('img');
+            if (img) img.onclick = () => {
+              const lb = document.createElement('div'); lb.className = 'photo-lightbox'; lb.style.zIndex = '3500';
+              lb.innerHTML = '<button type="button" class="photo-lightbox-close">✕</button>';
+              const big = document.createElement('img'); big.src = u.plate; big.alt = 'Data plate'; lb.appendChild(big);
+              lb.onclick = e => { if (e.target === lb || e.target.classList.contains('photo-lightbox-close')) lb.remove(); };
+              document.body.appendChild(lb);
+            };
+            card.querySelector('[data-act="edit"]').onclick = () => openForm(u);
+            card.querySelector('[data-act="del"]').onclick = () => {
+              if (!confirm(`Delete ${summary(u) || 'this unit'}?`)) return;
+              const all = loadAll(), r = all[keyOf(addr)];
+              r.units = r.units.filter(x => x.id !== u.id);
+              if (!r.units.length) delete all[keyOf(addr)];
+              saveAll(all); render(); setStatus('Unit deleted.', 'ok');
+            };
+            card.querySelector('[data-act="labor"]').onclick = () => {
+              const ta = $('laborDescription'); if (!ta) return;
+              const line = `Unit: ${summary(u)}`;
+              ta.value = ta.value.trim() ? ta.value.replace(/\s+$/, '') + '\n' + line : line;
+              ta.dispatchEvent(new Event('input', { bubbles: true }));
+              setStatus('Added to the invoice Labor Description.', 'ok');
+            };
+            list.appendChild(card);
+          });
+          renderVisits(addr);
+        }
+
+        function renderVisits(addr) {
+          const k = keyOf(addr), out = [];
+          const take = (e, archived) => { if (e && keyOf(e.address) === k) out.push({ date: e.dateStr || '', job: e.jobName || '', desc: e.description || '', archived }); };
+          try { (typeof entries !== 'undefined' ? entries : []).forEach(e => take(e, false)); } catch (e) {}
+          try { (typeof getArchivedDays === 'function' ? getArchivedDays() : []).forEach(d => (d.entries || []).forEach(e => take({ dateStr: e.dateStr || d.date, ...e }, true))); } catch (e) {}
+          out.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+          const el = $('equipVisits');
+          el.innerHTML = out.length
+            ? out.slice(0, 25).map(v => `<div><b>${h(v.date)}</b> · ${h(v.job)}${v.desc ? `<br><span style="color:#999;">${h(v.desc.slice(0, 160))}${v.desc.length > 160 ? '…' : ''}</span>` : ''}</div>`).join('')
+              + (out.length > 25 ? `<div style="color:#999;">…and ${out.length - 25} older visits</div>` : '')
+            : '<p class="muted-note">No timesheet entries at this address yet.</p>';
+        }
+
+        function openForm(u) {
+          editingId = u && u.id || null;
+          platePhoto = u && u.plate || null;
+          Object.entries(FIELDS).forEach(([k, id]) => { $(id).value = (u && u[k]) || (k === 'type' ? 'Furnace' : ''); });
+          const pv = $('equipPlatePreview');
+          pv.style.display = platePhoto ? 'block' : 'none'; if (platePhoto) pv.src = platePhoto;
+          $('equipForm').classList.add('open');
+          $('eqMake').focus();
+        }
+        function closeForm() { $('equipForm').classList.remove('open'); editingId = null; platePhoto = null; }
+
+        function saveForm() {
+          const addr = $('equipAddress').value.trim();
+          if (!addr) { setStatus('Enter the address first.', 'err'); return; }
+          const u = {};
+          Object.entries(FIELDS).forEach(([k, id]) => { u[k] = $(id).value.trim(); });
+          if (!u.make && !u.model && !u.serial) { setStatus('Enter at least a make, model or serial.', 'err'); return; }
+          const all = loadAll(), k = keyOf(addr);
+          const rec = all[k] || (all[k] = { address: addr, units: [] });
+          const now = new Date().toISOString();
+          if (editingId) {
+            const i = rec.units.findIndex(x => x.id === editingId);
+            if (i >= 0) rec.units[i] = { ...rec.units[i], ...u, plate: platePhoto, updatedAt: now };
+          } else {
+            rec.units.push({ id: 'eq_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...u, plate: platePhoto, createdAt: now, updatedAt: now });
+          }
+          try { saveAll(all); } catch (e) { setStatus('Could not save (storage full?).', 'err'); return; }
+          closeForm(); render(); setStatus('✓ Unit saved.', 'ok');
+        }
+
+        function resizeToJpeg(file, maxPx, q) {
+          return new Promise((res, rej) => {
+            const fr = new FileReader();
+            fr.onerror = () => rej(new Error('Could not read photo'));
+            fr.onload = () => {
+              const im = new Image();
+              im.onerror = () => rej(new Error('Could not open photo'));
+              im.onload = () => {
+                const sc = Math.min(1, maxPx / Math.max(im.naturalWidth, im.naturalHeight));
+                const c = document.createElement('canvas');
+                c.width = Math.round(im.naturalWidth * sc); c.height = Math.round(im.naturalHeight * sc);
+                const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+                res(c.toDataURL('image/jpeg', q));
+              };
+              im.src = fr.result;
+            };
+            fr.readAsDataURL(file);
+          });
+        }
+
+        function platePrompt() {
+          return [
+            'Read this HVAC / gas appliance data plate (rating plate) photo.',
+            'Return ONLY JSON: {"type":"","make":"","model":"","serial":"","mfg":"","fuel":"","input":"","refrigerant":"","electrical":"","notes":""}',
+            'Rules:',
+            '- Copy model and serial numbers EXACTLY as printed (letters, digits, dashes). Do not guess characters; if a character is unreadable use "?".',
+            '- type: one of Furnace, Boiler, Water Heater, Tankless Water Heater, Air Conditioner, Heat Pump, Mini-Split, Rooftop Unit, Pool Heater, Fireplace, Unit Heater, BBQ / Outdoor Gas, Commercial Kitchen, Ice Machine, Other.',
+            '- make: the brand (e.g. Carrier, Lennox, Rheem, Bradford White, Navien, Mitsubishi).',
+            '- mfg: manufacture date as YYYY-MM or YYYY ONLY if printed on the plate; otherwise "".',
+            '- fuel: Natural Gas, Propane, Electric, Oil, or "".',
+            '- input: input/output rating or capacity as printed (e.g. "80,000 BTU/h input", "2.5 ton").',
+            '- refrigerant and electrical (volts/phase/Hz) as printed, else "".',
+            '- notes: anything else useful printed (e.g. min/max gas pressure, MCA/MOP). Keep it short.',
+            '- Use "" for anything you cannot read. Do not invent values.'
+          ].join('\n');
+        }
+
+        async function readPlate(file) {
+          if (!window.AppAI || !window.AppAI.vision) { setStatus('AI is not available.', 'err'); return; }
+          const btn = $('equipPlateBtn');
+          btn.disabled = true; const old = btn.textContent; btn.textContent = '⏳ Reading…';
+          setStatus('Sending the photo to AI…');
+          try {
+            const forAi = await resizeToJpeg(file, 1600, 0.85);   // sharp enough to read
+            const keep = await resizeToJpeg(file, 900, 0.7);      // small copy kept with the unit
+            const raw = await window.AppAI.vision(platePrompt(), forAi);
+            let o;
+            try { o = JSON.parse(raw); } catch (e) { const m = String(raw).match(/\{[\s\S]*\}/); if (!m) throw new Error('AI did not return JSON.'); o = JSON.parse(m[0]); }
+            const types = [...$('eqType').options].map(x => x.value);
+            const fuels = [...$('eqFuel').options].map(x => x.value);
+            const clean = v => String(v == null ? '' : v).trim().slice(0, 200);
+            const u = {
+              type: types.includes(o.type) ? o.type : 'Other',
+              make: clean(o.make), model: clean(o.model), serial: clean(o.serial), mfg: clean(o.mfg),
+              fuel: fuels.includes(o.fuel) ? o.fuel : '', input: clean(o.input), refrigerant: clean(o.refrigerant),
+              electrical: clean(o.electrical), notes: clean(o.notes), plate: keep
+            };
+            // Editing a unit: keep its id and the fields AI left blank
+            if (editingId && $('equipForm').classList.contains('open')) {
+              const cur = {}; Object.entries(FIELDS).forEach(([k, id]) => { cur[k] = $(id).value; });
+              Object.keys(u).forEach(k => { if (!u[k] && cur[k]) u[k] = cur[k]; });
+              const id = editingId; openForm({ ...cur, ...u, id });
+            } else {
+              openForm(u);
+            }
+            platePhoto = keep;
+            const unsure = /\?/.test(u.model + u.serial) ? ' Some characters were unreadable (shown as ?).' : '';
+            setStatus(`✨ Filled from the photo. Check the model and serial against the plate, then push Save Unit.${unsure}`, unsure ? 'err' : 'ok');
+          } catch (err) {
+            const msg = String((err && err.message) || err);
+            setStatus(err && (err.code === 'NO_KEY' || err.code === 'OFFLINE') ? msg : `Plate reading failed: ${msg.slice(0, 160)}.${window.AppAI.errorHint ? window.AppAI.errorHint(msg) : ''}`, 'err');
+          } finally {
+            btn.disabled = false; btn.textContent = old;
+          }
+        }
+
+        document.querySelectorAll('[data-equip-from]').forEach(b => b.addEventListener('click', () => {
+          openedFrom = b.dataset.equipFrom;
+          const src = $(openedFrom);
+          openModal(src ? src.value.trim() : '');
+        }));
+        $('equipCloseBtn').onclick = close;
+        modal.addEventListener('click', e => { if (e.target === modal) close(); });
+        $('equipAddress').addEventListener('input', () => { closeForm(); render(); });
+        $('equipAddBtn').onclick = () => openForm(null);
+        $('eqCancelBtn').onclick = closeForm;
+        $('eqSaveBtn').onclick = saveForm;
+        $('equipPlateBtn').onclick = () => $('equipPlateInput').click();
+        $('equipPlateInput').addEventListener('change', e => {
+          const f = e.target.files && e.target.files[0];
+          e.target.value = '';
+          if (f) readPlate(f);
+        });
+      })();
+
+      // ── Customer signature pad ────────────────────────────────────────────
+      // State { img: PNG data URL, name, signedAt } lives with the invoice
+      // session and drafts. window.InvoiceSignature is used by save/load/PDF.
+      (function () {
+        const canvas = document.getElementById('sigPad');
+        const nameEl = document.getElementById('sigName');
+        const clearBtn = document.getElementById('sigClearBtn');
+        const stateEl = document.getElementById('sigState');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        let sig = null;          // current signature state
+        let drawing = false, last = null, inked = false;
+
+        function persist() { try { if (typeof saveInvoiceSession === 'function') saveInvoiceSession(); } catch (e) { console.warn(e); } }
+
+        // Size the canvas for the screen's pixel density, keeping the drawing.
+        function fit() {
+          const r = canvas.getBoundingClientRect();
+          if (!r.width) return;                     // hidden tab: try later
+          const dpr = Math.min(window.devicePixelRatio || 1, 3);
+          const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+          if (canvas.width === w && canvas.height === h) return;
+          canvas.width = w; canvas.height = h;
+          paint();
+        }
+        function paint() {
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          if (sig && sig.img) {
+            const im = new Image();
+            im.onload = () => { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(im, 0, 0, canvas.width, canvas.height); };
+            im.src = sig.img;
+          }
+        }
+        function showState() {
+          const signed = !!(sig && sig.img);
+          canvas.classList.toggle('signed', signed);
+          stateEl.className = 'sig-state' + (signed ? ' ok' : '');
+          if (signed) {
+            const d = sig.signedAt ? new Date(sig.signedAt) : null;
+            stateEl.textContent = '✓ Signed' + (d && !isNaN(d) ? ' ' + d.toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
+          } else {
+            stateEl.textContent = 'Not signed';
+          }
+          if (document.activeElement !== nameEl) nameEl.value = (sig && sig.name) || '';
+        }
+
+        function pos(e) {
+          const r = canvas.getBoundingClientRect();
+          return { x: (e.clientX - r.left) * (canvas.width / r.width), y: (e.clientY - r.top) * (canvas.height / r.height) };
+        }
+        canvas.addEventListener('pointerdown', e => {
+          fit();
+          e.preventDefault();
+          canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+          drawing = true; last = pos(e);
+          const lw = Math.max(2, canvas.width / 220);
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#111'; ctx.lineWidth = lw;
+          ctx.beginPath(); ctx.arc(last.x, last.y, lw / 2, 0, Math.PI * 2); ctx.fillStyle = '#111'; ctx.fill();
+          inked = true;
+        });
+        canvas.addEventListener('pointermove', e => {
+          if (!drawing) return;
+          e.preventDefault();
+          const p = pos(e);
+          ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+          last = p;
+        });
+        function endStroke() {
+          if (!drawing) return;
+          drawing = false;
+          if (!inked) return;
+          sig = { img: canvas.toDataURL('image/png'), name: nameEl.value.trim(), signedAt: new Date().toISOString() };
+          showState(); persist();
+        }
+        canvas.addEventListener('pointerup', endStroke);
+        canvas.addEventListener('pointercancel', endStroke);
+        canvas.addEventListener('pointerleave', endStroke);
+
+        nameEl.addEventListener('input', () => {
+          if (sig) { sig.name = nameEl.value.trim(); persist(); }
+        });
+        // Fill the name from the client name if it is empty
+        nameEl.addEventListener('focus', () => {
+          if (!nameEl.value) {
+            const cn = document.getElementById('clientName');
+            if (cn && cn.value.trim()) nameEl.value = cn.value.trim();
+            if (sig && nameEl.value) { sig.name = nameEl.value; persist(); }
+          }
+        });
+
+        clearBtn.addEventListener('click', () => {
+          if (sig && !confirm('Clear the customer signature?')) return;
+          api.clear();
+        });
+
+        const api = {
+          get: () => (sig && sig.img ? { ...sig } : null),
+          set(v, opts) {
+            sig = v && v.img ? { img: v.img, name: v.name || '', signedAt: v.signedAt || null } : null;
+            inked = !!sig; fit(); paint(); showState();
+            if (!(opts && opts.silent)) persist();
+          },
+          clear(opts) { api.set(null, opts); }
+        };
+        window.InvoiceSignature = api;
+
+        // Restore from the saved invoice session (this may run after it loaded)
+        try {
+          const ses = JSON.parse(_ls.getItem('invoiceSession') || 'null');
+          if (ses && ses.signature) api.set(ses.signature, { silent: true });
+        } catch (e) {}
+        showState();
+        window.addEventListener('resize', fit);
+        // The pad is on the Invoice tab; size it when it becomes visible.
+        if ('IntersectionObserver' in window) new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) fit(); }).observe(canvas);
       })();
 
       // ── AI Write: invoice Labor Description ───────────────────────────────────
@@ -11671,7 +12255,7 @@
       function saveFitGroupCollapsed(st) {
         try { _ls.setItem(FIT_COLLAPSE_KEY, JSON.stringify(st)); } catch(e) {}
       }
-      const APP_STORAGE_KEYS = ['timesheetData', 'addressHistory', 'customerNameHistory', 'savedCustomTasks', 'savedInvoices', 'materialCatalog', 'inventoryLedgers', 'timesheetArchive', 'lastClient', 'clientProfiles', 'locationProfiles', 'lastBackupDate', STORAGE_KEY, HISTORY_KEY];
+      const APP_STORAGE_KEYS = ['equipmentRecords', 'timesheetData', 'addressHistory', 'customerNameHistory', 'savedCustomTasks', 'savedInvoices', 'materialCatalog', 'inventoryLedgers', 'timesheetArchive', 'lastClient', 'clientProfiles', 'locationProfiles', 'lastBackupDate', STORAGE_KEY, HISTORY_KEY];
       const els = {
         tab: document.getElementById('blackIronTab'),
         fitGrid: document.getElementById('biFitGrid'),
