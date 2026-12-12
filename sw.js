@@ -24,7 +24,9 @@ const FILES = [
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE)
-      .then(cache => cache.addAll(FILES))
+      // cache: 'reload' skips the browser's HTTP cache (GitHub Pages lets it keep
+      // files ~10 min), so a new version never stores a stale copy of a file.
+      .then(cache => cache.addAll(FILES.map(url => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
@@ -73,8 +75,10 @@ self.addEventListener('fetch', event => {
           return response;
         })
         .catch(() => {
-          // Fully offline and not cached — fall back to the app shell
-          return caches.match('./index.html');
+          // Offline and not cached: opening the app gets the app shell; other
+          // files (scripts, images) fail normally instead of getting HTML.
+          if (request.mode === 'navigate') return caches.match('./index.html');
+          return Response.error();
         });
     })
   );

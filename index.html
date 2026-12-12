@@ -1897,6 +1897,7 @@
 
         <!-- Storage Health -->
         <div class="settings-group-label">Storage</div>
+        <div id="appVersionLabel" style="padding:.1rem 1rem 0;font-size:.78rem;color:#888;">App version: —</div>
         <div style="padding:.4rem 1rem .6rem;">
           <div class="settings-storage-bar-wrap">
             <div class="settings-storage-bar" id="storageBar" style="width:0%"></div>
@@ -14273,24 +14274,68 @@
     </script>
     <!-- PWA: register service worker for offline use -->
     <script type="text/x-after-store">
+      // ── App updates ───────────────────────────────────────────────────────
+      // A new version installs in the background and takes over at once
+      // (sw.js skipWaiting + clients.claim), but the page already open keeps
+      // running the old code until it reloads. iPhone usually resumes the app
+      // instead of reloading it, so: check for a new version every time the
+      // app comes to the front (and hourly); when one has taken over, offer to
+      // reload; if you say not now, ask again the next time you come back.
       if ('serviceWorker' in navigator) {
+        const hadController = !!navigator.serviceWorker.controller;   // false on first install
+        let updateReady = false, asked = false, reloading = false, regRef = null;
+
+        function showVersion() {
+          const el = document.getElementById('appVersionLabel');
+          if (!el || !window.caches) return;
+          caches.keys().then(keys => {
+            const vs = keys.filter(k => /^timesheet-v\d+$/.test(k)).map(k => +k.split('-v')[1]).sort((a, b) => b - a);
+            el.textContent = (vs[0] ? 'App version: v' + vs[0] : 'App version: —') + (updateReady ? ' · reload the app to finish updating' : '');
+          }).catch(() => {});
+        }
+        window.showAppVersion = showVersion;
+
+        function reloadNow() {
+          if (reloading) return;
+          reloading = true;
+          const kv = window.AppStore && window.AppStore.kv;
+          Promise.resolve(kv && kv.flush()).then(() => window.location.reload());
+        }
+
+        function offerUpdate() {
+          if (reloading || asked) return;
+          // A version that waits for permission (if sw.js ever stops skipping the wait)
+          const w = regRef && regRef.waiting;
+          if (!updateReady && !(w && hadController)) return;
+          asked = true;
+          showVersion();
+          if (!confirm('A new version of Timesheet is ready. Update now? (Your work is saved.)')) return;
+          if (updateReady) reloadNow();
+          else w.postMessage({ type: 'SKIP_WAITING' });   // controllerchange then reloads
+        }
+
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!hadController) return;          // first install: nothing old is running
+          updateReady = true;
+          showVersion();
+          if (asked && !reloading) reloadNow(); // said yes to a waiting version
+          else offerUpdate();
+        });
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) { asked = false; return; }   // ask again on return
+          if (updateReady) { offerUpdate(); return; }
+          if (regRef) Promise.resolve().then(() => regRef.update()).catch(() => {}).then(offerUpdate);
+        });
+
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('./sw.js')
             .then(reg => {
+              regRef = reg;
               console.log('[PWA] Service worker registered, scope:', reg.scope);
-              // Notify user when a new version is available
-              reg.addEventListener('updatefound', () => {
-                const newWorker = reg.installing;
-                newWorker.addEventListener('statechange', () => {
-                  if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                    if (confirm('A new version of Timesheet is available. Reload to update?')) {
-                      newWorker.postMessage({ type: 'SKIP_WAITING' });
-                      const kv = window.AppStore && window.AppStore.kv;
-                      Promise.resolve(kv && kv.flush()).then(() => window.location.reload());
-                    }
-                  }
-                });
-              });
+              showVersion();
+              offerUpdate();
+              setInterval(() => { if (!document.hidden) reg.update().catch(() => {}); }, 60 * 60 * 1000);
             })
             .catch(err => console.warn('[PWA] Service worker registration failed:', err));
         });
