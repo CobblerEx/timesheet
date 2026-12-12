@@ -1765,6 +1765,21 @@
       #equipForm .eq-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:.5rem; }
       #equipForm label { margin:0; font-size:.8rem; }
       #equipForm textarea { min-height:60px; }
+      .eq-docs { display:none; margin-top:.5rem; padding:.55rem .6rem; border:1px solid rgba(45,74,122,.8); border-radius:8px; background:rgba(45,74,122,.15); }
+      .eq-docs.open { display:block; }
+      .eq-docs h5 { margin:.35rem 0 .3rem; font-size:.78rem; color:#9fc3ff; text-transform:uppercase; letter-spacing:.05em; }
+      .eq-docs .eq-links { display:flex; flex-wrap:wrap; gap:.35rem; }
+      .eq-docs .eq-links a { font-size:.78rem; color:#fff; background:#2d4a7a; border-radius:6px; padding:.25rem .55rem; text-decoration:none; }
+      .eq-docs .eq-doc { font-size:.8rem; padding:.35rem 0; border-bottom:1px solid #333; display:flex; gap:.5rem; align-items:flex-start; }
+      .eq-docs .eq-doc a { color:#9fc3ff; word-break:break-word; flex:1; }
+      .eq-docs .eq-doc small { color:#999; display:block; }
+      .eq-docs .eq-doc button { padding:.15rem .5rem; font-size:.74rem; min-height:auto; margin:0; flex-shrink:0; }
+      .eq-docs .eq-ai-btn { background:#7b4dff; padding:.3rem .7rem; font-size:.8rem; min-height:auto; margin:.35rem 0 0; }
+      .eq-docs .eq-ai-btn[disabled] { opacity:.6; cursor:wait; }
+      .eq-docs .eq-docs-status { font-size:.76rem; color:#bbb; margin-top:.3rem; }
+      .eq-docs .eq-docs-status.err { color:#ff6b7a; } .eq-docs .eq-docs-status.ok { color:#7CFF9B; }
+      .eq-saved-docs { margin-top:.35rem; font-size:.78rem; }
+      .eq-saved-docs a { color:#9fc3ff; margin-right:.6rem; }
       #equipPlatePreview { max-width:160px; max-height:120px; border-radius:6px; display:none; margin:.4rem 0; }
       .equip-visits { font-size:.8rem; color:#ccc; }
       .equip-visits div { padding:.3rem 0; border-bottom:1px solid #333; }
@@ -11430,7 +11445,32 @@
           if (!res.ok) throw new Error(((data.error && data.error.message) || `HTTP ${res.status}`) + ' (Groq photo reading; a Gemini key works best)');
           return (((data.choices || [])[0] || {}).message || {}).content || '';
         }
-        window.AppAI = { run: runAi, vision: runAiVision, errorHint: aiErrorHint };
+        // Web search with Gemini (Google Search grounding). Returns the reply
+        // text and the web pages Gemini actually used: [{ url, title, host }].
+        async function runAiSearch(prompt) {
+          const c = loadAiCfg();
+          const key = c.keys.gemini;
+          if (!key) { const e = new Error('AI web search needs a free Gemini API key (⚙️ AI in Timesheet tab, Quick Text Import).'); e.code = 'NO_KEY'; throw e; }
+          if (!navigator.onLine) { const e = new Error('AI needs internet.'); e.code = 'OFFLINE'; throw e; }
+          const model = c.models.gemini || AI_PROVIDERS.gemini.defaultModel;
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: prompt }] }],
+              tools: [{ google_search: {} }],
+              generationConfig: { temperature: 0 }
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error((data.error && data.error.message) || `HTTP ${res.status}`);
+          const cand = (data.candidates || [])[0] || {};
+          const text = ((cand.content || {}).parts || []).map(p => p.text || '').join('');
+          const chunks = ((cand.groundingMetadata || {}).groundingChunks || []).map(ch => ch.web).filter(w => w && w.uri);
+          const sources = chunks.map(w => ({ url: w.uri, title: w.title || '', host: String(w.domain || w.title || '').toLowerCase().replace(/^www\./, '') }));
+          return { text, sources };
+        }
+        window.AppAI = { run: runAi, vision: runAiVision, search: runAiSearch, errorHint: aiErrorHint };
 
         (function wireAi() {
           const panel = document.getElementById('qtiAiSettings');
@@ -11804,14 +11844,17 @@
             card.innerHTML = `${u.plate ? `<img src="${u.plate}" alt="Data plate">` : ''}
               <div class="eq-main">
                 <div class="eq-title">${h(u.type || 'Unit')}${u.make ? ' — ' + h(u.make) : ''}</div>
-                <div class="eq-meta">${u.model ? 'Model <b>' + h(u.model) + '</b>' : ''}${u.serial ? ' · S/N <b>' + h(u.serial) + '</b>' : ''}</div>
+                <div class="eq-meta">${[u.model && 'Model <b>' + h(u.model) + '</b>', u.serial && 'S/N <b>' + h(u.serial) + '</b>'].filter(Boolean).join(' · ')}</div>
                 <div class="eq-meta">${meta}</div>
                 ${u.notes ? `<div class="eq-meta" style="color:#999;">${h(u.notes)}</div>` : ''}
+                <div class="eq-saved-docs">${savedDocsHtml(u)}</div>
                 <div class="eq-btns">
+                  <button type="button" data-act="docs" style="background:#7b4dff;">📚 Manuals &amp; Parts</button>
                   <button type="button" data-act="labor" style="background:#2d4a7a;">➕ Labor Description</button>
                   <button type="button" data-act="edit">✏️ Edit</button>
                   <button type="button" data-act="del" style="background:#dc3545;">🗑</button>
                 </div>
+                <div class="eq-docs"></div>
               </div>`;
             const img = card.querySelector('img');
             if (img) img.onclick = () => {
@@ -11822,6 +11865,7 @@
               document.body.appendChild(lb);
             };
             card.querySelector('[data-act="edit"]').onclick = () => openForm(u);
+            card.querySelector('[data-act="docs"]').onclick = () => toggleDocs(card.querySelector('.eq-docs'), addr, u);
             card.querySelector('[data-act="del"]').onclick = () => {
               if (!confirm(`Delete ${summary(u) || 'this unit'}?`)) return;
               const all = loadAll(), r = all[keyOf(addr)];
@@ -11839,6 +11883,134 @@
             list.appendChild(card);
           });
           renderVisits(addr);
+        }
+
+        // ── Manuals & parts lists ──────────────────────────────────────────
+        function savedDocsHtml(u) {
+          const d = u.docs || [];
+          return d.length ? '📌 ' + d.map(x => `<a href="${h(safeUrl(x.url))}" target="_blank" rel="noopener">${h(x.title || x.kind || 'Link')}</a>`).join('') : '';
+        }
+        function safeUrl(u) { return /^https?:\/\//i.test(String(u || '')) ? String(u) : '#'; }
+        function updateUnit(addr, id, fn) {
+          const all = loadAll(), r = all[keyOf(addr)];
+          const u = r && r.units.find(x => x.id === id);
+          if (!u) return null;
+          fn(u); u.updatedAt = new Date().toISOString(); saveAll(all); return u;
+        }
+        // Model numbers often end in a variant code after "--"; search on the base too.
+        const baseModel = m => String(m || '').trim().replace(/-{2,}.*$/, '').replace(/[\s-]+$/, '');
+        function searchLinks(u) {
+          const make = (u.make || '').trim(), model = baseModel(u.model);
+          const q = `${make ? '"' + make + '" ' : ''}"${model}"`;
+          const g = s => 'https://www.google.com/search?q=' + encodeURIComponent(s);
+          return [
+            ['📘 Install manual', g(`${q} installation manual pdf`)],
+            ['🛠 Service manual', g(`${q} service manual pdf`)],
+            ['🔩 Parts list', g(`${q} parts list breakdown pdf`)],
+            ['⚡ Wiring diagram', g(`${q} wiring diagram`)],
+            ['🏷 Spec sheet', g(`${q} specifications submittal`)],
+            ['📚 ManualsLib', g(`${q} site:manualslib.com`)],
+            ['🛒 Buy parts', g(`"${model}" parts site:partstown.com OR site:repairclinic.com OR site:supplyhouse.com OR site:appliancepartspros.com`)]
+          ];
+        }
+
+        function docsPrompt(u) {
+          return [
+            'Search the web for documents for this HVAC / gas appliance:',
+            `Type: ${u.type || ''}`, `Make: ${u.make || ''}`, `Model: ${u.model || ''}`,
+            u.serial ? `Serial: ${u.serial}` : '', u.mfg ? `Manufactured: ${u.mfg}` : '',
+            '',
+            'Find, in this order of preference: the installation manual, the service manual, the parts list / parts breakdown, the wiring diagram, and the spec sheet.',
+            'Prefer the manufacturer’s own site, then ManualsLib, then parts suppliers (PartsTown, RepairClinic, SupplyHouse).',
+            'Only include links you found in the search results, for this model or its model family. Do not make up URLs.',
+            'Reply with ONLY a JSON array, no other text:',
+            '[{"kind":"Install manual|Service manual|Parts list|Wiring diagram|Spec sheet|Parts supplier|Other","title":"short title","url":"https://...","note":"which models it covers, if known"}]'
+          ].filter(x => x !== '').join('\n');
+        }
+
+        function parseDocs(text) {
+          let arr = [];
+          try { arr = JSON.parse(text); }
+          catch (e) { const m = String(text || '').match(/\[[\s\S]*\]/); if (m) { try { arr = JSON.parse(m[0]); } catch (e2) {} } }
+          return Array.isArray(arr) ? arr : (arr && Array.isArray(arr.results) ? arr.results : []);
+        }
+        const hostOf = url => { try { return new URL(url).hostname.toLowerCase().replace(/^www\./, ''); } catch (e) { return ''; } };
+
+        function toggleDocs(panel, addr, u) {
+          if (panel.classList.toggle('open')) renderDocs(panel, addr, u, null);
+        }
+
+        function renderDocs(panel, addr, u, found) {
+          const ready = !!(u.model && u.model.trim());
+          const saved = u.docs || [];
+          const savedUrls = new Set(saved.map(d => d.url));
+          panel.innerHTML = `
+            <h5>Search the web</h5>
+            ${ready
+              ? `<div class="eq-links">${searchLinks(u).map(([t, url]) => `<a href="${h(url)}" target="_blank" rel="noopener">${h(t)}</a>`).join('')}</div>`
+              : '<div class="eq-docs-status err">Add the model number (✏️ Edit) to search for manuals and parts.</div>'}
+            <button type="button" class="eq-ai-btn" ${ready ? '' : 'disabled'}>✨ Find with AI</button>
+            <div class="eq-docs-status"></div>
+            <div class="eq-found"></div>
+            ${saved.length ? `<h5>Saved for this unit</h5>` + saved.map((d, i) => `
+              <div class="eq-doc"><a href="${h(safeUrl(d.url))}" target="_blank" rel="noopener">${h(d.title || d.url)}<small>${h([d.kind, hostOf(d.url)].filter(Boolean).join(' · '))}</small></a>
+              <button type="button" data-unsave="${i}" style="background:#555;">Remove</button></div>`).join('') : ''}`;
+
+          const cardLine = panel.parentElement && panel.parentElement.querySelector('.eq-saved-docs');
+          if (cardLine) cardLine.innerHTML = savedDocsHtml(u);
+          const st = panel.querySelector('.eq-docs-status');
+          const setSt = (m, c) => { st.textContent = m || ''; st.className = 'eq-docs-status' + (c ? ' ' + c : ''); };
+          const foundEl = panel.querySelector('.eq-found');
+          if (found) {
+            if (found.items.length) {
+              foundEl.innerHTML = '<h5>Found by AI — open to check it matches your model</h5>' + found.items.map((d, i) => `
+                <div class="eq-doc"><a href="${h(d.url)}" target="_blank" rel="noopener">${h(d.title || d.url)}<small>${h([d.kind, hostOf(d.url), d.note].filter(Boolean).join(' · '))}</small></a>
+                ${savedUrls.has(d.url) ? '<small style="color:#7CFF9B;">Saved</small>' : `<button type="button" data-save="${i}" style="background:#28a745;">📌 Save</button>`}</div>`).join('');
+            }
+            if (found.sources.length) {
+              foundEl.innerHTML += '<h5>Pages the AI searched</h5>' + found.sources.slice(0, 8).map(s => `
+                <div class="eq-doc"><a href="${h(s.url)}" target="_blank" rel="noopener">${h(s.title || s.host || 'Source')}</a></div>`).join('');
+            }
+            setSt(found.items.length ? `✨ ${found.items.length} link${found.items.length === 1 ? '' : 's'} found.` : 'AI found no direct links for this model. Try the search buttons above.', found.items.length ? 'ok' : 'err');
+          }
+
+          panel.querySelectorAll('[data-save]').forEach(b => b.onclick = () => {
+            const d = found.items[+b.dataset.save];
+            const nu = updateUnit(addr, u.id, x => { x.docs = (x.docs || []).filter(y => y.url !== d.url).concat([{ kind: d.kind || '', title: d.title || '', url: d.url, savedAt: new Date().toISOString() }]); });
+            if (nu) { Object.assign(u, nu); renderDocs(panel, addr, u, found); }
+          });
+          panel.querySelectorAll('[data-unsave]').forEach(b => b.onclick = () => {
+            const i = +b.dataset.unsave;
+            const nu = updateUnit(addr, u.id, x => { x.docs = (x.docs || []).filter((y, j) => j !== i); });
+            if (nu) { Object.assign(u, nu); renderDocs(panel, addr, u, found); }
+          });
+
+          const aiBtn = panel.querySelector('.eq-ai-btn');
+          aiBtn.onclick = async () => {
+            if (!window.AppAI || !window.AppAI.search) { setSt('AI is not available.', 'err'); return; }
+            aiBtn.disabled = true; const old = aiBtn.textContent; aiBtn.textContent = '⏳ Searching…';
+            setSt('Searching the web…');
+            try {
+              const { text, sources } = await window.AppAI.search(docsPrompt(u));
+              // Keep only links on websites the search actually returned.
+              const hosts = sources.map(s => s.host).filter(Boolean);
+              const seen = new Set();
+              const items = parseDocs(text).map(d => ({
+                kind: String(d.kind || '').slice(0, 40), title: String(d.title || '').slice(0, 140),
+                url: String(d.url || '').trim(), note: String(d.note || '').slice(0, 160)
+              })).filter(d => {
+                const host = hostOf(d.url);
+                if (!/^https:\/\//i.test(d.url) || !host || seen.has(d.url)) return false;
+                if (!hosts.some(x => host === x || host.endsWith('.' + x) || x.endsWith('.' + host))) return false;
+                seen.add(d.url); return true;
+              }).slice(0, 12);
+              renderDocs(panel, addr, u, { items, sources });
+            } catch (err) {
+              const msg = String((err && err.message) || err);
+              aiBtn.disabled = false; aiBtn.textContent = old;
+              setSt(err && (err.code === 'NO_KEY' || err.code === 'OFFLINE') ? msg : `AI search failed: ${msg.slice(0, 160)}.${window.AppAI.errorHint ? window.AppAI.errorHint(msg) : ''}`, 'err');
+            }
+          };
         }
 
         function renderVisits(addr) {
