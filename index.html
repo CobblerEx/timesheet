@@ -1983,7 +1983,10 @@
       /* Invoice / Black Iron sticky bars sit just above the tab bar. */
       .sticky-action-bar { bottom:var(--tabbar-h); padding-bottom:.5rem; }
       body.kb-open .sticky-action-bar { bottom:0; padding-bottom:calc(.5rem + env(safe-area-inset-bottom, 0px)); }
-      .sticky-action-bar.pinned-top { z-index:760; }
+      /* Pinned to the top while typing: undo the kb-open bottom anchor above, or
+         the bar gets both top and bottom set and stretches over the whole screen. */
+      .sticky-action-bar.pinned-top,
+      body.kb-open .sticky-action-bar.pinned-top { z-index:760; bottom:auto; padding-bottom:.5rem; }
       #undoToast { bottom:calc(var(--tabbar-h) + 1rem); }
       #lowStockBanner { z-index:710; }
 
