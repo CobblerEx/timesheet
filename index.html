@@ -477,6 +477,30 @@
 
 
 
+      /* ── Job Checklist → AI description (Timesheet tab) ── */
+      #jcPanel .tasks-panel-title { text-transform:none; letter-spacing:.02em; }
+      .jc-hint { font-size:.82rem; color:var(--mute); margin:.7rem 0 .2rem; line-height:1.35; }
+      .jc-btn-row { display:flex; flex-wrap:wrap; gap:.45rem; margin-top:.5rem; align-items:center; }
+      .jc-btn-row button { margin:0; min-height:40px; padding:.45rem .85rem; font-size:.88rem; }
+      .jc-btn-row select { margin:0; flex:1; min-width:150px; min-height:40px; font-size:.9rem; padding:.4rem .6rem; }
+      button.jc-secondary { background:transparent; border:1px solid rgba(var(--acc-rgb),.5); color:var(--ink2); }
+      #jcList { margin-top:.6rem; }
+      .jc-row { display:flex; align-items:center; gap:.5rem; padding:.3rem 0; border-bottom:1px solid rgba(var(--acc-rgb),.12); }
+      .jc-row.sub { padding-left:1.7rem; }
+      .jc-row.sub::before { content:'↳'; color:var(--mute); margin-left:-1.2rem; width:.9rem; flex:none; }
+      .jc-row input[type="checkbox"] { width:auto; min-width:24px; min-height:24px; margin:0; flex:none; accent-color:var(--acc); cursor:pointer; }
+      .jc-row label.jc-text { flex:1; margin:0; font-size:.95rem; color:var(--ink); cursor:pointer; line-height:1.3; }
+      .jc-row:not(.done) label.jc-text { color:var(--ink2); opacity:.8; }
+      .jc-row button.jc-mini { flex:none; margin:0; min-height:34px; min-width:34px; padding:0 .5rem; font-size:.85rem; font-weight:600;
+        background:transparent; border:1px solid rgba(var(--acc-rgb),.3); color:var(--mute); box-shadow:none; transform:none; }
+      .jc-row button.jc-mini:hover, .jc-row button.jc-mini:active { color:var(--acc); border-color:var(--acc); box-shadow:none; transform:none; }
+      .jc-add-row { display:flex; gap:.45rem; margin-top:.6rem; }
+      .jc-field { position:relative; flex:1; min-width:0; }
+      .jc-field input { margin:0; width:100%; }
+      .jc-add-row button { margin:0; min-height:40px; padding:.4rem .9rem; }
+      #jcStatus { font-size:.85rem; margin-top:.5rem; min-height:1.1em; color:var(--mute); }
+      #jcStatus.ok { color:#4caf50; } #jcStatus.err { color:#ff6b6b; }
+
       /* ── Sticky floating action bars ── */
       .sticky-action-bar {
         position:fixed;
@@ -2413,6 +2437,34 @@
                 <button type="button" class="tasks-save-btn" id="tasksAddOnlyBtn" style="background:rgba(var(--acc-rgb),.1);border-color:rgba(var(--acc-rgb),.5);color:var(--acc-pale);">➕ Add</button>
               </div>
             </div>
+          </div>
+        </div>
+
+        <!-- ── Job Checklist → AI-written description ── -->
+        <div class="tasks-panel" id="jcPanel">
+          <div class="tasks-panel-header" id="jcPanelHeader" role="button" tabindex="0" aria-expanded="false" aria-controls="jcPanelBody">
+            <span class="tasks-panel-title">📝 Job Checklist → Description</span>
+            <span class="tasks-panel-arrow" id="jcPanelArrow">▼</span>
+          </div>
+          <div class="tasks-panel-body" id="jcPanelBody" style="display:none;">
+            <p class="jc-hint">Type the job, tick what you did, and AI writes a short description for you.</p>
+            <div class="jc-field"><input type="text" id="jcJob" placeholder="e.g. Rooftop unit – install new heat exchanger" autocomplete="off"></div>
+            <div class="jc-btn-row">
+              <button type="button" id="jcSuggestBtn">✨ Suggest steps</button>
+              <select id="jcSavedSel" aria-label="Saved checklists"><option value="">Saved checklists…</option></select>
+              <button type="button" id="jcDeleteSavedBtn" class="jc-secondary" title="Delete the selected saved checklist" style="display:none;">🗑</button>
+            </div>
+            <div id="jcList"></div>
+            <div class="jc-add-row">
+              <div class="jc-field"><input type="text" id="jcAddInput" placeholder="Add a step…" autocomplete="off" enterkeyhint="done"></div>
+              <button type="button" id="jcAddBtn">Add</button>
+            </div>
+            <div class="jc-btn-row">
+              <button type="button" id="jcWriteBtn">✨ Write description</button>
+              <button type="button" id="jcSaveBtn" class="jc-secondary">💾 Save checklist</button>
+              <button type="button" id="jcClearBtn" class="jc-secondary">Clear</button>
+            </div>
+            <div id="jcStatus" role="status"></div>
           </div>
         </div>
 
@@ -15182,5 +15234,268 @@
       }));
     })();
     </script>
+    <!-- ═══ Job Checklist → AI-written job description (Timesheet tab) ═══ -->
+    <script type="text/x-after-store">
+    (function () {
+      const $ = id => document.getElementById(id);
+      const panel = $('jcPanel');
+      if (!panel) return;
+      const store = (typeof _ls !== 'undefined') ? _ls : localStorage;
+      const DRAFT_KEY = 'jobChecklistDraft', SAVED_KEY = 'jobChecklistsSaved';
+      const header = $('jcPanelHeader'), body = $('jcPanelBody'), arrow = $('jcPanelArrow');
+      const jobEl = $('jcJob'), listEl = $('jcList'), addInput = $('jcAddInput');
+      const savedSel = $('jcSavedSel'), delSavedBtn = $('jcDeleteSavedBtn'), statusEl = $('jcStatus');
+      const descEl = $('description');
+
+      // rows: [{ text, sub, done }] — a sub row belongs to the row above it.
+      let rows = [];
+      let lastWritten = '';
+      const readJson = (k, d) => { try { return JSON.parse(store.getItem(k) || '') || d; } catch (e) { return d; } };
+      (function loadDraft() {
+        const d = readJson(DRAFT_KEY, null);
+        if (d && Array.isArray(d.rows)) { rows = d.rows; jobEl.value = d.job || ''; lastWritten = d.lastWritten || ''; }
+      })();
+      function saveDraft() {
+        try { store.setItem(DRAFT_KEY, JSON.stringify({ job: jobEl.value, rows, lastWritten })); } catch (e) {}
+      }
+      function status(msg, kind) { statusEl.textContent = msg || ''; statusEl.className = kind || ''; }
+
+      function setOpen(open) {
+        body.style.display = open ? 'block' : 'none';
+        arrow.classList.toggle('open', open);
+        header.setAttribute('aria-expanded', String(open));
+        if (open && !jobEl.value.trim()) {
+          const jn = ($('jobName') && $('jobName').value.trim()) || '';
+          if (jn) jobEl.value = jn;
+        }
+      }
+      header.addEventListener('click', () => setOpen(body.style.display === 'none'));
+      header.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); header.click(); } });
+
+      function render() {
+        listEl.innerHTML = '';
+        rows.forEach((r, i) => {
+          const row = document.createElement('div');
+          row.className = 'jc-row' + (r.sub ? ' sub' : '') + (r.done ? ' done' : '');
+          const id = 'jcChk' + i;
+          const cb = document.createElement('input');
+          cb.type = 'checkbox'; cb.id = id; cb.checked = !!r.done;
+          cb.addEventListener('change', () => { r.done = cb.checked; row.classList.toggle('done', cb.checked); saveDraft(); });
+          const lbl = document.createElement('label');
+          lbl.className = 'jc-text'; lbl.htmlFor = id; lbl.textContent = r.text;
+          const indent = document.createElement('button');
+          indent.type = 'button'; indent.className = 'jc-mini';
+          indent.textContent = r.sub ? '⇤' : '↳';
+          indent.title = r.sub ? 'Make a main step' : 'Make a sub-step of the step above';
+          indent.setAttribute('aria-label', indent.title);
+          indent.disabled = !r.sub && i === 0;
+          indent.addEventListener('click', () => { r.sub = !r.sub; saveDraft(); render(); });
+          const del = document.createElement('button');
+          del.type = 'button'; del.className = 'jc-mini'; del.textContent = '×';
+          del.title = 'Remove step'; del.setAttribute('aria-label', 'Remove ' + r.text);
+          del.addEventListener('click', () => { rows.splice(i, 1); if (rows[0]) rows[0].sub = false; saveDraft(); render(); });
+          row.append(cb, lbl, indent, del);
+          listEl.appendChild(row);
+        });
+      }
+
+      function addStep() {
+        const t = addInput.value.trim();
+        if (!t) { addInput.focus(); return; }
+        rows.push({ text: t, sub: false, done: true });
+        addInput.value = '';
+        saveDraft(); render();
+      }
+      $('jcAddBtn').addEventListener('click', addStep);
+      addInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addStep(); } });
+      jobEl.addEventListener('input', saveDraft);
+
+      // ── Saved checklists (steps only, no ticks) ──
+      function getSaved() { return readJson(SAVED_KEY, {}); }
+      function renderSaved(selectName) {
+        const saved = getSaved();
+        const names = Object.keys(saved).sort((a, b) => a.localeCompare(b));
+        savedSel.innerHTML = '<option value="">' + (names.length ? 'Saved checklists…' : 'No saved checklists yet') + '</option>';
+        names.forEach(n => savedSel.add(new Option(n, n)));
+        savedSel.value = selectName && saved[selectName] ? selectName : '';
+        delSavedBtn.style.display = savedSel.value ? '' : 'none';
+      }
+      savedSel.addEventListener('change', () => {
+        const name = savedSel.value;
+        delSavedBtn.style.display = name ? '' : 'none';
+        if (!name) return;
+        const list = getSaved()[name] || [];
+        jobEl.value = name;
+        rows = list.map(r => ({ text: r.text, sub: !!r.sub, done: false }));
+        saveDraft(); render();
+        status('Loaded "' + name + '". Tick what you did.', 'ok');
+      });
+      delSavedBtn.addEventListener('click', () => {
+        const name = savedSel.value;
+        if (!name || !confirm('Delete saved checklist "' + name + '"?')) return;
+        const saved = getSaved(); delete saved[name];
+        try { store.setItem(SAVED_KEY, JSON.stringify(saved)); } catch (e) {}
+        renderSaved(); status('Deleted "' + name + '".');
+      });
+      $('jcSaveBtn').addEventListener('click', () => {
+        if (!rows.length) { status('Add some steps first.', 'err'); return; }
+        const name = (prompt('Name this checklist:', jobEl.value.trim()) || '').trim();
+        if (!name) return;
+        const saved = getSaved();
+        if (saved[name] && !confirm('Replace the saved checklist "' + name + '"?')) return;
+        saved[name] = rows.map(r => ({ text: r.text, sub: !!r.sub }));
+        try { store.setItem(SAVED_KEY, JSON.stringify(saved)); } catch (e) {}
+        renderSaved(name); status('Saved. Pick it from "Saved checklists" next time.', 'ok');
+      });
+      $('jcClearBtn').addEventListener('click', () => {
+        if (rows.length && !confirm('Clear this checklist?')) return;
+        rows = []; jobEl.value = ''; lastWritten = '';
+        saveDraft(); render(); status('');
+      });
+
+      // ── AI helpers ──
+      function parseJson(text) {
+        try { return JSON.parse(text); } catch (e) {}
+        const m = String(text || '').match(/\{[\s\S]*\}/);
+        if (!m) throw new Error('AI did not return a usable answer.');
+        return JSON.parse(m[0]);
+      }
+      function aiFailMsg(err) {
+        if (err && err.code === 'NO_KEY') return 'No AI key yet. Add a free one in Quick Text Import → ⚙️ AI.';
+        if (err && err.code === 'OFFLINE') return 'No internet, so AI is not available.';
+        const msg = (err && err.message) || 'AI failed.';
+        return msg + ((window.AppAI && window.AppAI.errorHint) ? window.AppAI.errorHint(msg) : '');
+      }
+      async function withBusy(btn, label, fn) {
+        const old = btn.textContent; btn.disabled = true; btn.textContent = label;
+        try { return await fn(); } finally { btn.disabled = false; btn.textContent = old; }
+      }
+
+      $('jcSuggestBtn').addEventListener('click', async e => {
+        const job = jobEl.value.trim();
+        if (!job) { status('Type the job first, e.g. "RTU – install new heat exchanger".', 'err'); jobEl.focus(); return; }
+        if (!window.AppAI) { status('AI is not available.', 'err'); return; }
+        if (rows.length && !confirm('Replace the current steps with suggested ones?')) return;
+        status('Asking AI for the usual steps…');
+        await withBusy(e.currentTarget, '⏳ Thinking…', async () => {
+          try {
+            const prompt = [
+              'You help an HVAC / gas / commercial kitchen service technician build a checklist of the work steps for a job.',
+              'Job: ' + job,
+              'List the steps a technician would normally do for this job, in the order they are done.',
+              'Return ONLY JSON in this exact shape:',
+              '{"steps":[{"text":"Remove old heat exchanger","sub":["Remove burner assembly"]}]}',
+              'Rules:',
+              '- 5 to 10 main steps. Each step is a short instruction of 2 to 6 words, starting with a verb (e.g. "Clean flame sensor").',
+              '- Use "sub" only for a step that is done as part of the main step above it (for example, taking something off to get access). Most steps have no sub-steps; leave "sub" as [].',
+              '- Include a final "Test unit" (or similar) step and a "Clean up work area" step.',
+              '- No safety boilerplate, no prices, no numbers you would have to guess.'
+            ].join('\n');
+            const obj = parseJson(await window.AppAI.run(prompt));
+            const list = Array.isArray(obj) ? obj : (obj.steps || []);
+            const out = [];
+            list.forEach(s => {
+              const t = String((s && s.text) || s || '').trim().slice(0, 80);
+              if (!t) return;
+              out.push({ text: t, sub: false, done: false });
+              (Array.isArray(s.sub) ? s.sub : []).forEach(x => {
+                const st = String(x || '').trim().slice(0, 80);
+                if (st) out.push({ text: st, sub: true, done: false });
+              });
+            });
+            if (!out.length) throw new Error('AI did not suggest any steps.');
+            rows = out; saveDraft(); render();
+            status('Tick the steps you did, then tap "Write description".', 'ok');
+          } catch (err) {
+            status(aiFailMsg(err) + ' You can still add steps yourself.', 'err');
+          }
+        });
+      });
+
+      // Plain fallback when AI isn't available: "Remove x" → "Removed x".
+      const IRREG = { run: 'ran', put: 'put', set: 'set', cut: 'cut', make: 'made', take: 'took', find: 'found', hook: 'hooked', reset: 'reset', reinstall: 'reinstalled', install: 'installed', refill: 'refilled', fill: 'filled', drill: 'drilled' };
+      function pastTense(t) {
+        return t.replace(/^([A-Za-z]+)/, w => {
+          const lw = w.toLowerCase();
+          if (/ed$/.test(lw)) return w;
+          let p = IRREG[lw] || (/e$/.test(lw) ? lw + 'd' : /[^aeiou]y$/.test(lw) ? lw.slice(0, -1) + 'ied' : lw + 'ed');
+          return w[0] === w[0].toUpperCase() ? p[0].toUpperCase() + p.slice(1) : p;
+        });
+      }
+      function basicDescription(job, done) {
+        const parts = done.map(r => pastTense(r.text));
+        const sentence = parts.map((p, i) => i ? p.charAt(0).toLowerCase() + p.slice(1) : p).join(', ');
+        return (job ? job.replace(/[.\s]+$/, '') + '. ' : '') + (sentence ? sentence + '.' : '');
+      }
+
+      function putInDescription(text) {
+        const cur = descEl.value.trim();
+        if (!cur || cur === lastWritten.trim()) descEl.value = text;
+        else descEl.value = cur + '\n' + text;
+        lastWritten = text; saveDraft();
+        descEl.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+
+      $('jcWriteBtn').addEventListener('click', async e => {
+        const job = jobEl.value.trim();
+        const done = rows.filter(r => r.done);
+        if (!done.length) { status('Tick at least one step you did.', 'err'); return; }
+        const checklist = rows.map(r => (r.sub ? '    ' : '') + '- [' + (r.done ? 'x' : ' ') + '] ' + r.text).join('\n');
+        if (!window.AppAI) { putInDescription(basicDescription(job, done)); status('Wrote a basic description (AI not available).'); return; }
+        status('AI is writing the description…');
+        await withBusy(e.currentTarget, '⏳ Writing…', async () => {
+          try {
+            const prompt = [
+              'Write the job description for an HVAC / gas service technician\'s timesheet and invoice.',
+              'Job: ' + (job || '(not given)'),
+              'Checklist ([x] = done, [ ] = NOT done; an indented step was done as part of the step above it):',
+              checklist,
+              '',
+              'Rules:',
+              '- Describe ONLY the [x] steps. Never mention [ ] steps. Do not add work, parts, readings or model numbers that are not listed.',
+              '- Past tense, plain trade wording, the way a tech would write it. "We" is fine. Common trade short forms are fine (RTU, A/C).',
+              '- Keep the real order of work. An indented step is usually done first to get access for the step above it.',
+              '- If a test step is done, say the unit was tested and ran normal.',
+              '- 2 to 4 short sentences, under 70 words. No greeting, no headings, no bullet points.',
+              '',
+              'Example',
+              'Job: Roof top unit - install new heat exchanger',
+              '- [x] Remove old heat exchanger',
+              '    - [x] Remove burner assembly',
+              '- [x] Place new heat exchanger',
+              '- [ ] Clean burners',
+              '- [x] Clean flame sensor',
+              '- [x] Reinstall covers',
+              '- [x] Test unit',
+              '- [x] Clean up work area',
+              'Answer: {"description":"On the RTU, removed burner assembly to gain access to the heat exchanger. Removed old heat exchanger and installed new heat exchanger, reinstalled burner assembly and covers, and cleaned flame sensor. Tested the unit, unit ran normal. Cleaned up."}',
+              '',
+              'Return ONLY JSON: {"description":"..."}'
+            ].join('\n');
+            const obj = parseJson(await window.AppAI.run(prompt));
+            const text = String(obj.description || '').replace(/\s+/g, ' ').trim();
+            if (!text) throw new Error('AI returned an empty description.');
+            putInDescription(text);
+            status('Description written. Edit it below if you need to.', 'ok');
+          } catch (err) {
+            putInDescription(basicDescription(job, done));
+            status(aiFailMsg(err) + ' Wrote a basic description instead.', 'err');
+          }
+        });
+      });
+
+      // After an entry is added (the form clears Description), start the next job fresh.
+      const actionBtn = $('actionButton');
+      if (actionBtn) actionBtn.addEventListener('click', () => setTimeout(() => {
+        if (!descEl.value.trim() && (rows.length || jobEl.value)) {
+          rows = []; jobEl.value = ''; lastWritten = ''; saveDraft(); render(); status('');
+        }
+      }, 0));
+
+      renderSaved();
+      render();
+    })();
+    </script>
+
   </body>
   </html>
