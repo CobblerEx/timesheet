@@ -3211,7 +3211,7 @@
         <div class="bi-wrap" style="margin-top:1rem;padding:1rem;background:rgba(var(--hl-rgb),.03);">
           <label>Quick Add:
             <div class="bi-inline" style="width:100%;">
-              <input type="text" id="biQuickAdd" placeholder='Examples: 3/4 tee | 1 x 3/4 reducer | 3/4 x 6 nipple | qty 2 1/2 90 elbow' style="flex:1;">
+              <input type="text" id="biQuickAdd" placeholder='One or more, comma separated: 3/4 tee, 1 x 3/4 reducer, 3/4 x 6 nipple, qty 2 1/2 90 elbow' style="flex:1;">
               <button type="button" id="biQuickAddBtn" class="mini-btn">Parse & Add</button>
             </div>
           </label>
@@ -3855,9 +3855,25 @@
         });
       }
 
+      // Looser key used only as a fallback, so parts named slightly differently
+      // in different places still find their saved price:
+      // "1-1/4\"" = "1 1/4\"", "90 degree elbow" = "90 elbow" = "90° elbow".
+      function looseMaterialKey(desc) {
+        return normalizeMaterialKey(desc)
+          .replace(/(\d)-(\d+\/\d+)/g, '$1 $2')
+          .replace(/\b(45|90)\s*(?:°|degrees?|deg)\s*/g, '$1 ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
       function getSavedMaterial(desc) {
         const key = normalizeMaterialKey(desc);
-        return key ? materialCatalog[key] || null : null;
+        if (!key) return null;
+        if (materialCatalog[key]) return materialCatalog[key];
+        const loose = looseMaterialKey(desc);
+        for (const k in materialCatalog) {
+          if (looseMaterialKey(k) === loose) return materialCatalog[k];
+        }
+        return null;
       }
 
       function findBestMaterialMatch(desc) {
@@ -9254,9 +9270,15 @@
           doc.text("HST #: 900518869RT0001", 145, 17);
           doc.text("Phone: 519-383-9654", 145, 22);
 
-          doc.setFontSize(20);
           doc.setFont("helvetica", "bold");
-          doc.text(copyType === 'boss' ? 'INTERNAL MATERIAL COPY' : 'INVOICE', 128, 34);
+          if (copyType === 'boss') {
+            // Long heading: smaller and right-aligned so it stays on the page.
+            doc.setFontSize(14);
+            doc.text('INTERNAL MATERIAL COPY', 200, 34, { align: 'right' });
+          } else {
+            doc.setFontSize(20);
+            doc.text('INVOICE', 128, 34);
+          }
 
           doc.setDrawColor(180);
           doc.line(10, 38, 200, 38);
@@ -9339,8 +9361,13 @@
           });
 
           let finalY = doc.lastAutoTable.finalY + 10;
+          // Keep the whole totals block above the footer line (drawn at y=280):
+          // if it won't fit under the table, start it at the top of a new page.
+          const hasMaterialBlock = copyType === 'boss' && (materialCostTotal > 0 || materialSellTotal > 0);
+          const totalsHeight = copyType === 'boss' ? (hasMaterialBlock ? 26 : 0) + 16 : (deposit > 0 ? 34 : 16);
+          if (finalY + totalsHeight > 272) { doc.addPage(); finalY = 20; }
 
-          if (copyType === 'boss' && (materialCostTotal > 0 || materialSellTotal > 0)) {
+          if (hasMaterialBlock) {
             doc.setFont("helvetica", "bold");
             doc.text("MATERIAL COST TOTAL: $"   + formatMoney(materialCostTotal),              10, finalY);
             doc.text("MATERIAL SELL TOTAL: $"   + formatMoney(materialSellTotal),              10, finalY + 8);
@@ -10812,7 +10839,8 @@
             updateQuickAddCount();
           });
           row.addEventListener('click', e => {
-            if (e.target === qtyInput) return;
+            // The checkbox toggles itself (and fires 'change'); toggling again here would undo the tap.
+            if (e.target === qtyInput || e.target === cb) return;
             cb.checked = !cb.checked;
             row.classList.toggle('selected', cb.checked);
             if (cb.checked) setTimeout(() => qtyInput.select(), 0);
@@ -13655,15 +13683,20 @@
 
         let explicitQuantity = null;
         let m = text.match(/(?:qty|quantity)\s*(\d+)/);
-        if (m) explicitQuantity = parseInt(m[1], 10);
+        if (m) {
+          explicitQuantity = parseInt(m[1], 10);
+          // Drop "qty 2" so its number isn't read again as part of the size
+          // ("qty 2 1/2 90 elbow" = two 1/2" elbows, not 2-1/2").
+          text = (text.slice(0, m.index) + ' ' + text.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim();
+        }
         if (!m) {
           m = text.match(/x\s*(\d+)$/);
           if (m) explicitQuantity = parseInt(m[1], 10);
         }
 
         const fittingDefs = [
-          ['90 degree elbow','90 degree elbow'],['90 elbow','90 degree elbow'],['elbow 90','90 degree elbow'],
-          ['45 degree elbow','45 degree elbow'],['45 elbow','45 degree elbow'],
+          ['90 degree elbow','90 degree elbow'],['90 elbow','90 degree elbow'],['elbow 90','90 degree elbow'],['90s','90 degree elbow'],
+          ['45 degree elbow','45 degree elbow'],['45 elbow','45 degree elbow'],['45s','45 degree elbow'],
           ['tee','Tee'],['reducer','Reducer'],['reducing coupling','Reducer'],
           ['nipple','Nipple'],['union','Union'],['shut off','Shut-off'],['shut-off','Shut-off'],
           ['cap','Cap'],['plug','Plug'],['coupling','Coupling'],['bushing','Bushing'],
@@ -13687,6 +13720,9 @@
         if (explicitQuantity == null) {
           const leadingQtyMatch = text.match(/^(1|2|3|4|5|6|7|8|9|10|11|12)\s+(?=(?:3\/8|1\/4|1\/2|3\/4|1|1 1\/4|1 1\/2|2|2 1\/2)\b|(?:tee|elbow|reducer|nipple|union|shut off|cap|plug|coupling|bushing|flex connector|flexconnector|gastiite|paint|stand off long|stand off short|pipe)\b)/);
           if (leadingQtyMatch) quantity = parseInt(leadingQtyMatch[1], 10);
+          // "2 1/2 tee" / "1 1/4 tee": the leading number is part of the size
+          // (2-1/2", 1-1/4"), not a quantity. Use "qty 2 1/2 tee" for two 1/2" tees.
+          if (leadingQtyMatch && sizes[0] && sizes[0].startsWith(leadingQtyMatch[1] + ' ')) quantity = 1;
         }
 
         if (fittingType === 'Reducer') {
@@ -14091,14 +14127,24 @@
       });
       els.add.addEventListener('click', () => addItem());
       els.quickAddBtn.addEventListener('click', () => {
-        try {
-          const parsed = parseBlackIronCommand(els.quickAdd.value);
+        // Several parts can be entered at once, separated by commas, semicolons
+        // or new lines. Nothing is added unless every part makes sense.
+        const parts = String(els.quickAdd.value || '').split(/[,;|\n]+/).map(t => t.trim()).filter(Boolean);
+        if (!parts.length) { alert('Type a fitting command first.'); return; }
+        const parsedList = [], problems = [];
+        parts.forEach(part => {
+          try { parsedList.push(parseBlackIronCommand(part)); }
+          catch (err) { problems.push(`"${part}": ${err.message || 'could not read this part.'}`); }
+        });
+        if (problems.length) {
+          alert('Nothing was added. Fix ' + (problems.length === 1 ? 'this part' : 'these parts') + ' and try again:\n\n' + problems.join('\n'));
+          return;
+        }
+        parsedList.forEach(parsed => {
           if (parsed.fittingType && parsed.fittingType !== 'Pipe') selectFitting(parsed.fittingType);
           addItem(parsed);
-          els.quickAdd.value = '';
-        } catch(err) {
-          alert(err.message || 'Could not parse quick add entry.');
-        }
+        });
+        els.quickAdd.value = '';
       });
       els.quickAdd.addEventListener('keydown', e => {
         if (e.key === 'Enter') {
