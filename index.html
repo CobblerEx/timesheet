@@ -5033,6 +5033,50 @@
         return (draft?.linkedEntryIds || []).map(String).filter(id => !findable.has(id));
       }
 
+      // Checks shared by Save Draft and the save that runs before a PDF, so
+      // neither can link work that belongs elsewhere. Returns null when the
+      // checked entries are fine, else { kind, message } to show the person.
+      function getInvoiceEntryProblem(invoiceId, selectedIds, lockedAddress) {
+        const ids = new Set((selectedIds || []).map(String));
+        const selected = getAllEntriesForInvoicing().filter(e => ids.has(String(e.id)));
+        const line = e => `${formatDate(e.dateStr)} - ${e.jobName} (${e.invoiceId})`;
+
+        // Billed already on another invoice (e.g. an archived invoice was
+        // reopened and its ID retyped) — generating would bill it twice.
+        const invoicedElsewhere = selected.filter(e =>
+          e.billingStatus === 'invoiced' && e.invoiceId && e.invoiceId !== invoiceId);
+        if (invoicedElsewhere.length) {
+          return { kind: 'invoiced', message:
+            'Some selected entries are already billed on another invoice:\n\n' +
+            invoicedElsewhere.map(line).join('\n') +
+            '\n\nUncheck them, or load that invoice instead of renaming it.' };
+        }
+
+        const conflicts = selected.filter(e =>
+          e.billingStatus === 'draft-linked' && e.invoiceId && e.invoiceId !== invoiceId);
+        if (conflicts.length) {
+          return { kind: 'draft', message:
+            'Some selected entries are already linked to another draft:\n\n' +
+            conflicts.map(line).join('\n') };
+        }
+
+        const lockedNorm = normalizeDraftAddress(lockedAddress);
+        if (lockedNorm) {
+          const mismatched = selected.filter(e => {
+            const a = getEntryAddress(e);
+            return a && normalizeDraftAddress(a) !== lockedNorm;
+          });
+          if (mismatched.length) {
+            return { kind: 'address', message:
+              'You cannot add work from a different address to this draft.\n\n' +
+              'Draft address:\n' + String(lockedAddress).trim() +
+              '\n\nMismatched entries:\n' +
+              mismatched.map(e => `${formatDate(e.dateStr)} - ${e.jobName}${getEntryAddress(e) ? ` (${getEntryAddress(e)})` : ''}`).join('\n') };
+          }
+        }
+        return null;
+      }
+
       // Sync billing status from the invoices map into archived day snapshots.
       function syncArchiveEntryStatuses() {
         const linkedMap = {};
@@ -8051,45 +8095,20 @@
           }
         }
 
-        const conflicts = getAllEntriesForInvoicing().filter(e =>
-          selectedIds.includes(e.id) &&
-          e.billingStatus === 'draft-linked' &&
-          e.invoiceId &&
-          e.invoiceId !== invoiceId
-        );
-
-        if (conflicts.length) {
-          alert(
-            'Some selected entries are already linked to another draft:\n\n' +
-            conflicts.map(e => `${formatDate(e.dateStr)} - ${e.jobName} (${e.invoiceId})`).join('\n')
-          );
-          return;
-        }
-
         const selectedEntries = getAllEntriesForInvoicing().filter(e => selectedIds.includes(e.id));
         const serviceDate = getServiceDateForEntries(selectedEntries);
         const serviceDateLabel = getServiceDateLabelForEntries(selectedEntries);
         const currentFormAddress = document.getElementById('clientAddress').value.trim();
         const lockedDraftAddress = (existingDraft?.clientAddress || currentFormAddress).trim();
-        const normalizedLockedDraftAddress = normalizeDraftAddress(lockedDraftAddress);
 
-        if (normalizedLockedDraftAddress) {
-          const mismatchedEntries = selectedEntries.filter(e => {
-            const entryAddress = getEntryAddress(e);
-            return entryAddress && normalizeDraftAddress(entryAddress) !== normalizedLockedDraftAddress;
-          });
-
-          if (mismatchedEntries.length) {
-            alert(
-              'You cannot add work from a different address to this draft.\n\n' +
-              'Draft address:\n' + lockedDraftAddress +
-              '\n\nMismatched entries:\n' +
-              mismatchedEntries.map(e => `${formatDate(e.dateStr)} - ${e.jobName}${getEntryAddress(e) ? ` (${getEntryAddress(e)})` : ''}`).join('\n')
-            );
+        const problem = getInvoiceEntryProblem(invoiceId, selectedIds, lockedDraftAddress);
+        if (problem) {
+          alert(problem.message);
+          if (problem.kind === 'address') {
             renderInvoiceEntrySelector(selectedIds);
             updateInvoiceSummary();
-            return;
           }
+          return;
         }
 
         rememberCurrentClient(true);
@@ -9168,6 +9187,15 @@
             return;
           }
 
+          // Same checks as Save Draft. Only a saved draft's address locks it
+          // here: a quick invoice with no draft may bill a different address.
+          const _pdfInvId = document.getElementById('invoiceId').value.trim();
+          const _pdfProblem = getInvoiceEntryProblem(_pdfInvId, getSelectedInvoiceEntryIds(), invoices[_pdfInvId]?.clientAddress || '');
+          if (_pdfProblem) {
+            alert(_pdfProblem.message);
+            return;
+          }
+
           // Snapshot the live session immediately. If the OS backgrounds/reloads
           // the PWA during PDF generation or the native save/share sheet (a known
           // iOS issue), loadInvoiceSession() restores from this snapshot — so it
@@ -9210,6 +9238,11 @@
               regularHours:  rRow ? (+rRow.querySelector('.item-qty').value  || 0) : 0,
               overtimeHours: oRow ? (+oRow.querySelector('.item-qty').value || 0) : 0,
               linkedEntryIds: pdfLinkedIds,
+              groupMaterials: !!document.getElementById('groupMaterialsToggle')?.checked,
+              serviceDate: getServiceDateForEntries(pdfLinkedEntries) || priorDraft?.serviceDate || '',
+              serviceDateLabel: pdfLinkedEntries.length
+                ? getServiceDateLabelForEntries(pdfLinkedEntries)
+                : (priorDraft?.serviceDateLabel || ''),
               items: collectInvoiceItems(),
               signature: (window.InvoiceSignature && window.InvoiceSignature.get()) || null,
               status: invoices[invoiceIdForSave]?.status || 'draft',
