@@ -8734,8 +8734,49 @@
         clearForm();
       };
 
+      // ── In-progress job form draft ──
+      // The phone can reload the app while it is in the background (camera for
+      // a data plate, a manual opened from Equipment…). Keep what was typed so a
+      // reload doesn't wipe Job Name, Address and Description.
+      const JOB_DRAFT_KEY = 'jobFormDraft';
+      const JOB_DRAFT_FIELDS = ['jobName', 'jobType', 'address', 'customerNameInput', 'description', 'timeIn', 'timeOut', 'editIndex'];
+      let jobDraftReady = false;
+      function saveJobDraft() {
+        if (!jobDraftReady) return;
+        const d = {};
+        JOB_DRAFT_FIELDS.forEach(id => { const el = document.getElementById(id); if (el) d[id] = el.value; });
+        try {
+          if (d.jobName || d.address || d.customerNameInput || d.description) _ls.setItem(JOB_DRAFT_KEY, JSON.stringify(d));
+          else _ls.removeItem(JOB_DRAFT_KEY);
+        } catch (e) {}
+      }
+      function restoreJobDraft() {
+        let d = null;
+        try { d = JSON.parse(_ls.getItem(JOB_DRAFT_KEY) || 'null'); } catch (e) {}
+        jobDraftReady = true;
+        if (!d) return;
+        const idx = parseInt(d.editIndex, 10);
+        if (!(idx >= 0 && idx < entries.length)) d.editIndex = -1;   // edited entry is gone
+        JOB_DRAFT_FIELDS.forEach(id => { const el = document.getElementById(id); if (el && d[id] != null) el.value = d[id]; });
+        if (parseInt(d.editIndex, 10) >= 0) {
+          document.getElementById('actionButton').textContent = 'Update Entry';
+          document.getElementById('cancelButton').style.display = 'inline-block';
+        }
+      }
+      JOB_DRAFT_FIELDS.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.addEventListener('input', saveJobDraft); el.addEventListener('change', saveJobDraft); }
+      });
+      // Values set by code (history picks, job type auto-fill) don't fire input: save on the way out too.
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') { saveJobDraft(); try { _ls.flush && _ls.flush(); } catch (e) {} }
+      });
+      window.addEventListener('pagehide', saveJobDraft);
+      document.querySelectorAll('[data-equip-from], #moreEquip').forEach(b => b.addEventListener('click', saveJobDraft));
+
       function clearForm() {
         window._pendingJobGps = null; // timer GPS belongs to the form being cleared
+        if (jobDraftReady) { try { _ls.removeItem(JOB_DRAFT_KEY); } catch (e) {} }
         document.getElementById('jobName').value = '';
         document.getElementById('jobType').value = '';
         document.getElementById('address').value = '';
@@ -11391,6 +11432,7 @@
 
       loadData();
       clearForm();
+      restoreJobDraft();
       ensureServiceChargeRow();
       ensureRegularLaborRow();
       renderInvoiceEntrySelector([]);
