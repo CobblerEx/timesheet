@@ -5025,6 +5025,14 @@
         return [...entries, ...getAllArchiveEntries()];
       }
 
+      // IDs a draft links to whose entries are gone from both the timesheet
+      // and the archive. Only the draft's saved hours and dated description
+      // still hold that work, so it must be carried forward, never dropped.
+      function getUnfindableDraftEntryIds(draft) {
+        const findable = new Set(getAllEntriesForInvoicing().map(e => String(e.id)));
+        return (draft?.linkedEntryIds || []).map(String).filter(id => !findable.has(id));
+      }
+
       // Sync billing status from the invoices map into archived day snapshots.
       function syncArchiveEntryStatuses() {
         const linkedMap = {};
@@ -8217,6 +8225,12 @@
             resolvedRegular  += s.regular;
             resolvedOvertime += s.overtime;
           });
+          // Days whose entries are gone exist only in the saved totals — add
+          // back whatever the findable entries don't account for.
+          if (inv.regularHours != null && getUnfindableDraftEntryIds(inv).length) {
+            resolvedRegular  += Math.max(0, (+inv.regularHours  || 0) - resolvedRegular);
+            resolvedOvertime += Math.max(0, (+inv.overtimeHours || 0) - resolvedOvertime);
+          }
         } else if (inv.regularHours != null) {
           resolvedRegular  = +inv.regularHours  || 0;
           resolvedOvertime = +inv.overtimeHours || 0;
@@ -9168,6 +9182,17 @@
             const rRow = document.querySelector('#itemsTableBody .item-row[data-type="regular-labor"]');
             const oRow = document.querySelector('#itemsTableBody .item-row[data-type="overtime-labor"]');
             const pdfLinkedEntries = getAllEntriesForInvoicing().filter(e => selectedIds.includes(e.id));
+            // Entries that are gone can't be checked, so keep their links and
+            // their lines of the saved dated description instead of dropping them.
+            const priorDraft = invoices[invoiceIdForSave];
+            const goneIds = getUnfindableDraftEntryIds(priorDraft);
+            const regeneratedDesc = pdfLinkedEntries.length > 0
+              ? getLaborDescriptionFromTimesheet(pdfLinkedEntries, true)
+              : document.getElementById('laborDescription').value.trim();
+            const pdfLinkedIds = goneIds.length ? [...new Set([...goneIds, ...selectedIds.map(String)])] : selectedIds;
+            const pdfDatedDesc = goneIds.length
+              ? mergeLaborDescriptions(priorDraft.laborDescriptionDated || priorDraft.laborDescription || '', regeneratedDesc)
+              : regeneratedDesc;
             invoices[invoiceIdForSave] = {
               ...(invoices[invoiceIdForSave] || {}),
               uuid: invoices[invoiceIdForSave]?.uuid || currentInvoiceUuid || generateEntryId(),
@@ -9181,12 +9206,10 @@
               hstRate: +document.getElementById('hstRate').value || 0.13,
               deposit: +document.getElementById('depositAmount')?.value || 0,
               laborDescription: document.getElementById('laborDescription').value.trim(),
-              laborDescriptionDated: pdfLinkedEntries.length > 0
-                ? getLaborDescriptionFromTimesheet(pdfLinkedEntries, true)
-                : document.getElementById('laborDescription').value.trim(),
+              laborDescriptionDated: pdfDatedDesc,
               regularHours:  rRow ? (+rRow.querySelector('.item-qty').value  || 0) : 0,
               overtimeHours: oRow ? (+oRow.querySelector('.item-qty').value || 0) : 0,
-              linkedEntryIds: selectedIds,
+              linkedEntryIds: pdfLinkedIds,
               items: collectInvoiceItems(),
               signature: (window.InvoiceSignature && window.InvoiceSignature.get()) || null,
               status: invoices[invoiceIdForSave]?.status || 'draft',
