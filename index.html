@@ -1865,8 +1865,8 @@
       .equip-addr-row label { flex:1 1 240px; margin:0; }
       .equip-actions { display:flex; gap:.5rem; flex-wrap:wrap; margin:.75rem 0; }
       .equip-actions button { margin:0; }
-      #equipPlateBtn { background:#7b4dff; }
-      #equipPlateBtn[disabled] { opacity:.6; cursor:wait; }
+      #equipPlateBtn, #equipPlateLibBtn { background:#7b4dff; }
+      #equipPlateBtn[disabled], #equipPlateLibBtn[disabled] { opacity:.6; cursor:wait; }
       #equipStatus { font-size:.8rem; color:var(--ink2); min-height:1.1em; margin:.25rem 0; }
       #equipStatus.ok { color:var(--ok-tx); } #equipStatus.err { color:var(--bad-tx); }
       .equip-card { border:1px solid rgba(var(--acc-rgb),.35); border-radius:10px; padding:.6rem .75rem; margin:.5rem 0; background:var(--sf); display:flex; gap:.75rem; }
@@ -3156,7 +3156,9 @@
           <div class="equip-actions">
             <button type="button" id="equipAddBtn">➕ Add Unit</button>
             <button type="button" id="equipPlateBtn">📷 Read Data Plate (AI)</button>
+            <button type="button" id="equipPlateLibBtn">🖼️ Plate Photo from Library</button>
             <input type="file" id="equipPlateInput" accept="image/*" capture="environment" style="display:none;">
+            <input type="file" id="equipPlateLibInput" accept="image/*" style="display:none;">
           </div>
           <div id="equipStatus"></div>
           <div id="equipForm">
@@ -3435,7 +3437,9 @@
         <button type="button" id="toggleAddInventoryForm" class="mini-btn" style="background:var(--acc);">＋ Add New Part</button>
         <button type="button" id="openSavedMaterialsFromInventory" class="mini-btn" style="background:#0d6efd;">💲 Edit Pricing</button>
         <button type="button" id="scanSlipBtn" class="mini-btn" style="background:#7b4dff;">📷 Scan Packing Slip</button>
-        <input type="file" id="scanSlipInput" accept="image/*,application/pdf" style="display:none;">
+        <button type="button" id="scanSlipLibBtn" class="mini-btn" style="background:#7b4dff;">🖼️ Slip from Library</button>
+        <input type="file" id="scanSlipInput" accept="image/*" capture="environment" style="display:none;">
+        <input type="file" id="scanSlipLibInput" accept="image/*,application/pdf" style="display:none;">
       </div>
       <div id="scanSlipStatus" class="slip-status" style="display:none;"></div>
 
@@ -11877,6 +11881,7 @@
           if (!window.AppAI || !window.AppAI.vision) { setSlipStatus('AI is not available.', 'err'); return; }
           const btn = $('scanSlipBtn');
           btn.disabled = true; const old = btn.textContent; btn.textContent = '⏳ Reading…';
+          $('scanSlipLibBtn').disabled = true;
           setSlipStatus('Sending the slip to AI…');
           try {
             let dataUrl;
@@ -11898,15 +11903,17 @@
               : `Could not read the slip: ${msg.slice(0, 160)}.${window.AppAI.errorHint ? window.AppAI.errorHint(msg) : ''}`, 'err');
           } finally {
             btn.disabled = false; btn.textContent = old;
+            $('scanSlipLibBtn').disabled = false;
           }
         }
 
         $('scanSlipBtn')?.addEventListener('click', () => $('scanSlipInput').click());
-        $('scanSlipInput')?.addEventListener('change', e => {
+        $('scanSlipLibBtn')?.addEventListener('click', () => $('scanSlipLibInput').click());
+        ['scanSlipInput', 'scanSlipLibInput'].forEach(id => $(id)?.addEventListener('change', e => {
           const f = e.target.files && e.target.files[0];
           e.target.value = '';
           if (f) scanSlip(f);
-        });
+        }));
         $('slipCloseBtn')?.addEventListener('click', closeSlipModal);
         $('slipModal')?.addEventListener('click', e => { if (e.target.id === 'slipModal') closeSlipModal(); });
         $('slipApplyBtn')?.addEventListener('click', applySlip);
@@ -13060,7 +13067,7 @@
           const addr = $('equipAddress').value.trim();
           const list = $('equipList');
           list.innerHTML = '';
-          $('equipAddBtn').disabled = $('equipPlateBtn').disabled = !addr;
+          $('equipAddBtn').disabled = $('equipPlateBtn').disabled = $('equipPlateLibBtn').disabled = !addr;
           if (!addr) {
             // No address yet: show every address that has equipment
             const all = Object.values(loadAll()).filter(r => r.units && r.units.length).sort((a, b) => a.address.localeCompare(b.address));
@@ -13339,6 +13346,7 @@
           if (!window.AppAI || !window.AppAI.vision) { setStatus('AI is not available.', 'err'); return; }
           const btn = $('equipPlateBtn');
           btn.disabled = true; const old = btn.textContent; btn.textContent = '⏳ Reading…';
+          $('equipPlateLibBtn').disabled = true;
           setStatus('Sending the photo to AI…');
           try {
             const forAi = await resizeToJpeg(file, 1600, 0.85);   // sharp enough to read
@@ -13371,6 +13379,7 @@
             setStatus(err && (err.code === 'NO_KEY' || err.code === 'OFFLINE') ? msg : `Plate reading failed: ${msg.slice(0, 160)}.${window.AppAI.errorHint ? window.AppAI.errorHint(msg) : ''}`, 'err');
           } finally {
             btn.disabled = false; btn.textContent = old;
+            $('equipPlateLibBtn').disabled = false;
           }
         }
 
@@ -13386,11 +13395,12 @@
         $('eqCancelBtn').onclick = closeForm;
         $('eqSaveBtn').onclick = saveForm;
         $('equipPlateBtn').onclick = () => $('equipPlateInput').click();
-        $('equipPlateInput').addEventListener('change', e => {
+        $('equipPlateLibBtn').onclick = () => $('equipPlateLibInput').click();
+        ['equipPlateInput', 'equipPlateLibInput'].forEach(id => $(id).addEventListener('change', e => {
           const f = e.target.files && e.target.files[0];
           e.target.value = '';
           if (f) readPlate(f);
-        });
+        }));
       })();
 
       // ── Customer signature pad ────────────────────────────────────────────
