@@ -1222,6 +1222,28 @@
         font-weight:700;
       }
 
+      /* ── Packing slip receiving ── */
+      .slip-status{font-size:.85rem;padding:.5rem .7rem;border-radius:8px;margin:-.25rem 0 .75rem;background:var(--sf2);border:1px solid rgba(var(--acc-rgb),.25);color:var(--ink2);}
+      .slip-status.ok{border-color:#2e8b57;color:#7fd8a4;}
+      .slip-status.err{border-color:#dc3545;color:var(--bad-tx,#ff8a8a);}
+      .slip-line{background:var(--sf2);border:1px solid rgba(var(--acc-rgb),.2);border-radius:10px;padding:.7rem .8rem;}
+      .slip-line.off{opacity:.5;}
+      .slip-line-head{display:flex;align-items:flex-start;gap:.55rem;margin-bottom:.5rem;}
+      .slip-line-head input[type="checkbox"]{width:auto;min-width:22px;min-height:22px;margin:0;accent-color:var(--acc);}
+      .slip-line-src{flex:1;min-width:0;font-size:.8rem;color:var(--ink2);word-break:break-word;}
+      .slip-line-src b{color:var(--ink);font-size:.88rem;}
+      .slip-line-del{background:none;border:none;color:var(--ink2);font-size:1.1rem;cursor:pointer;padding:0 .2rem;min-height:auto;}
+      .slip-line select{width:100%;padding:.45rem .55rem;background:var(--sf);border:1px solid rgba(var(--acc-rgb),.35);border-radius:6px;color:var(--ink);font-size:.9rem;margin:0 0 .45rem;min-height:auto;}
+      .slip-line .sml-edit-grid{grid-template-columns:2fr 1fr 1fr 1fr;margin-bottom:.35rem;}
+      @media (max-width:560px){.slip-line .sml-edit-grid{grid-template-columns:1fr 1fr 1fr;}.slip-line .sml-edit-grid .slip-desc-lbl{grid-column:1/-1;}}
+      .slip-line .slip-tag{display:inline-block;font-size:.7rem;font-weight:700;padding:.1rem .45rem;border-radius:4px;margin-left:.3rem;}
+      .slip-tag.new{background:rgba(123,77,255,.18);color:#b9a2ff;}
+      .slip-tag.match{background:rgba(46,139,87,.2);color:#7fd8a4;}
+      .slip-cost-note{font-size:.78rem;color:var(--ink2);display:flex;align-items:center;gap:.35rem;margin:0;cursor:pointer;}
+      .slip-cost-note input{width:auto;min-height:auto;margin:0;accent-color:var(--acc);}
+      .slip-footer{padding:.85rem 1rem;border-top:1px solid rgba(var(--acc-rgb),.25);display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;}
+      #slipSummary{flex:1;color:var(--ink2);font-size:.88rem;}
+
       /* ── Inventory tab ── */
       #inventorySummary .summary-grid {
         display: grid;
@@ -3412,7 +3434,10 @@
       <div class="inline-group" style="margin-bottom:.75rem;">
         <button type="button" id="toggleAddInventoryForm" class="mini-btn" style="background:var(--acc);">＋ Add New Part</button>
         <button type="button" id="openSavedMaterialsFromInventory" class="mini-btn" style="background:#0d6efd;">💲 Edit Pricing</button>
+        <button type="button" id="scanSlipBtn" class="mini-btn" style="background:#7b4dff;">📷 Scan Packing Slip</button>
+        <input type="file" id="scanSlipInput" accept="image/*,application/pdf" style="display:none;">
       </div>
+      <div id="scanSlipStatus" class="slip-status" style="display:none;"></div>
 
       <!-- Add new inventory item form (hidden until toggled) -->
       <div id="addInventoryForm" style="display:none;background:var(--sf2);border:1px solid rgba(var(--acc-rgb),.25);border-radius:10px;padding:.85rem;margin-bottom:1rem;">
@@ -3465,6 +3490,33 @@
       <div id="inventoryList" class="saved-materials-list"></div>
     </div><!-- /inventoryTab -->
 
+
+    <!-- Receive a distributor packing slip / invoice into truck inventory -->
+    <div id="slipModal" class="saved-materials-modal" aria-hidden="true">
+      <div class="saved-materials-panel">
+        <div class="saved-materials-header">
+          <h3>📦 Receive Packing Slip</h3>
+          <button type="button" id="slipCloseBtn" class="mini-btn" style="background:#dc3545;">Close</button>
+        </div>
+        <div class="saved-materials-body">
+          <div class="sml-edit-grid">
+            <label><span>Supplier</span><input type="text" id="slipSupplier"></label>
+            <label><span>Slip / Invoice #</span><input type="text" id="slipNumber"></label>
+            <label><span>Date</span><input type="text" id="slipDate"></label>
+            <label><span>PO / Job</span><input type="text" id="slipPo"></label>
+          </div>
+          <small class="muted-note" style="display:block;margin:.25rem 0 .75rem;">
+            Check each line. Pick the saved material it matches, or leave it as a new material and fix the name. Untick a line to skip it.
+          </small>
+          <div id="slipLines" class="saved-materials-list"></div>
+          <button type="button" id="slipAddLineBtn" class="mini-btn" style="background:#555;margin-top:.75rem;">＋ Add Line</button>
+        </div>
+        <div class="slip-footer">
+          <span id="slipSummary"></span>
+          <button type="button" id="slipApplyBtn" class="mini-btn" style="background:var(--acc);">✓ Add to Inventory</button>
+        </div>
+      </div>
+    </div>
 
     <div id="loading"><div class="spinner"></div><br>Generating...</div>
 
@@ -4115,7 +4167,7 @@
         let items = Object.values(materialCatalog)
           .filter(item => {
             if (!filterTerms.length) return true;
-            const key = normalizeMaterialKey(item.desc);
+            const key = normalizeMaterialKey(item.desc + ' ' + (item.vendorParts || []).join(' '));
             return filterTerms.every(term => key.includes(term));
           });
         if (lowOnly) {
@@ -4146,7 +4198,7 @@
             <div class="saved-material-main">
               <div class="saved-material-name">${esc(item.desc)}</div>
               <div class="saved-material-meta">
-                Unit: ${esc(item.unit || 'ea')}${lowFlag ? ' &nbsp;\u00b7&nbsp; <span style="color:var(--bad-tx);font-weight:700;">LOW STOCK</span>' : ''}
+                Unit: ${esc(item.unit || 'ea')}${(item.vendorParts || []).length ? ' &nbsp;\u00b7&nbsp; Part # ' + esc(item.vendorParts.join(', ')) : ''}${lowFlag ? ' &nbsp;\u00b7&nbsp; <span style="color:var(--bad-tx);font-weight:700;">LOW STOCK</span>' : ''}
               </div>
               <div style="display:flex;align-items:center;gap:.6rem;margin-top:.5rem;flex-wrap:wrap;">
                 <label style="display:flex;align-items:center;gap:.3rem;font-size:.78rem;margin:0;color:var(--ink2);">
@@ -11502,6 +11554,371 @@
         openSavedMaterialsModal();
       });
 
+      // ── Receive a distributor packing slip / invoice ─────────────────────────
+      // Photo (or PDF) → AI reads the line items → you check each line, match it
+      // to a saved material or add it as a new one → stock goes up and the
+      // saved cost is updated. Part numbers are remembered on the material
+      // (vendorParts) so the same part matches by itself next time.
+      (function () {
+        const $ = id => document.getElementById(id);
+        const RECEIVED_KEY = 'receivedSlips';
+        let slip = null;   // { supplier, number, date, po, lines: [...] }
+
+        function setSlipStatus(msg, kind) {
+          const el = $('scanSlipStatus');
+          if (!el) return;
+          el.style.display = msg ? 'block' : 'none';
+          el.className = 'slip-status' + (kind ? ' ' + kind : '');
+          el.textContent = msg || '';
+        }
+
+        function loadReceived() {
+          try { return JSON.parse(_ls.getItem(RECEIVED_KEY) || '{}') || {}; } catch (e) { return {}; }
+        }
+        function saveReceived(r) { _ls.setItem(RECEIVED_KEY, JSON.stringify(r)); }
+
+        function slipPrompt() {
+          return [
+            'Read this distributor packing slip / invoice photo for an HVAC / gas contractor.',
+            'Return ONLY JSON in this exact shape:',
+            '{"supplier":"","number":"","date":"YYYY-MM-DD","po":"","lines":[{"kind":"stock","partNumber":"","description":"","name":"","qtyOrdered":0,"qtyShipped":0,"unit":"ea","unitPrice":0,"extendedPrice":0,"note":""}]}',
+            'Rules:',
+            '- supplier: the company that issued the slip (the seller, not the Bill To / Ship To customer).',
+            '- number: the slip, invoice or order number. po: the PO Number field as printed.',
+            '- One entry in lines per priced line item. Skip tax, totals and blank rows.',
+            '- kind: "stock" for parts and supplies; "fee" for charges that are not parts (freight, delivery, handling, core / cylinder exchange, deposits, environmental fees, labour).',
+            '- A printed line with no part number and no price (e.g. "SERIAL # 21F003001, MIXED, 7 LBS") belongs to the line above: put it in that line\'s note, not as its own line.',
+            '- Copy partNumber and description EXACTLY as printed.',
+            '- name: a short, clear stock name in Title Case that a technician would recognise, built from the description and part number',
+            '  (e.g. "FILTER-PLEATED" with part "DFDZ20202" -> "Pleated Filter 20x20x2"; furnace filter part numbers often end in the size:',
+            '  ...16252 = 16x25x2, ...20251 = 20x25x1, ...16254 = 16x25x4). Only add a size you are sure of.',
+            '- qtyShipped: the Shipped column if there is one, else the quantity. Numbers only.',
+            '- If the quantity columns are cut off or unreadable, use 0 for qtyOrdered and qtyShipped; still copy unitPrice and extendedPrice.',
+            '- Copper / brass fittings: write the name in plain words, e.g. "5/8FTG XOD 90 ST ELL LR" -> "5/8 Ftg x OD 90 Street Elbow LR", "5/8 X 3/8 OD TEE" -> "5/8 x 3/8 OD Tee".',
+            '- unit: ea, box, roll, ft, pkg etc. Default "ea".',
+            '- unitPrice and extendedPrice as plain numbers (no $). Use 0 if not shown.',
+            '- Do not invent lines or values.'
+          ].join('\n');
+        }
+
+        function readAsDataUrl(file) {
+          return new Promise((res, rej) => {
+            const fr = new FileReader();
+            fr.onerror = () => rej(new Error('Could not read file'));
+            fr.onload = () => res(fr.result);
+            fr.readAsDataURL(file);
+          });
+        }
+        async function imageForAi(file) {
+          const src = await readAsDataUrl(file);
+          return new Promise((res, rej) => {
+            const im = new Image();
+            im.onerror = () => rej(new Error('Could not open photo'));
+            im.onload = () => {
+              const sc = Math.min(1, 2000 / Math.max(im.naturalWidth, im.naturalHeight));
+              const c = document.createElement('canvas');
+              c.width = Math.round(im.naturalWidth * sc); c.height = Math.round(im.naturalHeight * sc);
+              const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+              res(c.toDataURL('image/jpeg', 0.88));
+            };
+            im.src = src;
+          });
+        }
+
+        const num = v => { const n = parseFloat(String(v == null ? '' : v).replace(/[$,\s]/g, '')); return isFinite(n) ? n : 0; };
+        const clean = (v, n = 160) => String(v == null ? '' : v).trim().slice(0, n);
+        const titleCase = s => String(s || '').toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase());
+
+        // "FILTER-PLEATED" + "DFDZ20202" -> "Pleated Filter 20x20x2" when the AI
+        // gave no usable name.
+        function fallbackName(desc, part) {
+          let name = titleCase(desc.replace(/[-_/]+/g, ' ').replace(/\s+/g, ' ').trim());
+          const m = /^filter\s+(.+)$/i.exec(name);
+          if (m) name = m[1] + ' Filter';
+          if (/filter/i.test(desc) && !/\d+\s*x\s*\d+/i.test(name)) {
+            const s = /(\d{2})(\d{2})(\d)$/.exec(part || '');
+            if (s) name += ` ${+s[1]}x${+s[2]}x${s[3]}`;
+          }
+          return name || clean(part);
+        }
+
+        function sizeToken(s) {
+          const m = /(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)(?:\s*[x×]\s*(\d+(?:\.\d+)?))?/i.exec(String(s || ''));
+          return m ? [m[1], m[2], m[3]].filter(Boolean).join('x') : '';
+        }
+
+        // Best saved-material key for a slip line, or '' for "new material".
+        function matchLine(line) {
+          const part = normalizeMaterialKey(line.partNumber);
+          if (part) {
+            for (const k in materialCatalog) {
+              if ((materialCatalog[k].vendorParts || []).some(p => normalizeMaterialKey(p) === part)) return k;
+            }
+          }
+          for (const d of [line.name, line.description]) {
+            const hit = getSavedMaterial(d) || findBestMaterialMatch(d);
+            if (hit) return normalizeMaterialKey(hit.desc);
+          }
+          // Same size + same first word (e.g. two "...filter 20x20x2" items)
+          const size = sizeToken(line.name);
+          const word = /filter/i.test(line.name + ' ' + line.description) ? 'filter' : '';
+          if (size && word) {
+            const hits = Object.keys(materialCatalog).filter(k => k.includes(word) && sizeToken(k) === size);
+            if (hits.length === 1) return hits[0];
+          }
+          return '';
+        }
+
+        function parseSlip(raw) {
+          let o;
+          try { o = JSON.parse(raw); } catch (e) {
+            const m = String(raw).match(/\{[\s\S]*\}/);
+            if (!m) throw new Error('AI did not return JSON.');
+            o = JSON.parse(m[0]);
+          }
+          const lines = (Array.isArray(o.lines) ? o.lines : []).map(l => {
+            const partNumber = clean(l.partNumber, 60);
+            const description = clean(l.description);
+            let unitPrice = num(l.unitPrice);
+            const ext = num(l.extendedPrice);
+            let shipped = num(l.qtyShipped) || num(l.qtyOrdered);
+            // Qty columns cut off in the photo: work it out from the prices
+            // (2.61 ea, 5.22 extended -> 2).
+            if (!shipped && unitPrice && ext) {
+              const q = ext / unitPrice;
+              shipped = Math.abs(q - Math.round(q)) < 0.02 ? Math.round(q) : Math.round(q * 100) / 100;
+            }
+            if (!shipped && (unitPrice || ext)) shipped = 1;
+            if (!unitPrice && ext && shipped) unitPrice = Math.round(ext / shipped * 100) / 100;
+            const fee = String(l.kind || '').toLowerCase() === 'fee' ||
+              /\b(fee|freight|deliver(y|ies)|handling|deposit|exchange|surcharge|shipping|core charge)\b/i.test(description);
+            const name = clean(l.name) || fallbackName(description, partNumber);
+            const line = { partNumber, description, name, qty: shipped, unit: clean(l.unit, 12) || 'ea', cost: unitPrice,
+              note: clean(l.note, 120), fee, qtyGuessed: !(num(l.qtyShipped) || num(l.qtyOrdered)) };
+            line.matchKey = fee ? '' : matchLine(line);
+            line.include = shipped > 0 && !fee;
+            const m = materialCatalog[line.matchKey];
+            line.updateCost = !!m && !!unitPrice && Math.abs((m.distributorCost || 0) - unitPrice) >= 0.005;
+            return line;
+          }).filter(l => l.partNumber || l.description);
+          return { supplier: clean(o.supplier, 80), number: clean(o.number, 40), date: clean(o.date, 20), po: clean(o.po, 80), lines };
+        }
+
+        function catalogOptions(selected) {
+          const opts = Object.keys(materialCatalog)
+            .map(k => [k, materialCatalog[k]])
+            .sort((a, b) => a[1].desc.localeCompare(b[1].desc))
+            .map(([k, m]) => `<option value="${esc(k)}"${k === selected ? ' selected' : ''}>${esc(m.desc)} (${m.qty || 0} on hand)</option>`)
+            .join('');
+          return `<option value=""${selected ? '' : ' selected'}>➕ New material</option>${opts}`;
+        }
+
+        function updateSummary() {
+          const on = slip.lines.filter(l => l.include && l.qty > 0);
+          const fresh = on.filter(l => !l.matchKey).length;
+          const total = on.reduce((s, l) => s + l.qty * l.cost, 0);
+          $('slipSummary').textContent = on.length
+            ? `${on.length} line${on.length > 1 ? 's' : ''} · ${fresh} new · $${formatMoney(total)}`
+            : 'Nothing selected';
+        }
+
+        function renderLines() {
+          const wrap = $('slipLines');
+          wrap.innerHTML = '';
+          if (!slip.lines.length) wrap.innerHTML = '<div class="saved-material-empty">No line items found. Add them with ＋ Add Line.</div>';
+          slip.lines.forEach((l, i) => {
+            const m = materialCatalog[l.matchKey];
+            const card = document.createElement('div');
+            card.className = 'slip-line' + (l.include ? '' : ' off');
+            const src = [l.partNumber, l.description, l.note].filter(Boolean).map(esc).join(' · ') +
+              (l.fee ? '<br><i>Looks like a fee, not a part — tick it only if you stock it.</i>' : '') +
+              (l.qtyGuessed && l.qty ? '<br><i>Qty worked out from the prices — check it.</i>' : '');
+            card.innerHTML = `
+              <div class="slip-line-head">
+                <input type="checkbox" class="sl-inc" ${l.include ? 'checked' : ''} aria-label="Include this line">
+                <div class="slip-line-src"><b>${esc(l.name || 'New line')}</b>
+                  <span class="slip-tag ${m ? 'match' : 'new'}">${l.fee ? 'FEE' : m ? 'MATCHED' : 'NEW'}</span><br>${src || 'Typed by hand'}</div>
+                <button type="button" class="slip-line-del" title="Remove line">✕</button>
+              </div>
+              <select class="sl-match">${catalogOptions(l.matchKey)}</select>
+              <div class="sml-edit-grid">
+                <label class="slip-desc-lbl"><span>${m ? 'Saved as' : 'Material name'}</span>
+                  <input type="text" class="sl-name" value="${esc(m ? m.desc : l.name)}" ${m ? 'disabled' : ''}></label>
+                <label><span>Qty in</span><input type="number" class="sl-qty" min="0" step="any" value="${l.qty}"></label>
+                <label><span>Unit</span><input type="text" class="sl-unit" value="${esc(m ? (m.unit || 'ea') : l.unit)}" ${m ? 'disabled' : ''}></label>
+                <label><span>Cost ea</span><input type="number" class="sl-cost" min="0" step="0.01" value="${l.cost}"></label>
+              </div>
+              ${m && Math.abs((m.distributorCost || 0) - l.cost) >= 0.005 ? `<label class="slip-cost-note"><input type="checkbox" class="sl-upd" ${l.updateCost ? 'checked' : ''}>
+                  Update saved cost ($${formatMoney(m.distributorCost)} → $${formatMoney(l.cost)})</label>` : ''}`;
+            card.querySelector('.sl-inc').addEventListener('change', e => { l.include = e.target.checked; card.classList.toggle('off', !l.include); updateSummary(); });
+            card.querySelector('.slip-line-del').addEventListener('click', () => { slip.lines.splice(i, 1); renderLines(); });
+            card.querySelector('.sl-match').addEventListener('change', e => {
+              l.matchKey = e.target.value;
+              const mm = materialCatalog[l.matchKey];
+              l.updateCost = !!mm && !!l.cost && Math.abs((mm.distributorCost || 0) - l.cost) >= 0.005;
+              renderLines();
+            });
+            card.querySelector('.sl-name').addEventListener('input', e => { l.name = e.target.value; });
+            card.querySelector('.sl-unit').addEventListener('input', e => { l.unit = e.target.value; });
+            card.querySelector('.sl-qty').addEventListener('input', e => { l.qty = Math.max(0, num(e.target.value)); updateSummary(); });
+            card.querySelector('.sl-cost').addEventListener('input', e => { l.cost = Math.max(0, num(e.target.value)); updateSummary(); });
+            card.querySelector('.sl-cost').addEventListener('change', () => {
+              // Cost edited: offer (and pre-tick) updating the saved cost if it now differs
+              const mm = materialCatalog[l.matchKey];
+              l.updateCost = !!mm && !!l.cost && Math.abs((mm.distributorCost || 0) - l.cost) >= 0.005;
+              renderLines();
+            });
+            const upd = card.querySelector('.sl-upd');
+            if (upd) upd.addEventListener('change', e => { l.updateCost = e.target.checked; });
+            wrap.appendChild(card);
+          });
+          updateSummary();
+        }
+
+        function openSlipModal() {
+          $('slipSupplier').value = slip.supplier;
+          $('slipNumber').value = slip.number;
+          $('slipDate').value = slip.date;
+          $('slipPo').value = slip.po;
+          renderLines();
+          const modal = $('slipModal');
+          modal.classList.add('show');
+          modal.setAttribute('aria-hidden', 'false');
+        }
+        function closeSlipModal() {
+          const modal = $('slipModal');
+          modal.classList.remove('show');
+          modal.setAttribute('aria-hidden', 'true');
+        }
+
+        function applySlip() {
+          slip.supplier = $('slipSupplier').value.trim();
+          slip.number = $('slipNumber').value.trim();
+          slip.date = $('slipDate').value.trim();
+          slip.po = $('slipPo').value.trim();
+          const lines = slip.lines.filter(l => l.include && l.qty > 0);
+          if (!lines.length) { alert('Tick at least one line with a quantity.'); return; }
+          const bad = lines.find(l => !l.matchKey && !String(l.name || '').trim());
+          if (bad) { alert('Give every new material a name.'); return; }
+
+          const received = loadReceived();
+          const slipKey = normalizeMaterialKey((slip.supplier || '?') + '|' + (slip.number || ''));
+          if (slip.number && received[slipKey]) {
+            const when = new Date(received[slipKey].receivedAt).toLocaleDateString();
+            if (!confirm(`Slip ${slip.number} was already added on ${when}. Add the stock again?`)) return;
+          }
+
+          // Snapshot every catalog entry we touch so the whole slip can be undone.
+          const before = {};
+          const touch = k => { if (!(k in before)) before[k] = materialCatalog[k] ? JSON.parse(JSON.stringify(materialCatalog[k])) : null; };
+          const now = new Date().toISOString();
+          const log = [];
+          let added = 0, created = 0;
+
+          lines.forEach(l => {
+            let key = l.matchKey;
+            if (!key || !materialCatalog[key]) {
+              const desc = l.name.trim();
+              key = normalizeMaterialKey(desc);
+              touch(key);
+              if (!materialCatalog[key]) {
+                const markup = getDefaultMarkupPercent();
+                saveMaterialFromValues({ desc, unit: l.unit || 'ea', distributorCost: l.cost, markup,
+                  customerPrice: Math.round(customerPriceFromCost(l.cost, markup) * 100) / 100 }, true);
+                Object.assign(materialCatalog[key], { qty: 0, minQty: 0, lowStockAlertEnabled: false });
+                created++;
+              }
+            } else {
+              touch(key);
+              const m = materialCatalog[key];
+              if (l.updateCost && l.cost) {
+                m.distributorCost = l.cost;
+                const markup = m.markup || getDefaultMarkupPercent();
+                m.markup = markup;
+                m.customerPrice = Math.round(customerPriceFromCost(l.cost, markup) * 100) / 100;
+                m.priceLastUpdated = now;
+              }
+            }
+            const m = materialCatalog[key];
+            m.qty = (m.qty || 0) + l.qty;
+            if (l.partNumber) {
+              const parts = m.vendorParts || [];
+              if (!parts.some(p => normalizeMaterialKey(p) === normalizeMaterialKey(l.partNumber))) parts.push(l.partNumber);
+              m.vendorParts = parts;
+            }
+            if (slip.supplier && !m.supplier) m.supplier = slip.supplier;
+            log.push({ key, desc: m.desc, partNumber: l.partNumber, qty: l.qty, cost: l.cost });
+            added += l.qty;
+          });
+
+          received[slipKey] = { supplier: slip.supplier, number: slip.number, date: slip.date, po: slip.po, receivedAt: now, lines: log };
+          const hadSlip = !!loadReceived()[slipKey];
+          saveReceived(received);
+          saveMaterialCatalog();
+          checkLowStockAlerts();
+          renderInventoryList(document.getElementById('invSearch')?.value || '');
+          closeSlipModal();
+
+          const msg = `✓ Added ${added} item${added === 1 ? '' : 's'} from ${slip.supplier || 'slip'} ${slip.number}`.trim() +
+            (created ? ` (${created} new material${created > 1 ? 's' : ''})` : '') + '.';
+          setSlipStatus(msg + ' Use 💲 Edit Pricing to change names, prices or categories.', 'ok');
+          showUndoToast(msg.replace(/^✓ /, '') + ' Tap Undo to reverse.', () => {
+            Object.entries(before).forEach(([k, v]) => { if (v) materialCatalog[k] = v; else delete materialCatalog[k]; });
+            const r = loadReceived();
+            if (!hadSlip) { delete r[slipKey]; saveReceived(r); }
+            saveMaterialCatalog();
+            checkLowStockAlerts();
+            renderInventoryList(document.getElementById('invSearch')?.value || '');
+            setSlipStatus('Packing slip undone.', '');
+          });
+        }
+
+        async function scanSlip(file) {
+          if (!window.AppAI || !window.AppAI.vision) { setSlipStatus('AI is not available.', 'err'); return; }
+          const btn = $('scanSlipBtn');
+          btn.disabled = true; const old = btn.textContent; btn.textContent = '⏳ Reading…';
+          setSlipStatus('Sending the slip to AI…');
+          try {
+            let dataUrl;
+            if (file.type === 'application/pdf') {
+              let hasGemini = false;
+              try { hasGemini = !!((JSON.parse(localStorage.getItem('qtiAiCfg') || '{}').keys || {}).gemini); } catch (e) {}
+              if (!hasGemini) throw new Error('PDF slips need a Gemini key. Take a photo instead, or add a Gemini key in ⚙️ AI');
+              dataUrl = await readAsDataUrl(file);
+            } else {
+              dataUrl = await imageForAi(file);
+            }
+            const raw = await window.AppAI.vision(slipPrompt(), dataUrl);
+            slip = parseSlip(raw);
+            setSlipStatus(`Read ${slip.lines.length} line${slip.lines.length === 1 ? '' : 's'}. Check them, then push Add to Inventory.`, 'ok');
+            openSlipModal();
+          } catch (err) {
+            const msg = String((err && err.message) || err);
+            setSlipStatus(err && (err.code === 'NO_KEY' || err.code === 'OFFLINE') ? msg
+              : `Could not read the slip: ${msg.slice(0, 160)}.${window.AppAI.errorHint ? window.AppAI.errorHint(msg) : ''}`, 'err');
+          } finally {
+            btn.disabled = false; btn.textContent = old;
+          }
+        }
+
+        $('scanSlipBtn')?.addEventListener('click', () => $('scanSlipInput').click());
+        $('scanSlipInput')?.addEventListener('change', e => {
+          const f = e.target.files && e.target.files[0];
+          e.target.value = '';
+          if (f) scanSlip(f);
+        });
+        $('slipCloseBtn')?.addEventListener('click', closeSlipModal);
+        $('slipModal')?.addEventListener('click', e => { if (e.target.id === 'slipModal') closeSlipModal(); });
+        $('slipApplyBtn')?.addEventListener('click', applySlip);
+        $('slipAddLineBtn')?.addEventListener('click', () => {
+          slip.lines.push({ partNumber: '', description: '', name: '', qty: 1, unit: 'ea', cost: 0, matchKey: '', include: true, updateCost: false });
+          renderLines();
+        });
+
+        // For testing / other callers: feed AI JSON straight in.
+        window.SlipReceiver = { parse: parseSlip, open: s => { slip = s; openSlipModal(); } };
+      })();
+
       // ── Quick Text Import ────────────────────────────────────────────────────
       (function () {
 
@@ -13257,7 +13674,7 @@
       function saveFitGroupCollapsed(st) {
         try { _ls.setItem(FIT_COLLAPSE_KEY, JSON.stringify(st)); } catch(e) {}
       }
-      const APP_STORAGE_KEYS = ['redTagRecords', 'redTagPrefs', 'equipmentRecords', 'wolseleyOrder', 'wolseleyBranch', 'timesheetData', 'addressHistory', 'customerNameHistory', 'savedCustomTasks', 'savedInvoices', 'materialCatalog', 'inventoryLedgers', 'timesheetArchive', 'lastClient', 'clientProfiles', 'locationProfiles', 'lastBackupDate', STORAGE_KEY, HISTORY_KEY];
+      const APP_STORAGE_KEYS = ['redTagRecords', 'redTagPrefs', 'equipmentRecords', 'wolseleyOrder', 'wolseleyBranch', 'timesheetData', 'addressHistory', 'customerNameHistory', 'savedCustomTasks', 'savedInvoices', 'materialCatalog', 'inventoryLedgers', 'receivedSlips', 'timesheetArchive', 'lastClient', 'clientProfiles', 'locationProfiles', 'lastBackupDate', STORAGE_KEY, HISTORY_KEY];
       const els = {
         tab: document.getElementById('blackIronTab'),
         fitGrid: document.getElementById('biFitGrid'),
