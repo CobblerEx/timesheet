@@ -2216,6 +2216,139 @@
       .pl-zoom-bar .mini-btn { margin:0; min-width:44px; }
       .pl-zoom-body { flex:1; overflow:auto; padding:.75rem; -webkit-overflow-scrolling:touch; }
       .pl-zoom-body .pl-draw { max-height:none; cursor:default; }
+      /* ── Pipe layout (More → Pipe layout) ───────────────────────────── */
+      #pipeModal .saved-materials-panel { width:min(1200px,100%); max-height:94vh; }
+      #pipeModal .saved-materials-body { padding-bottom:2rem; }
+      @media (max-width:640px) {
+        #pipeModal { padding:0; align-items:stretch; }
+        #pipeModal .saved-materials-panel { max-height:none; height:100%; border-radius:0; border-width:0; }
+        #pipeModal .saved-materials-header { padding-top:calc(.75rem + env(safe-area-inset-top, 0px)); }
+        #pipeModal .saved-materials-body { flex:1; padding:.75rem .75rem calc(2rem + env(safe-area-inset-bottom, 0px)); }
+      }
+      #pipeModal [hidden] { display:none !important; }
+      .pp-layout { display:grid; gap:1rem; }
+      @media (min-width:960px) { .pp-layout { grid-template-columns:minmax(0,1.35fr) minmax(330px,1fr); align-items:start; } }
+      .pp-name { margin:.35rem 0 .6rem; }
+      .pp-view { position:relative; height:clamp(280px, 48vh, 560px); border-radius:12px; overflow:hidden; margin-bottom:.75rem;
+        background:radial-gradient(ellipse at 50% 35%, rgba(var(--hl-rgb),.09), rgba(var(--hl-rgb),.02) 70%); border:1px solid rgba(var(--hl-rgb),.1); }
+      .pp-view canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:grab; }
+      .pp-view canvas:active { cursor:grabbing; }
+      .pp-labels { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+      .pp-lbl { position:absolute; left:0; top:0; font-size:.72rem; font-weight:700; line-height:1.2; padding:.12rem .38rem; border-radius:6px; white-space:nowrap;
+        background:rgba(var(--sf-rgb),.88); color:var(--ink); border:1px solid rgba(var(--hl-rgb),.18); pointer-events:auto; cursor:pointer; }
+      .pp-lbl.sel { background:var(--acc); color:#fff; border-color:var(--acc); }
+      .pp-lbl.err { border-color:#dc3545; color:var(--bad-tx); }
+      .pp-lbl.sel.err { color:#fff; background:#dc3545; }
+      .pp-lbl.edge { background:transparent; border:0; color:var(--mute); font-size:.64rem; letter-spacing:.14em; pointer-events:none; }
+      .pp-lbl.note { font-weight:600; color:var(--ink2); background:rgba(var(--sf-rgb),.7); }
+      .pp-lbl-node { pointer-events:none; }
+      .pp-vbar { position:absolute; display:flex; gap:.3rem; z-index:2; }
+      .pp-vbar-r { top:.45rem; right:.45rem; flex-wrap:wrap; justify-content:flex-end; max-width:72%; }
+      .pp-vbar-l { top:.45rem; left:.45rem; }
+      .pp-vbar-b { bottom:.45rem; left:.45rem; }
+      .pp-vb { margin:0; min-width:40px; min-height:38px; padding:.3rem .55rem; font-size:.8rem; font-weight:700; border-radius:9px; box-shadow:none; transform:none;
+        background:rgba(var(--sf-rgb),.9); color:var(--ink); border:1px solid rgba(var(--hl-rgb),.16); justify-content:center; }
+      .pp-vb:hover, .pp-vb:active { transform:none; box-shadow:none; border-color:var(--acc); color:var(--acc); }
+      .pp-vb:disabled { opacity:.4; }
+      .pp-vbar-b select { margin:0; min-height:38px; padding:.3rem .5rem; font-size:.8rem; width:auto; background:rgba(var(--sf-rgb),.9); }
+      .pp-vmsg { position:absolute; left:0; right:0; top:50%; transform:translateY(-50%); text-align:center; padding:0 1.5rem; font-size:.85rem; color:var(--mute); pointer-events:none; }
+      .pp-sel-h { margin-bottom:.5rem; }
+      .pp-sel-h h4 { margin:0 0 .1rem; font-size:1rem; color:var(--ink); flex:1; min-width:0; }
+      .pp-sel-t { display:flex; align-items:flex-start; gap:.5rem; }
+      .pp-sel-t .pp-chip { flex:none; }
+      .pp-sel-h a { color:var(--acc); }
+      .pp-note { border-radius:9px; padding:.5rem .65rem; margin:0 0 .6rem; font-size:.84rem; background:rgba(40,167,69,.12); border:1px solid rgba(40,167,69,.4); color:var(--ok-tx); }
+      .pp-note.err { background:rgba(220,53,69,.1); border-color:rgba(220,53,69,.45); color:var(--bad-tx); }
+      .pp-field-h { font-size:.74rem; font-weight:700; color:var(--mute); text-transform:uppercase; letter-spacing:.06em; margin:.5rem 0 .35rem; }
+      .pp-seg { display:flex; gap:.35rem; flex-wrap:wrap; margin-bottom:.5rem; }
+      .pp-seg button { flex:1 1 0; min-width:4.6rem; margin:0; padding:.45rem .4rem; min-height:46px; flex-direction:column; gap:.1rem; line-height:1.15;
+        background:var(--sf); color:var(--ink); border:1px solid rgba(var(--hl-rgb),.14); border-radius:10px; font-size:.84rem; font-weight:600; box-shadow:none; transform:none; justify-content:center; }
+      .pp-seg button small { font-weight:400; font-size:.66rem; color:var(--mute); }
+      .pp-seg button[aria-pressed="true"] { border:2px solid var(--acc); background:rgba(var(--acc-rgb),.12); }
+      .pp-seg button:hover { transform:none; box-shadow:none; border-color:rgba(var(--acc-rgb),.5); }
+      .pp-sub { border-top:1px solid rgba(var(--hl-rgb),.1); margin-top:.6rem; padding-top:.6rem; }
+      .pp-sub > summary { cursor:pointer; font-weight:700; font-size:.9rem; color:var(--ink); min-height:32px; display:flex; align-items:center; list-style:none; }
+      .pp-sub > summary::-webkit-details-marker { display:none; }
+      .pp-sub > summary::after { content:''; flex:none; width:.5rem; height:.5rem; margin:0 .3rem 0 auto; border:solid var(--acc-hi); border-width:0 2px 2px 0; transform:rotate(-45deg); transition:transform .15s; }
+      .pp-sub[open] > summary::after { transform:translateY(-2px) rotate(45deg); }
+      .pp-sub[open] > summary { margin-bottom:.4rem; }
+      .pp-sub-h { font-weight:700; font-size:.9rem; color:var(--ink); margin-bottom:.45rem; }
+      .pp-dirs { display:flex; gap:.4rem; align-items:stretch; margin-bottom:.45rem; }
+      .pp-pad { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.3rem; flex:3; }
+      .pp-vert { display:grid; grid-template-rows:1fr 1fr; gap:.3rem; flex:1; min-width:64px; }
+      .pp-pad button, .pp-vert button { margin:0; padding:.25rem .2rem; min-height:48px; flex-direction:column; gap:0; line-height:1.05; justify-content:center;
+        background:var(--sf); color:var(--ink); border:1px solid rgba(var(--hl-rgb),.14); border-radius:10px; box-shadow:none; transform:none; }
+      .pp-pad button span, .pp-vert button span { font-size:1.15rem; }
+      .pp-pad button small, .pp-vert button small { font-size:.62rem; color:var(--mute); font-weight:600; }
+      .pp-pad button[aria-pressed="true"], .pp-vert button[aria-pressed="true"] { border:2px solid var(--acc); background:rgba(var(--acc-rgb),.14); color:var(--acc); }
+      .pp-pad button:hover, .pp-vert button:hover { transform:none; box-shadow:none; }
+      .pp-pad button:disabled, .pp-vert button:disabled { opacity:.28; }
+      .pp-pad-c { display:grid; place-items:center; color:var(--mute); font-size:.9rem; opacity:.6; }
+      .pp-slope, .pp-mode { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.3rem; margin-bottom:.5rem; }
+      .pp-mode { grid-template-columns:1fr 1fr; }
+      .pp-slope button, .pp-mode button { margin:0; min-height:40px; padding:.3rem; font-size:.8rem; font-weight:600; justify-content:center;
+        background:var(--sf); color:var(--ink); border:1px solid rgba(var(--hl-rgb),.14); border-radius:9px; box-shadow:none; transform:none; }
+      .pp-slope button[aria-pressed="true"], .pp-mode button[aria-pressed="true"] { border:2px solid var(--acc); background:rgba(var(--acc-rgb),.12); }
+      .pp-slope button:hover, .pp-mode button:hover { transform:none; box-shadow:none; }
+      .pp-len { display:grid; grid-template-columns:1fr 1.4fr; gap:.5rem; }
+      .pp-len label, .pp-l { margin-bottom:.45rem; font-size:.82rem; }
+      .pp-len input, .pp-l input, .pp-l select { margin-bottom:0; min-height:44px; }
+      .pp-grid2 { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; align-items:end; }
+      .pp-go { margin:0 0 .45rem; min-height:44px; justify-content:center; font-weight:700; }
+      .pp-row { display:flex; gap:.4rem; flex-wrap:wrap; margin-top:.6rem; }
+      .pp-row .mini-btn { margin:0; }
+      .pp-del { background:transparent; color:var(--bad-tx); border:1px solid rgba(220,53,69,.45); box-shadow:none; }
+      .pp-del:hover { background:rgba(220,53,69,.1); transform:none; box-shadow:none; }
+      .pp-legs { display:flex; flex-wrap:wrap; gap:.35rem; margin:.2rem 0 .3rem; }
+      .pp-chip { margin:0; min-height:34px; padding:.25rem .6rem; font-size:.76rem; font-weight:600; border-radius:999px; background:var(--sf); color:var(--ink2);
+        border:1px solid rgba(var(--hl-rgb),.14); box-shadow:none; transform:none; }
+      .pp-chip:hover { transform:none; box-shadow:none; border-color:var(--acc); }
+      .pp-cutbox { display:flex; gap:.8rem; align-items:center; background:var(--sf); border:1px solid rgba(var(--acc-rgb),.35); border-radius:10px; padding:.55rem .7rem; margin-bottom:.3rem; }
+      .pp-cutbox.err { border-color:rgba(220,53,69,.6); }
+      .pp-cutbox > div:first-child { display:flex; flex-direction:column; min-width:5.5rem; }
+      .pp-cutbox small { font-size:.68rem; color:var(--mute); text-transform:uppercase; letter-spacing:.06em; }
+      .pp-cutbox b { font-size:1.3rem; color:var(--acc); white-space:nowrap; }
+      .pp-cutbox.err b { color:var(--bad-tx); }
+      .pp-cutmath { font-size:.76rem; color:var(--ink2); line-height:1.4; }
+      .pp-tablewrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+      .pp-table { margin:0; box-shadow:none; border-radius:8px; font-size:.82rem; }
+      .pp-table th { position:static; background:var(--sf3); color:var(--ink); text-transform:none; letter-spacing:0; padding:.35rem .45rem; font-size:.74rem; }
+      .pp-table td { padding:.35rem .45rem; vertical-align:top; }
+      .pp-table td small { display:block; color:var(--mute); font-size:.7rem; }
+      .pp-table tbody tr[data-run] { cursor:pointer; }
+      .pp-table tr.sel td { background:rgba(var(--acc-rgb),.14); }
+      .pp-table tr.err td { color:var(--bad-tx); }
+      .pp-table tr.warn td:nth-child(4) { color:var(--warn-tx); }
+      .pp-dims input { margin:0; min-height:36px; padding:.3rem .35rem; font-size:.8rem; width:4.4rem; }
+      .pp-dims input.pp-own { border-color:var(--acc); color:var(--acc); font-weight:700; }
+      .pp-dims th:first-child { white-space:nowrap; }
+      .pp-tiny { display:inline-block; width:4rem !important; min-height:34px !important; padding:.25rem .35rem !important; margin:0 .2rem !important; }
+      .pp-h5 { margin:.6rem 0 .3rem; font-size:.85rem; color:var(--acc-hi); }
+      .pp-bar-h { font-size:.74rem; color:var(--mute); margin:.35rem 0 .15rem; }
+      .pp-bar { display:flex; gap:2px; height:38px; border-radius:6px; overflow:hidden; background:rgba(var(--hl-rgb),.06); }
+      .pp-bar-p { min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(var(--acc-rgb),.22); color:var(--ink);
+        font-size:.7rem; font-weight:700; overflow:hidden; white-space:nowrap; }
+      .pp-bar-p small { font-size:.6rem; color:var(--mute); font-weight:600; }
+      .pp-bar-drop { background:repeating-linear-gradient(135deg, rgba(var(--hl-rgb),.08) 0 6px, transparent 6px 12px); }
+      .pp-bill { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
+      .pp-bill select { width:auto; flex:1; min-width:12rem; }
+      .pp-mat-g { font-size:.72rem; font-weight:700; color:var(--acc-hi); text-transform:uppercase; letter-spacing:.06em; margin:.7rem 0 .25rem; }
+      .pp-mat { display:flex; align-items:center; gap:.6rem; margin:0; padding:.4rem .2rem; border-bottom:1px solid rgba(var(--hl-rgb),.06); cursor:pointer; }
+      .pp-mat input { width:22px; height:22px; min-height:0; margin:0; flex:none; accent-color:var(--acc); }
+      .pp-mat-d { flex:1; min-width:0; display:flex; flex-direction:column; }
+      .pp-mat-d b { font-size:.86rem; color:var(--ink); font-weight:600; }
+      .pp-mat-d small { font-size:.72rem; color:var(--mute); }
+      .pp-mat-q { font-weight:700; color:var(--ink); white-space:nowrap; font-size:.86rem; }
+      .pp-actions { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; margin-top:.75rem; }
+      .pp-actions .mini-btn { margin:0; justify-content:center; min-height:46px; font-weight:700; }
+      .pp-inline input { display:inline-block; width:6rem; margin:0 .3rem; min-height:38px; }
+      .pp-ok { color:var(--ok-tx); font-weight:700; }
+      .pp-bad { color:var(--bad-tx); }
+      .pp-det > summary { cursor:pointer; font-weight:700; font-size:.95rem; color:var(--ink); min-height:32px; display:flex; align-items:center; }
+      .pp-det[open] > summary { margin-bottom:.5rem; }
+      .pp-help { font-size:.84rem; color:var(--ink2); line-height:1.45; }
+      .pp-help p { margin:.35rem 0; }
+      .pp-help b { color:var(--ink); }
     </style>
   </head>
   <body>
@@ -2597,6 +2730,80 @@
       <div class="pl-zoom-body" id="plZoomBody"></div>
     </div>
 
+    <!-- Pipe layout (More → Pipe layout): black iron gas line in 3D, cut list, materials → invoice -->
+    <div id="pipeModal" class="saved-materials-modal" aria-hidden="true" role="dialog" aria-labelledby="ppTitle">
+      <div class="saved-materials-panel">
+        <div class="saved-materials-header">
+          <h3 id="ppTitle"><i class="fas fa-route" style="color:var(--acc);"></i> Pipe layout</h3>
+          <button type="button" id="ppCloseBtn" class="mini-btn" style="background:#dc3545;">Close</button>
+        </div>
+        <div class="saved-materials-body">
+          <div class="pp-layout">
+            <div class="pp-main">
+              <div class="pl-saved">
+                <select id="ppSavedPick" aria-label="Saved layouts"><option value="">Saved layouts…</option></select>
+                <button type="button" id="ppSaveBtn" class="mini-btn"><i class="fas fa-floppy-disk"></i>&nbsp;Save</button>
+                <button type="button" id="ppDelBtn" class="mini-btn pl-ghost" hidden aria-label="Delete saved layout"><i class="fas fa-trash-alt"></i></button>
+                <button type="button" id="ppNewBtn" class="mini-btn pl-ghost">New</button>
+              </div>
+              <label class="pp-name">Job / layout name <input type="text" id="ppName" placeholder="e.g. Smith furnace and range" autocomplete="off"></label>
+              <div class="pp-view" id="ppView">
+                <canvas id="ppCanvas" aria-label="3D view of the pipe layout. Drag to turn it, pinch to zoom, tap a pipe or fitting to select it."></canvas>
+                <div class="pp-labels" id="ppLabels"></div>
+                <div class="pp-vbar pp-vbar-l">
+                  <button type="button" class="pp-vb" id="ppUndo" aria-label="Undo" title="Undo"><i class="fas fa-rotate-left"></i></button>
+                  <button type="button" class="pp-vb" id="ppRedo" aria-label="Redo" title="Redo"><i class="fas fa-rotate-right"></i></button>
+                </div>
+                <div class="pp-vbar pp-vbar-r" id="ppViews">
+                  <button type="button" class="pp-vb" data-view="iso">3D</button>
+                  <button type="button" class="pp-vb" data-view="top">Top</button>
+                  <button type="button" class="pp-vb" data-view="front">Front</button>
+                  <button type="button" class="pp-vb" data-view="side">Side</button>
+                  <button type="button" class="pp-vb" data-view="fit" aria-label="Fit to the screen" title="Fit to the screen"><i class="fas fa-expand"></i></button>
+                </div>
+                <div class="pp-vbar pp-vbar-b">
+                  <select id="ppLabelMode" aria-label="Labels on the pipes">
+                    <option value="cc">Centre to centre</option>
+                    <option value="cut">Cut lengths</option>
+                    <option value="name">Pipe numbers</option>
+                    <option value="off">No labels</option>
+                  </select>
+                </div>
+                <div class="pp-vmsg" id="ppVMsg" hidden></div>
+              </div>
+              <div class="pl-msg" id="ppMsg"></div>
+              <div class="pl-card pp-sel" id="ppSel"></div>
+            </div>
+            <div class="pp-side">
+              <div class="pl-card" id="ppSummary"></div>
+              <div class="pl-card">
+                <div class="pl-card-h"><h4><i class="fas fa-ruler-horizontal"></i> Cut list</h4></div>
+                <div id="ppCut"></div>
+              </div>
+              <details class="pl-card pp-det"><summary>Cutting plan (factory lengths)</summary><div id="ppPlan"></div></details>
+              <div class="pl-card">
+                <div class="pl-card-h"><h4><i class="fas fa-boxes-stacked"></i> Materials</h4></div>
+                <div id="ppMats"></div>
+              </div>
+              <details class="pl-card pp-det"><summary>Gas pipe sizing (CSA B149.1)</summary><div id="ppGas"></div></details>
+              <details class="pl-card pp-det"><summary>Settings and fitting sizes</summary><div id="ppSettings"></div></details>
+              <details class="pl-card pp-det"><summary>How to measure</summary>
+                <div class="pp-help">
+                  <p><b>Lengths are centre to centre</b>: from the middle of one fitting to the middle of the next, along the pipe. On a 45°, measure along the pipe.</p>
+                  <p><b>At the meter</b> (or an existing fitting), start from the face of the outlet the pipe screws into.</p>
+                  <p><b>At an end</b>: a cap or bare thread is measured to the end of the pipe, a shut-off valve to the middle of the valve, and "into fitting" to the face of the fitting the pipe screws into.</p>
+                  <p><b>Pipe length</b> (instead of centre to centre) is for when you know the piece itself, like a 3" drip leg nipple.</p>
+                  <p><b>Cut length</b> = centre to centre minus the take-out at each end. Take-out = the fitting's centre-to-end minus how far the thread screws in. A 3/4" 90°: 1.31 − 0.553 = 0.757" (about 3/4").</p>
+                  <p>Makeup changes with your dies and how hard you tighten. Screw a pipe into a fitting the way you do on the job and measure; if yours is different, put it in Settings.</p>
+                  <p>Pipe sizing uses the longest length method. Check the local code and the appliance's instructions.</p>
+                </div>
+              </details>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- More sheet: slides up from the tab bar -->
     <div id="moreOverlay"></div>
     <div id="moreSheet" role="dialog" aria-modal="true" aria-labelledby="moreTitle" aria-hidden="true">
@@ -2604,6 +2811,7 @@
       <button type="button" class="ms-item" id="moreRedTag"><i class="fas fa-triangle-exclamation ms-red"></i><span><b>Red tag records</b><small>Record an unsafe condition and make a PDF</small></span></button>
       <button type="button" class="ms-item" id="moreEquip"><i class="fas fa-screwdriver-wrench ms-blue"></i><span><b>Equipment</b><small>Units saved at each address</small></span></button>
       <button type="button" class="ms-item" id="morePlenum"><i class="fas fa-cube"></i><span><b>Plenum layout</b><small>Cut and bend patterns to make one by hand</small></span></button>
+      <button type="button" class="ms-item" id="morePipe"><i class="fas fa-route"></i><span><b>Pipe layout</b><small>Black iron gas line in 3D: cut list, materials, invoice</small></span></button>
       <button type="button" class="ms-item" id="moreSettings"><i class="fas fa-gear"></i><span><b>Settings</b><small>Your name, colour scheme, backup</small></span></button>
       <div class="ms-label">Black Iron pages</div>
       <div class="ms-links">
@@ -13953,6 +14161,8 @@
         }
       };
 
+      window.GasCapacityTables = GAS_CAPACITY_TABLES;   // also used by the Pipe layout's sizing check
+
       // Equivalent length of threaded fittings, in feet of straight pipe — for the
       // Equivalent Length method of accounting for fitting resistance in a gas run.
       // Applies to threaded black iron fittings only (no equivalent copper/flare data
@@ -13977,7 +14187,7 @@
       function saveFitGroupCollapsed(st) {
         try { _ls.setItem(FIT_COLLAPSE_KEY, JSON.stringify(st)); } catch(e) {}
       }
-      const APP_STORAGE_KEYS = ['plenumDesigns', 'redTagRecords', 'redTagPrefs', 'equipmentRecords', 'wolseleyOrder', 'wolseleyBranch', 'timesheetData', 'addressHistory', 'customerNameHistory', 'savedCustomTasks', 'savedInvoices', 'materialCatalog', 'inventoryLedgers', 'receivedSlips', 'timesheetArchive', 'lastClient', 'clientProfiles', 'locationProfiles', 'lastBackupDate', STORAGE_KEY, HISTORY_KEY];
+      const APP_STORAGE_KEYS = ['plenumDesigns', 'pipeLayouts', 'pipeLayoutSettings', 'redTagRecords', 'redTagPrefs', 'equipmentRecords', 'wolseleyOrder', 'wolseleyBranch', 'timesheetData', 'addressHistory', 'customerNameHistory', 'savedCustomTasks', 'savedInvoices', 'materialCatalog', 'inventoryLedgers', 'receivedSlips', 'timesheetArchive', 'lastClient', 'clientProfiles', 'locationProfiles', 'lastBackupDate', STORAGE_KEY, HISTORY_KEY];
       const els = {
         tab: document.getElementById('blackIronTab'),
         fitGrid: document.getElementById('biFitGrid'),
@@ -14235,7 +14445,8 @@
       }
       function buildDisplay(item){
         const f = item.fittingType;
-        if (f === 'Pipe')                           return `${item.odSize}" Pipe, ${item.sizeDetail}, Qty: ${item.quantity}`;
+        if (item.desc)                              return `${item.desc}, Qty: ${item.quantity}`;
+        if (f === 'Pipe')                           return `${item.odSize}" Pipe${item.sizeDetail ? ', ' + item.sizeDetail : ''}, Qty: ${item.quantity}${item.sizeDetail ? '' : ' ft'}`;
         if (f === 'Tee' && item.sizeDetail?.includes(' x ')) return `Tee, ${item.sizeDetail}, Qty: ${item.quantity}`;
         if (f === 'Close Nipple')                   return `${item.odSize}" Close Nipple, Qty: ${item.quantity}`;
         if (f === 'Street 90° Elbow')               return `${item.odSize}" Street 90° Elbow, Qty: ${item.quantity}`;
@@ -14254,6 +14465,7 @@
         return `${f}, ${item.odSize}"${extra}, Qty: ${item.quantity}`;
       }
       function buildInvoiceDescription(item){
+        if (item.desc) return item.desc;   // fixed name from the Pipe layout (reducing elbows, crosses, hangers)
         const f = item.fittingType;
         const sz = item.odSize ? `${item.odSize}"` : '';
         const sd = item.sizeDetail || '';
@@ -14292,7 +14504,7 @@
         return `${sz} Black Iron ${f}`.trim();
       }
       function getGroupKey(item){
-        return JSON.stringify([item.fittingType, item.odSize, item.sizeDetail || '']);
+        return JSON.stringify([item.fittingType, item.odSize, item.sizeDetail || '', item.desc || '']);
       }
       function getGroupedItems(){
         const map = new Map();
@@ -14964,6 +15176,25 @@
             els.jobName.value = inv || client || els.jobName.value;
             saveState();
           }
+        }
+      };
+      // The Pipe layout (More → Pipe layout) names its invoice lines like this list
+      // and can add its parts to it.
+      window.BlackIronParts = {
+        describe: buildInvoiceDescription,
+        add(items, jobName){
+          (items || []).forEach(it => {
+            const quantity = Math.max(0, Math.round(+it.quantity || 0));
+            if (!it || !it.fittingType || !quantity) return;
+            const item = { id: 'bi-' + Date.now() + '-' + Math.random().toString(36).slice(2,8), fittingType: it.fittingType,
+              odSize: it.odSize || '', sizeDetail: it.sizeDetail || '', quantity };
+            if (it.desc) item.desc = it.desc;
+            state.items.unshift(item);
+          });
+          if (jobName && !els.jobName.value.trim()) els.jobName.value = jobName;
+          saveHistory(els.jobName.value.trim());
+          saveState();
+          renderList();
         }
       };
       loadState();
@@ -17194,6 +17425,1992 @@
     })();
     </script>
 
+    <!-- ═══ Pipe layout (More → Pipe layout) ═══
+         Lay out a threaded black iron gas line in 3D from the meter. Each pipe is
+         entered centre to centre; the fitting at every point comes from the
+         directions and sizes that meet there (90°, 45°, tee, cross, coupling,
+         union, shut-off, reducer, cap). Cut length = centre to centre minus the
+         take-out at each end (ASME B16.3 Class 150 centre-to-end minus ASME
+         B1.20.1 thread makeup). Long pipes get couplings, short ones stock
+         nipples; cut pieces are packed into factory lengths. Materials use the
+         Black Iron list's names so saved prices fill in on the invoice.
+         three.js (r128) is downloaded the first time the layout opens, and is
+         cached by sw.js for offline use.
+         Saved layouts: "pipeLayouts"; settings: "pipeLayoutSettings" (both in Backup Data). -->
+    <script type="text/x-after-store">
+    (function () {
+      // ── Engine: pure geometry and pipe-fitting maths, no page access (window.PipeEngine) ──
+      // Model: a tree of straight pipe runs starting at the gas meter (or an
+      // existing female fitting). x = left→right, y = front→back, z = up, in
+      // inches. Every run is centre-to-centre between fittings (or a set pipe
+      // length, for nipples and drip legs); the fitting at each point is worked
+      // out from the directions and sizes of the pipes that meet there.
+      const PipeEng = (function () {
+        const SIZES = ['1/2', '3/4', '1', '1 1/4', '1 1/2', '2', '2 1/2', '3', '4'];
+        // Per pipe size, inches:
+        //  od, id, wt   ASME B36.10 Schedule 40 outside and inside diameter, lb/ft
+        //  L1, L3, L4   ASME B1.20.1 NPT: hand-tight engagement, wrench makeup, total thread length
+        //  e90 e45 cpl  ASME B16.3 Class 150 malleable iron: centre-to-end of a 90° elbow / tee / cross,
+        //               of a 45° elbow, and the length of a coupling
+        //  close        close nipple length
+        //  union valve  typical lengths (they vary by maker: measure yours, edit in Settings)
+        //  band cap     drawing only: outside diameter of the fitting band, cap height
+        const STD = {
+          '1/2':   { od: .840,  id: .622,  wt: .85,   L1: .320, L3: .2143, L4: .7815,  e90: 1.12, e45: .88,  cpl: 1.34, close: 1.125, union: 1.88, valve: 2.25, band: 1.20, cap: .90 },
+          '3/4':   { od: 1.050, id: .824,  wt: 1.13,  L1: .339, L3: .2143, L4: .7935,  e90: 1.31, e45: .98,  cpl: 1.52, close: 1.375, union: 2.06, valve: 2.75, band: 1.46, cap: 1.00 },
+          '1':     { od: 1.315, id: 1.049, wt: 1.68,  L1: .400, L3: .2609, L4: .9845,  e90: 1.50, e45: 1.12, cpl: 1.67, close: 1.5,   union: 2.25, valve: 3.25, band: 1.77, cap: 1.18 },
+          '1 1/4': { od: 1.660, id: 1.380, wt: 2.27,  L1: .420, L3: .2609, L4: 1.0085, e90: 1.75, e45: 1.29, cpl: 1.93, close: 1.625, union: 2.50, valve: 3.75, band: 2.15, cap: 1.30 },
+          '1 1/2': { od: 1.900, id: 1.610, wt: 2.72,  L1: .420, L3: .2609, L4: 1.0252, e90: 1.94, e45: 1.43, cpl: 2.15, close: 1.75,  union: 2.63, valve: 4.10, band: 2.43, cap: 1.38 },
+          '2':     { od: 2.375, id: 2.067, wt: 3.65,  L1: .436, L3: .2609, L4: 1.0582, e90: 2.25, e45: 1.68, cpl: 2.53, close: 2.0,   union: 3.00, valve: 4.75, band: 2.96, cap: 1.55 },
+          '2 1/2': { od: 2.875, id: 2.469, wt: 5.79,  L1: .682, L3: .2500, L4: 1.5712, e90: 2.70, e45: 1.95, cpl: 2.88, close: 2.5,   union: 3.38, valve: 5.50, band: 3.59, cap: 1.85 },
+          '3':     { od: 3.500, id: 3.068, wt: 7.58,  L1: .766, L3: .2500, L4: 1.6337, e90: 3.08, e45: 2.17, cpl: 3.18, close: 2.625, union: 3.75, valve: 6.25, band: 4.29, cap: 2.05 },
+          '4':     { od: 4.500, id: 4.026, wt: 10.79, L1: .844, L3: .2500, L4: 1.7337, e90: 3.79, e45: 2.61, cpl: 3.69, close: 2.875, union: 4.25, valve: 7.50, band: 5.39, cap: 2.40 }
+        };
+        // Thread makeup: how far the pipe end goes into a fitting, hand-tight plus wrench makeup.
+        SIZES.forEach(s => { STD[s].mk = Math.round((STD[s].L1 + STD[s].L3) * 1000) / 1000; });
+        // The values a person can change in Settings, per size.
+        const EDITABLE = ['mk', 'e90', 'e45', 'cpl', 'union', 'valve'];
+        const NIPPLES = [1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 7, 8, 9, 10, 12, 18, 24];
+        const FLEX = [12, 24, 36, 48];
+        const DEFAULT_SETTINGS = {
+          prec: 16, stockFt: 21, kerf: 0.125, useNipples: true, nippleTol: 0.0625, shortWarn: 4,
+          btuPerCf: 1000, billPipe: 'feet', dims: {}
+        };
+
+        // ── Directions ──
+        const AX = { L: [-1, 0, 0], R: [1, 0, 0], F: [0, -1, 0], B: [0, 1, 0], D: [0, 0, -1], U: [0, 0, 1] };
+        const ORDER = 'LRFBDU';
+        const WORD = { L: 'left', R: 'right', F: 'front', B: 'back', D: 'down', U: 'up' };
+        function canonDir(code) {
+          const s = Array.from(new Set(String(code || '').toUpperCase().split('').filter(c => AX[c])));
+          s.sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+          return s.join('');
+        }
+        function validDir(code) {
+          const c = canonDir(code);
+          if (c.length === 1) return true;
+          if (c.length !== 2) return false;
+          const axis = ch => 'LR'.includes(ch) ? 0 : 'FB'.includes(ch) ? 1 : 2;
+          return axis(c[0]) !== axis(c[1]);
+        }
+        function dirVec(code) {
+          const c = canonDir(code);
+          const v = [0, 0, 0];
+          c.split('').forEach(ch => { for (let i = 0; i < 3; i++) v[i] += AX[ch][i]; });
+          const l = Math.hypot(v[0], v[1], v[2]) || 1;
+          return v.map(x => x / l);
+        }
+        function dirLabel(code) {
+          const c = canonDir(code);
+          if (c.length === 1) return WORD[c][0].toUpperCase() + WORD[c].slice(1);
+          const vert = c.split('').find(ch => 'DU'.includes(ch));
+          if (vert) {
+            const h = c.replace(vert, '');
+            return (vert === 'U' ? 'Up' : 'Down') + ' 45° to the ' + WORD[h];
+          }
+          const fb = c.split('').find(ch => 'FB'.includes(ch)), lr = c.replace(fb, '');
+          return (WORD[fb][0].toUpperCase() + WORD[fb].slice(1)) + '-' + WORD[lr] + ' 45°';
+        }
+
+        // ── Numbers ──
+        // "6' 4-1/2"", "6ft 4.5in", "76 1/2", "76.5", "1950mm", "1.2 m" → inches
+        function parseLen(raw) {
+          let s = String(raw == null ? '' : raw).trim().toLowerCase();
+          if (!s) return NaN;
+          s = s.replace(/[″”]/g, '"').replace(/[′’]/g, "'").replace(/\s+/g, ' ');
+          const metric = s.match(/^(\d+(?:\.\d+)?)\s*(mm|cm|m)$/);
+          if (metric) return +metric[1] / ({ mm: 25.4, cm: 2.54, m: 0.0254 })[metric[2]];
+          const num = t => {
+            t = t.trim().replace(/^-+|-+$/g, '');
+            if (!t) return 0;
+            let m = t.match(/^(\d+(?:\.\d+)?)(?:[\s-]+(\d+)\/(\d+))?$/);
+            if (m) return +m[1] + (m[2] ? +m[2] / +m[3] : 0);
+            m = t.match(/^(\d+)\/(\d+)$/);
+            if (m) return +m[1] / +m[2];
+            return NaN;
+          };
+          let ft = 0, rest = s;
+          const fm = s.match(/^([\d.\s\-\/]+?)\s*(?:'|ft|feet|foot)\s*(.*)$/);
+          if (fm) { ft = num(fm[1]); rest = fm[2]; }
+          rest = rest.replace(/\s*(?:"|in|inch|inches)\s*$/, '').trim();
+          const inch = rest ? num(rest) : 0;
+          const v = ft * 12 + inch;
+          return isFinite(v) ? v : NaN;
+        }
+        function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+        // 76.5 → 76-1/2"   (prec 16 → nearest 1/16)
+        function fmtIn(x, prec) {
+          if (!isFinite(x)) return '—';
+          prec = prec || 16;
+          const neg = x < 0; x = Math.abs(x);
+          let n = Math.round(x * prec), whole = Math.floor(n / prec), frac = n % prec;
+          let txt = '';
+          if (frac) { const g = gcd(frac, prec); txt = (frac / g) + '/' + (prec / g); }
+          const out = whole && txt ? whole + '-' + txt : whole ? String(whole) : txt || '0';
+          return (neg ? '-' : '') + out + '"';
+        }
+        // 76.5 → 6' 4-1/2"
+        function fmtFtIn(x, prec) {
+          if (!isFinite(x)) return '—';
+          prec = prec || 16;
+          const neg = x < 0; x = Math.abs(x);
+          const n = Math.round(x * prec);
+          const ft = Math.floor(n / (12 * prec)), inch = (n - ft * 12 * prec) / prec;
+          if (!ft) return (neg ? '-' : '') + fmtIn(inch, prec);
+          return (neg ? '-' : '') + ft + "' " + fmtIn(inch, prec);
+        }
+        // '1 1/4' → 1.25 (for sorting sizes)
+        function sizeNum(s) { const m = String(s).match(/^(\d+)(?: (\d+)\/(\d+))?$|^(\d+)\/(\d+)$/); if (!m) return NaN; return m[4] ? +m[4] / +m[5] : +m[1] + (m[2] ? +m[2] / +m[3] : 0); }
+        function nippleName(len) {   // 1.5 → '1 1/2'
+          const w = Math.floor(len), f = Math.round((len - w) * 16);
+          if (!f) return String(w);
+          const g = gcd(f, 16);
+          return (w ? w + ' ' : '') + (f / g) + '/' + (16 / g);
+        }
+
+        function settingsWith(s) {
+          const out = Object.assign({}, DEFAULT_SETTINGS, s || {});
+          out.dims = Object.assign({}, (s && s.dims) || {});
+          return out;
+        }
+        function dim(S, size, key) {
+          const o = S.dims && S.dims[size];
+          if (o && o[key] != null && isFinite(o[key]) && o[key] !== '') return +o[key];
+          return STD[size] ? STD[size][key] : NaN;
+        }
+
+        // ── Layout helpers (plain JSON) ──
+        // layout = { v:1, name, start:{ type:'meter'|'female', label }, nodes:[{id, end, inline, app, btu, flex, outdoor}], runs:[{id, a, b, dir, len, size, mode}] }
+        function emptyLayout() {
+          return { v: 1, name: '', start: { type: 'meter', label: 'Gas meter' }, nodes: [{ id: 's' }], runs: [] };
+        }
+        const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+        const addv = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+        const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+        const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        const near = (a, b, e) => Math.abs(a - b) < (e || 1e-3);
+
+        // Reducing fittings: centre-to-end of each opening, between the straight sizes.
+        // Fitted to Ward Class 150 reducing elbows (1×3/4: 1.34 / 1.45; 1-1/4×1: 1.55 / 1.64):
+        // the larger openings sit close to the small size's dimension, the smaller ones further out.
+        function reducingCE(S, key, sizeOf, sizes) {
+          const nums = sizes.map(sizeNum);
+          const big = sizes[nums.indexOf(Math.max.apply(null, nums))], small = sizes[nums.indexOf(Math.min.apply(null, nums))];
+          const a = dim(S, small, key), b = dim(S, big, key);
+          if (big === small) return a;
+          const n = sizeNum(sizeOf), lo = sizeNum(small), hi = sizeNum(big);
+          const t = (n - lo) / (hi - lo);   // 0 = smallest opening, 1 = largest
+          const k = 0.65 + (0.18 - 0.65) * t;
+          return a + k * (b - a);
+        }
+
+        // ── Analyse a layout: fittings, positions, cut lengths, materials ──
+        function analyze(layout, settings) {
+          const S = settingsWith(settings);
+          const prec = +S.prec || 16;
+          const problems = [];
+          const nodeById = new Map(), runById = new Map();
+          layout.nodes.forEach(n => nodeById.set(n.id, n));
+          layout.runs.forEach(r => runById.set(r.id, r));
+          const startId = layout.nodes[0] ? layout.nodes[0].id : 's';
+          const out = new Map(), inRun = new Map();
+          layout.runs.forEach(r => {
+            if (!out.has(r.a)) out.set(r.a, []);
+            out.get(r.a).push(r);
+            inRun.set(r.b, r);
+          });
+
+          // Nodes, in tree order (parents first)
+          const order = [], seen = new Set([startId]);
+          (function walk(id) {
+            order.push(id);
+            (out.get(id) || []).forEach(r => { if (!seen.has(r.b)) { seen.add(r.b); walk(r.b); } });
+          })(startId);
+
+          const N = new Map();   // id → analysed node
+          order.forEach(id => {
+            const src = nodeById.get(id) || { id };
+            const legs = [];
+            const p = inRun.get(id);
+            if (p && id !== startId) legs.push({ run: p.id, v: mul(dirVec(p.dir), -1), size: p.size, parent: true });
+            (out.get(id) || []).forEach(r => legs.push({ run: r.id, v: dirVec(r.dir), size: r.size, parent: false }));
+            N.set(id, { id, src, legs, isStart: id === startId, parentRun: p && id !== startId ? p.id : null, children: (out.get(id) || []).map(r => r.id), ce: {}, to: {}, fit: null });
+          });
+
+          // ── Fittings ──
+          const mkOf = size => dim(S, size, 'mk');
+          N.forEach(n => {
+            const legs = n.legs, src = n.src;
+            const sizes = legs.map(l => l.size);
+            const sizeSet = Array.from(new Set(sizes));
+            const bigSize = sizes.slice().sort((a, b) => sizeNum(b) - sizeNum(a))[0];
+            const fit = { kind: '', name: '', short: '', size: bigSize, sizes };
+            const setCE = (fn) => legs.forEach(l => { n.ce[l.run] = fn(l); n.to[l.run] = n.ce[l.run] - mkOf(l.size); });
+            const prob = (level, text) => problems.push({ level, text, node: n.id });
+            if (n.isStart) {
+              const t = (layout.start && layout.start.type) || 'meter';
+              fit.kind = 'start'; fit.startType = t;
+              fit.name = (layout.start && layout.start.label) || (t === 'meter' ? 'Gas meter' : 'Existing line');
+              fit.short = 'Start';
+              // Measured from the face of the female outlet: the pipe goes in by the makeup.
+              legs.forEach(l => { n.ce[l.run] = 0; n.to[l.run] = -mkOf(l.size); });
+              if (legs.length > 1) prob('err', 'Only one pipe can come out of the ' + fit.name.toLowerCase() + '. Add a short pipe and a tee to split it.');
+            } else if (legs.length === 1) {
+              const l = legs[0], e = src.end || 'cap';
+              fit.kind = 'end'; fit.end = e;
+              if (e === 'female') {
+                fit.name = 'Into female fitting'; fit.short = 'Female';
+                n.ce[l.run] = 0; n.to[l.run] = -mkOf(l.size);
+              } else if (e === 'valve') {
+                const len = dim(S, l.size, 'valve');
+                fit.name = l.size + '" gas shut-off valve'; fit.short = 'Valve';
+                n.ce[l.run] = len / 2; n.to[l.run] = len / 2 - mkOf(l.size);
+              } else if (e === 'male') {
+                fit.name = 'Bare thread'; fit.short = 'Thread';
+                n.ce[l.run] = 0; n.to[l.run] = 0;
+              } else {
+                fit.name = l.size + '" cap'; fit.short = 'Cap'; fit.end = 'cap';
+                n.ce[l.run] = 0; n.to[l.run] = 0;
+              }
+            } else if (legs.length === 2) {
+              const c = dot(legs[0].v, legs[1].v);
+              if (near(c, -1)) {
+                let inl = src.inline || 'coupling';
+                if (sizeSet.length > 1 && inl === 'coupling') inl = 'reducer';
+                if (sizeSet.length > 1 && inl !== 'reducer') {
+                  prob('err', 'A ' + inl + ' joins two pipes of the same size. Put a reducer next to it.');
+                }
+                if (sizeSet.length === 1 && inl === 'reducer') inl = 'coupling';
+                fit.kind = inl;
+                if (inl === 'reducer') {
+                  const small = sizes.slice().sort((a, b) => sizeNum(a) - sizeNum(b))[0];
+                  fit.name = bigSize + '" × ' + small + '" reducing coupling'; fit.short = 'Reducer'; fit.small = small;
+                  setCE(() => dim(S, bigSize, 'cpl') / 2);
+                } else {
+                  const key = inl === 'union' ? 'union' : inl === 'valve' ? 'valve' : 'cpl';
+                  fit.name = bigSize + '" ' + (inl === 'valve' ? 'gas shut-off valve' : inl);
+                  fit.short = inl === 'valve' ? 'Valve' : inl[0].toUpperCase() + inl.slice(1);
+                  setCE(() => dim(S, bigSize, key) / 2);
+                }
+              } else if (near(c, 0)) {
+                fit.kind = 'e90';
+                if (sizeSet.length > 1) {
+                  const small = sizes.slice().sort((a, b) => sizeNum(a) - sizeNum(b))[0];
+                  fit.name = bigSize + '" × ' + small + '" reducing 90° elbow'; fit.short = 'Red. 90'; fit.small = small;
+                  setCE(l => reducingCE(S, 'e90', l.size, sizes));
+                } else {
+                  fit.name = bigSize + '" 90° elbow'; fit.short = '90';
+                  setCE(() => dim(S, bigSize, 'e90'));
+                }
+              } else if (near(c, -Math.SQRT1_2)) {
+                fit.kind = 'e45';
+                if (sizeSet.length > 1) {
+                  const small = sizes.slice().sort((a, b) => sizeNum(a) - sizeNum(b))[0];
+                  fit.name = bigSize + '" × ' + small + '" reducing 45° elbow'; fit.short = 'Red. 45'; fit.small = small;
+                  setCE(l => reducingCE(S, 'e45', l.size, sizes));
+                  prob('warn', 'Reducing 45° elbows are hard to find. Use a 45° elbow and a reducer.');
+                } else {
+                  fit.name = bigSize + '" 45° elbow'; fit.short = '45';
+                  setCE(() => dim(S, bigSize, 'e45'));
+                }
+              } else {
+                const turn = Math.round(180 - Math.acos(Math.max(-1, Math.min(1, c))) * 180 / Math.PI);
+                fit.kind = 'bad'; fit.name = 'No fitting turns ' + turn + '°'; fit.short = '?';
+                setCE(l => dim(S, l.size, 'e90'));
+                prob('err', 'The pipes at this point turn ' + turn + '°. A 90° or a 45° elbow is needed: change a direction, or use two 45s with a pipe between.');
+              }
+            } else if (legs.length === 3 || legs.length === 4) {
+              // Tee: two legs in line (the run) and one at 90° (the branch). Cross: two pairs.
+              const pairs = [];
+              for (let i = 0; i < legs.length; i++) for (let j = i + 1; j < legs.length; j++) if (near(dot(legs[i].v, legs[j].v), -1)) pairs.push([i, j]);
+              let ok = false;
+              if (legs.length === 3 && pairs.length === 1) {
+                const [i, j] = pairs[0], k = 3 - i - j;
+                ok = near(dot(legs[k].v, legs[i].v), 0);
+                if (ok) {
+                  fit.kind = 'tee'; fit.run = [legs[i].run, legs[j].run]; fit.branch = legs[k].run;
+                  const r1 = legs[i].size, r2 = legs[j].size, b = legs[k].size;
+                  const runBig = sizeNum(r1) >= sizeNum(r2) ? [r1, r2] : [r2, r1];
+                  fit.teeSizes = [runBig[0], runBig[1], b];
+                  fit.reducing = sizeSet.length > 1;
+                  fit.name = fit.reducing ? runBig[0] + '" × ' + runBig[1] + '" × ' + b + '" tee' : bigSize + '" tee';
+                  fit.short = 'Tee';
+                }
+              } else if (legs.length === 4 && pairs.length === 2) {
+                ok = near(dot(legs[pairs[0][0]].v, legs[pairs[1][0]].v), 0);
+                if (ok) {
+                  fit.kind = 'cross'; fit.reducing = sizeSet.length > 1;
+                  fit.name = fit.reducing ? sizes.map(s => s + '"').join(' × ') + ' cross' : bigSize + '" cross';
+                  fit.short = 'Cross';
+                }
+              }
+              if (ok) {
+                setCE(l => sizeSet.length > 1 ? reducingCE(S, 'e90', l.size, sizes) : dim(S, bigSize, 'e90'));
+              } else {
+                fit.kind = 'bad'; fit.name = 'No fitting fits'; fit.short = '?';
+                setCE(l => dim(S, l.size, 'e90'));
+                prob('err', legs.length + ' pipes meet at this point in a way no tee or cross makes. A tee needs two pipes in a straight line and one at 90°.');
+              }
+            } else {
+              fit.kind = 'bad'; fit.name = 'Too many pipes'; fit.short = '?';
+              setCE(l => dim(S, l.size, 'e90'));
+              prob('err', legs.length + ' pipes meet at one point. Split them over more than one fitting.');
+            }
+            n.fit = fit;
+          });
+
+          // ── Runs: centre-to-centre, takeouts, cut lengths ──
+          const R = new Map();
+          layout.runs.forEach(r => {
+            const a = N.get(r.a), b = N.get(r.b);
+            if (!a || !b) return;
+            const u = dirVec(r.dir);
+            const tA = a.to[r.id], tB = b.to[r.id];
+            const len = +r.len || 0;
+            const mode = r.mode === 'pipe' ? 'pipe' : 'cc';
+            const cc = mode === 'pipe' ? len + tA + tB : len;
+            const cut = cc - tA - tB;
+            R.set(r.id, { id: r.id, a: r.a, b: r.b, dir: canonDir(r.dir), u, size: r.size, mode, len, cc, tA, tB, cut, pieces: [], cplAt: [], notes: [] });
+          });
+
+          // Positions
+          const P = new Map([[startId, [0, 0, 0]]]);
+          order.forEach(id => {
+            const n = N.get(id);
+            n.children.forEach(rid => {
+              const r = R.get(rid);
+              if (r) P.set(r.b, addv(P.get(id), mul(r.u, r.cc)));
+            });
+          });
+          N.forEach(n => { n.pos = P.get(n.id) || [0, 0, 0]; });
+
+          // Number the points and runs in tree order, for labels
+          // (depth first, so Pipe 3 always ends at P3)
+          let pi = 0;
+          order.forEach(id => {
+            const n = N.get(id);
+            n.num = n.isStart ? 0 : ++pi;
+            n.label = n.isStart ? n.fit.name : 'P' + n.num;
+            const r = n.parentRun && R.get(n.parentRun);
+            if (r) { r.num = n.num; r.label = 'Pipe ' + n.num; }
+          });
+
+          // Pieces of pipe in each run
+          const stockIn = (+S.stockFt || 21) * 12;
+          const tol = +S.nippleTol || 0;
+          R.forEach(r => {
+            const size = r.size, d = STD[size];
+            const close = d ? d.close : 1;
+            const prob = (level, text) => problems.push({ level, text, run: r.id });
+            r.minCC = r.tA + r.tB + close;
+            if (r.cut < close - tol) {
+              r.pieces = [{ kind: r.cut > 0 ? 'cut' : 'none', len: r.cut }];
+              prob('err', r.label + ' is too short: the fittings at its ends would touch. Its centre-to-centre has to be at least ' + fmtIn(r.minCC, prec) + '.');
+              return;
+            }
+            if (r.cut > stockIn) {
+              // Full factory lengths joined with couplings, the last piece cut to fit.
+              const g = dim(S, size, 'cpl') - 2 * dim(S, size, 'mk');
+              const pcs = [];
+              let rem = r.cut;
+              while (rem > stockIn) { pcs.push(stockIn); rem -= stockIn + g; }
+              const minPiece = Math.max(+S.shortWarn || 4, close);
+              if (rem < minPiece && pcs.length) {
+                const both = pcs.pop() + g + rem;
+                const half = (both - g) / 2;
+                pcs.push(half, half);
+                r.pieces = pcs.slice(0, -2).map(len => ({ kind: 'full', len })).concat([{ kind: 'cut', len: half }, { kind: 'cut', len: half }]);
+              } else {
+                r.pieces = pcs.map(len => ({ kind: 'full', len })).concat([{ kind: 'cut', len: rem }]);
+              }
+              let at = r.tA;
+              r.pieces.forEach((p, i) => { p.from = at; at += p.len; if (i < r.pieces.length - 1) { r.cplAt.push(at + g / 2); at += g; } });
+              r.notes.push(r.cplAt.length + ' coupling' + (r.cplAt.length > 1 ? 's' : '') + ' (pipe is longer than one ' + S.stockFt + "' length)");
+              return;
+            }
+            const piece = { kind: 'cut', len: r.cut, from: r.tA };
+            if (S.useNipples) {
+              if (Math.abs(r.cut - close) <= tol) { piece.kind = 'close'; piece.nipple = close; }
+              else {
+                const nip = NIPPLES.filter(x => x > close + 0.1).find(x => Math.abs(x - r.cut) <= tol + 1e-9);
+                if (nip) { piece.kind = 'nipple'; piece.nipple = nip; }
+              }
+            }
+            if (piece.kind === 'cut' && r.cut < (+S.shortWarn || 4)) {
+              const opts = NIPPLES.filter(x => x > close + 0.1);
+              const lower = [close].concat(opts).filter(x => x <= r.cut).pop(), upper = opts.find(x => x >= r.cut);
+              const sug = [lower, upper].filter(x => x != null).map(x => (x === close ? 'close ' : '') + fmtIn(x, prec) + ' (' + (x - r.cut >= 0 ? '+' : '−') + fmtIn(Math.abs(x - r.cut), prec) + ')');
+              prob('warn', r.label + ': a ' + fmtIn(r.cut, prec) + ' piece is hard to cut and thread by hand.' + (sug.length ? ' Stock nipples near it: ' + sug.join(' or ') + ' — changes the centre-to-centre by that much.' : ''));
+            }
+            if (piece.nipple != null && Math.abs(piece.nipple - r.cut) > 1e-6) {
+              r.notes.push('Nipple is ' + fmtIn(Math.abs(piece.nipple - r.cut), 32) + (piece.nipple > r.cut ? ' longer' : ' shorter') + ' than the exact cut');
+            }
+            r.pieces = [piece];
+          });
+
+          // ── Stock lengths: pack the cut pieces into factory lengths (first fit, longest first) ──
+          const stock = {};
+          R.forEach(r => r.pieces.forEach(p => {
+            if (p.kind !== 'cut' && p.kind !== 'full') return;
+            if (!(p.len > 0)) return;
+            (stock[r.size] = stock[r.size] || { full: 0, cuts: [] });
+            if (p.kind === 'full') stock[r.size].full++;
+            else stock[r.size].cuts.push({ len: p.len, run: r.id, label: r.label });
+          }));
+          const kerf = +S.kerf || 0;
+          Object.keys(stock).forEach(size => {
+            const st = stock[size];
+            const bars = [];
+            st.cuts.slice().sort((a, b) => b.len - a.len).forEach(c => {
+              let bar = bars.find(b => b.left >= c.len - 1e-9);
+              if (!bar) { bar = { pieces: [], left: stockIn }; bars.push(bar); }
+              bar.pieces.push(c);
+              bar.left -= c.len + kerf;
+            });
+            bars.forEach(b => { b.drop = Math.max(0, b.left + kerf); });
+            st.bars = bars;
+            st.lengths = st.full + bars.length;
+            st.pipeIn = st.cuts.reduce((s, c) => s + c.len, 0) + st.full * stockIn;
+          });
+
+          // ── Materials, named like the Black Iron list so saved prices are found ──
+          const mats = new Map();
+          const addMat = (key, item, qty) => {
+            if (!mats.has(key)) mats.set(key, Object.assign({ key, qty: 0, unit: 'ea' }, item));
+            mats.get(key).qty += qty;
+          };
+          const sortSize = s => -sizeNum(s);
+          Object.keys(stock).sort((a, b) => sortSize(a) - sortSize(b)).forEach(size => {
+            const st = stock[size];
+            const ft = st.pipeIn / 12;
+            const qty = S.billPipe === 'lengths' ? st.lengths * (+S.stockFt || 21) : Math.ceil(ft - 1e-9);
+            addMat('pipe|' + size, { fittingType: 'Pipe', odSize: size, sizeDetail: '', unit: 'ft', group: 'Pipe',
+              note: (Math.round(ft * 10) / 10) + ' ft cut from ' + st.lengths + ' × ' + S.stockFt + "' length" + (st.lengths === 1 ? '' : 's') }, qty);
+          });
+          R.forEach(r => {
+            r.pieces.forEach(p => {
+              if (p.kind === 'nipple') addMat('nip|' + r.size + '|' + p.nipple, { fittingType: 'Nipple', odSize: r.size, sizeDetail: nippleName(p.nipple) + '"', group: 'Nipples' }, 1);
+              if (p.kind === 'close') addMat('close|' + r.size, { fittingType: 'Close Nipple', odSize: r.size, sizeDetail: '', group: 'Nipples' }, 1);
+            });
+            if (r.cplAt.length) addMat('cpl|' + r.size, { fittingType: 'Coupling', odSize: r.size, sizeDetail: '', group: 'Fittings' }, r.cplAt.length);
+          });
+          N.forEach(n => {
+            const f = n.fit, src = n.src;
+            if (!f) return;
+            const sz = f.size;
+            if (f.kind === 'e90') {
+              if (f.small) addMat('re90|' + sz + '|' + f.small, { fittingType: '90° Elbow', odSize: sz, sizeDetail: '', desc: sz + '" x ' + f.small + '" Black Iron Reducing 90 Elbow', group: 'Fittings' }, 1);
+              else addMat('e90|' + sz, { fittingType: '90° Elbow', odSize: sz, sizeDetail: '', group: 'Fittings' }, 1);
+            } else if (f.kind === 'e45') {
+              if (f.small) addMat('re45|' + sz + '|' + f.small, { fittingType: '45° Elbow', odSize: sz, sizeDetail: '', desc: sz + '" x ' + f.small + '" Black Iron Reducing 45 Elbow', group: 'Fittings' }, 1);
+              else addMat('e45|' + sz, { fittingType: '45° Elbow', odSize: sz, sizeDetail: '', group: 'Fittings' }, 1);
+            } else if (f.kind === 'tee') {
+              const t = f.teeSizes;
+              if (f.reducing) addMat('tee|' + t.join('|'), { fittingType: 'Tee', odSize: t[0], sizeDetail: t.map(x => x + '"').join(' x '), group: 'Fittings' }, 1);
+              else addMat('tee|' + sz, { fittingType: 'Tee', odSize: sz, sizeDetail: '', alts: [sz + '" x ' + sz + '" x ' + sz + '" Black Iron Tee'], group: 'Fittings' }, 1);
+            } else if (f.kind === 'cross') {
+              addMat('cross|' + f.sizes.join('|'), { fittingType: 'Cross', odSize: sz, sizeDetail: f.reducing ? f.sizes.map(x => x + '"').join(' x ') : '', desc: (f.reducing ? f.sizes.map(x => x + '"').join(' x ') : sz + '"') + ' Black Iron Cross', group: 'Fittings' }, 1);
+            } else if (f.kind === 'coupling') {
+              addMat('cpl|' + sz, { fittingType: 'Coupling', odSize: sz, sizeDetail: '', group: 'Fittings' }, 1);
+            } else if (f.kind === 'union') {
+              addMat('union|' + sz, { fittingType: 'Union', odSize: sz, sizeDetail: '', group: 'Fittings' }, 1);
+            } else if (f.kind === 'reducer') {
+              addMat('red|' + sz + '|' + f.small, { fittingType: 'Reducer', odSize: sz, sizeDetail: 'Reduced to ' + f.small + '"', group: 'Fittings' }, 1);
+            } else if (f.kind === 'valve' || (f.kind === 'end' && f.end === 'valve')) {
+              const out = !!src.outdoor;
+              addMat('valve|' + sz + '|' + out, { fittingType: out ? 'Shut-off Outdoor' : 'Shut-off Indoor', odSize: sz, sizeDetail: '', group: 'Valves & connectors' }, 1);
+              const flex = +src.flex || 0;
+              if (f.kind === 'end' && flex) addMat('flex|' + sz + '|' + flex, { fittingType: 'Flex Connector ' + flex + '"', odSize: sz, sizeDetail: flex + '"', group: 'Valves & connectors' }, 1);
+            } else if (f.kind === 'end' && f.end === 'cap') {
+              addMat('cap|' + sz, { fittingType: 'Cap', odSize: sz, sizeDetail: '', group: 'Fittings' }, 1);
+            }
+          });
+          // Pipe supports: CSA B149.1 / NFPA 54 spacing for steel pipe — 1/2": 6 ft,
+          // 3/4"-1": 8 ft, 1-1/4" and up: 10 ft horizontal, every floor vertical.
+          const supports = {};
+          R.forEach(r => {
+            if (Math.abs(r.u[2]) > 0.99) return;
+            const sp = sizeNum(r.size) <= 0.5 ? 72 : sizeNum(r.size) <= 1 ? 96 : 120;
+            const n = r.cc < 24 ? 0 : Math.ceil(r.cc / sp);
+            supports[r.size] = (supports[r.size] || 0) + n;
+          });
+          Object.keys(supports).forEach(size => {
+            if (supports[size] > 0) addMat('hang|' + size, { fittingType: 'Pipe Hanger', odSize: size, sizeDetail: '', desc: size + '" Pipe Hanger', group: 'Supports', optional: true,
+              note: 'Estimate: horizontal runs at ' + (sizeNum(size) <= 0.5 ? 6 : sizeNum(size) <= 1 ? 8 : 10) + ' ft spacing' }, supports[size]);
+          });
+
+          // ── Totals ──
+          let devLen = 0, weight = 0;
+          R.forEach(r => { devLen += r.cc; });
+          Object.keys(stock).forEach(size => { weight += stock[size].pipeIn / 12 * STD[size].wt; });
+
+          return { S, prec, nodes: N, runs: R, order, startId, problems, stock, materials: Array.from(mats.values()), devLen, weight, stockIn };
+        }
+
+        // ── Gas pipe sizing: CSA B149.1 longest length method ──
+        // table: { lengths:[ft...], capacity:{ '1-1/4"': [cfh...] } } (Black Iron tab, Table A.2a)
+        function tableKey(size) { return size.replace(' ', '-') + '"'; }
+        function gasSizing(M, table, btuPerCf) {
+          if (!table) return null;
+          const btuCf = +btuPerCf || 1000;
+          const loadOf = new Map(), pathLen = new Map();
+          const ends = [];
+          // Developed length from the start to each point
+          M.order.forEach(id => {
+            const n = M.nodes.get(id);
+            if (n.isStart) pathLen.set(id, 0);
+            n.children.forEach(rid => { const r = M.runs.get(rid); if (r) pathLen.set(r.b, pathLen.get(id) + r.cc); });
+          });
+          M.nodes.forEach(n => {
+            const btu = +n.src.btu || 0;
+            if (n.fit && n.fit.kind === 'end' && btu > 0) ends.push({ id: n.id, btu, len: pathLen.get(n.id), name: n.src.app || n.label });
+          });
+          if (!ends.length) return { ends, runs: [], longest: 0 };
+          // Load carried by each run = everything downstream of it
+          for (let i = M.order.length - 1; i >= 0; i--) {
+            const n = M.nodes.get(M.order[i]);
+            let sum = n.fit && n.fit.kind === 'end' ? (+n.src.btu || 0) : 0;
+            n.children.forEach(rid => { const r = M.runs.get(rid); if (r) sum += loadOf.get(r.b) || 0; });
+            loadOf.set(n.id, sum);
+          }
+          const longestIn = Math.max.apply(null, ends.map(e => e.len));
+          const longestFt = longestIn / 12;
+          let idx = table.lengths.findIndex(L => L >= longestFt - 1e-9);
+          const exceeds = idx < 0;
+          if (exceeds) idx = table.lengths.length - 1;
+          const runs = [];
+          M.runs.forEach(r => {
+            const load = loadOf.get(r.b) || 0;
+            if (!load) return;
+            const cfh = load / btuCf;
+            const row = table.capacity[tableKey(r.size)];
+            const cap = row ? row[idx] : NaN;
+            const sug = SIZES.find(s => { const rr = table.capacity[tableKey(s)]; return rr && rr[idx] >= cfh; });
+            runs.push({ id: r.id, label: r.label, size: r.size, load, cfh, cap, ok: cap >= cfh, suggest: sug || null });
+          });
+          runs.sort((a, b) => (M.runs.get(a.id).num || 0) - (M.runs.get(b.id).num || 0));
+          return { ends, runs, longest: longestIn, column: table.lengths[idx], exceeds };
+        }
+
+        return { SIZES, STD, EDITABLE, NIPPLES, FLEX, DEFAULT_SETTINGS, canonDir, validDir, dirVec, dirLabel, parseLen, fmtIn, fmtFtIn, sizeNum, nippleName, settingsWith, dim, emptyLayout, analyze, gasSizing };
+      })();
+      window.PipeEngine = PipeEng;
+
+      // ── Page side ──
+      const $ = id => document.getElementById(id);
+      const modal = $('pipeModal');
+      if (!modal) return;
+      const E = PipeEng;
+      const store = (typeof _ls !== 'undefined' && _ls) || window.localStorage;
+      const DRAFT = 'pipeLayoutDraft', SAVED = 'pipeLayouts', SET_KEY = 'pipeLayoutSettings';
+      const h = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const clone = o => JSON.parse(JSON.stringify(o));
+      const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      const readJSON = (k, d) => { try { const v = JSON.parse(store.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
+
+      let layout = E.emptyLayout(), loadedId = null;
+      let settings = E.settingsWith(readJSON(SET_KEY, {}));
+      const draft0 = readJSON(DRAFT, null);
+      if (draft0 && draft0.layout && Array.isArray(draft0.layout.nodes) && draft0.layout.nodes.length) { layout = draft0.layout; loadedId = draft0.loadedId || null; }
+      let sel = { kind: 'node', id: layout.nodes[0].id };
+      let M = null, gas = null;
+      let undoStack = [], redoStack = [];
+      let note = null;                 // { text, err } shown at the top of the editor
+      const matPick = {};              // material key → ticked or not (for Add to invoice)
+      let labelMode = store.getItem('pipeLayoutLabels') || 'cc';
+      const F = x => E.fmtFtIn(x, +settings.prec || 16);
+      const FI = x => E.fmtIn(x, +settings.prec || 16);
+      const SZ = s => s + '"';
+
+      // Values typed into the editor, kept while it re-draws
+      const form = {};
+      function resetForm() {
+        const keep = { drip: form.drip || '3', dFlex: form.dFlex || '24' };
+        Object.keys(form).forEach(k => delete form[k]);
+        Object.assign(form, { dir: '', slope: 'level', Ft: '', In: '', mode: 'cc', ins: '', bDir: '', dDir: '', cascade: true }, keep);
+        if (sel.kind === 'node' && nodeById(sel.id)) form.size = form.dSize = defaultSize(sel.id);
+        if (sel.kind === 'run') {
+          const r = runById(sel.id);
+          if (r) {
+            const MR = M && M.runs.get(r.id);
+            const len = +r.len || 0;
+            Object.assign(form, splitLen(len, 'r'));
+            form.rMode = r.mode === 'pipe' ? 'pipe' : 'cc';
+            form.rSize = r.size;
+            const c = E.canonDir(r.dir), v = c.split('').find(ch => 'UD'.includes(ch));
+            form.rSlope = c.length === 2 && v ? (v === 'U' ? 'up' : 'down') : 'level';
+            form.rDir = c.length === 2 && v ? c.replace(v, '') : c;
+            Object.assign(form, splitLen(MR ? MR.cc / 2 : len / 2, 'i'));
+            form.bSize = r.size; form.redSize = smallerSize(r.size) || r.size;
+          }
+        }
+      }
+      function splitLen(x, p) {
+        const prec = +settings.prec || 16;
+        const n = Math.round(x * prec), ft = Math.floor(n / (12 * prec)), inch = (n - ft * 12 * prec) / prec;
+        const o = {};
+        o[p + 'Ft'] = ft ? String(ft) : '';
+        o[p + 'In'] = E.fmtIn(inch, prec).replace('"', '');
+        return o;
+      }
+      function lenFrom(ft, inch) {
+        ft = String(ft == null ? '' : ft).trim(); inch = String(inch == null ? '' : inch).trim();
+        if (!ft && !inch) return NaN;
+        const f = !ft ? 0 : /^\d+(\.\d+)?$/.test(ft) ? +ft * 12 : E.parseLen(ft);
+        const i = !inch ? 0 : E.parseLen(inch);
+        return f + i;
+      }
+      const smallerSize = s => E.SIZES[E.SIZES.indexOf(s) - 1];
+
+      // ── Layout edits ──
+      const nodeById = id => layout.nodes.find(n => n.id === id);
+      const runById = id => layout.runs.find(r => r.id === id);
+      const parentOf = id => layout.runs.find(r => r.b === id);
+      const kidsOf = id => layout.runs.filter(r => r.a === id);
+      const startId = () => layout.nodes[0].id;
+      const dirOf = (code, slope) => {
+        if (!code) return '';
+        if (slope === 'up' && code.length === 1 && 'LRFB'.includes(code)) return E.canonDir(code + 'U');
+        if (slope === 'down' && code.length === 1 && 'LRFB'.includes(code)) return E.canonDir(code + 'D');
+        return E.canonDir(code);
+      };
+      function legsAt(id) {
+        const out = [];
+        const p = parentOf(id);
+        if (p && id !== startId()) out.push(E.dirVec(p.dir).map(x => -x));
+        kidsOf(id).forEach(r => out.push(E.dirVec(r.dir)));
+        return out;
+      }
+      function takenDirs(id) {
+        const legs = legsAt(id);
+        const all = ['L', 'R', 'F', 'B', 'U', 'D', 'LF', 'LB', 'RF', 'RB', 'LU', 'RU', 'FU', 'BU', 'LD', 'RD', 'FD', 'BD'];
+        return new Set(all.filter(c => legs.some(v => { const u = E.dirVec(c); return v[0] * u[0] + v[1] * u[1] + v[2] * u[2] > 0.999; })));
+      }
+      // Returns the new run, or a sentence saying why not.
+      function addRunRaw(fromId, dir, len, size, mode, endProps) {
+        const from = nodeById(fromId);
+        if (!from) return 'Pick a point first.';
+        if (!E.validDir(dir)) return 'Pick a direction.';
+        if (!(len > 0)) return 'Enter the length.';
+        if (fromId === startId() && kidsOf(fromId).length) return 'The ' + ((layout.start && layout.start.label) || 'meter').toLowerCase() + ' has one outlet and it is used. Add pipes from a point further on.';
+        if (from.inline && from.inline !== 'coupling' && legsAt(fromId).length >= 2) return 'This point is a ' + (from.inline === 'valve' ? 'valve' : from.inline) + '. To branch off here, select the pipe next to it and insert a tee.';
+        if (takenDirs(fromId).has(E.canonDir(dir))) return 'There is already a pipe going that way from here.';
+        const node = Object.assign({ id: newId(), end: 'cap' }, endProps || {});
+        const run = { id: newId(), a: fromId, b: node.id, dir: E.canonDir(dir), len: Math.round(len * 10000) / 10000, size, mode: mode === 'pipe' ? 'pipe' : 'cc' };
+        if (from.inline === 'coupling') delete from.inline;
+        layout.nodes.push(node); layout.runs.push(run);
+        return run;
+      }
+      function ccOf(rid) {
+        const MM = E.analyze(layout, settings);
+        const r = MM.runs.get(rid);
+        return r ? r.cc : NaN;
+      }
+      function removeRunTree(rid) {
+        const r = runById(rid);
+        if (!r) return;
+        const killN = new Set(), killR = new Set([rid]);
+        const stack = [r.b];
+        while (stack.length) {
+          const id = stack.pop();
+          killN.add(id);
+          kidsOf(id).forEach(k => { killR.add(k.id); stack.push(k.b); });
+        }
+        layout.runs = layout.runs.filter(x => !killR.has(x.id));
+        layout.nodes = layout.nodes.filter(x => !killN.has(x.id));
+        tidy(r.a);
+      }
+      // A point left with two pipes in a straight line and no fitting becomes one pipe.
+      function tidy(id) {
+        if (id === startId()) return;
+        const node = nodeById(id);
+        if (!node || node.inline) return;
+        const p = parentOf(id), kids = kidsOf(id);
+        if (!p || kids.length !== 1) return;
+        const k = kids[0];
+        if (E.canonDir(p.dir) !== E.canonDir(k.dir)) return;
+        if (p.size !== k.size) { node.inline = 'reducer'; return; }
+        const MM = E.analyze(layout, settings);
+        p.len = Math.round((MM.runs.get(p.id).cc + MM.runs.get(k.id).cc) * 10000) / 10000; p.mode = 'cc'; p.b = k.b;
+        layout.runs = layout.runs.filter(r => r.id !== k.id);
+        layout.nodes = layout.nodes.filter(n => n.id !== id);
+      }
+      function splitRun(rid, d, kind) {
+        const r = runById(rid);
+        if (!r) return 'Pick a pipe.';
+        const cc = ccOf(rid);
+        if (!(d > 0 && d < cc)) return 'The new fitting has to sit between the two ends of the pipe: more than 0 and less than ' + F(cc) + ' from ' + nodeLabel(r.a) + '.';
+        const m = { id: newId() };
+        if (kind && kind !== 'tee') m.inline = kind;
+        const r2 = { id: newId(), a: m.id, b: r.b, dir: r.dir, len: Math.round((cc - d) * 10000) / 10000, size: r.size, mode: 'cc' };
+        r.b = m.id; r.len = Math.round(d * 10000) / 10000; r.mode = 'cc';
+        layout.nodes.push(m);
+        // keep the new pipe straight after the old one in the list, so it is numbered next
+        layout.runs.splice(layout.runs.indexOf(r) + 1, 0, r2);
+        return { node: m, run2: r2 };
+      }
+      function cascadeSize(fromRun, oldSize, newSize) {
+        const stack = [fromRun.b];
+        while (stack.length) {
+          const id = stack.pop();
+          kidsOf(id).forEach(k => { if (k.size === oldSize) { k.size = newSize; stack.push(k.b); } });
+        }
+      }
+      function nodeLabel(id) {
+        const n = M && M.nodes.get(id);
+        return n ? n.label : 'the point';
+      }
+      function defaultSize(nodeId) {
+        const p = parentOf(nodeId);
+        if (p) return p.size;
+        const k = kidsOf(nodeId)[0];
+        return (k && k.size) || form.size || '3/4';
+      }
+
+      // Every change goes through here: undo, save the draft, redraw.
+      function commit(fn) {
+        const before = JSON.stringify(layout), selBefore = JSON.stringify(sel);
+        let res;
+        try { res = fn(); } catch (e) { console.error(e); res = 'Something went wrong: ' + e.message; }
+        if (typeof res === 'string' || res === false) {
+          layout = JSON.parse(before); sel = JSON.parse(selBefore);
+          if (typeof res === 'string') note = { text: res, err: true };
+          render();
+          return false;
+        }
+        if (JSON.stringify(layout) !== before) {
+          undoStack.push({ layout: before, sel: selBefore });
+          if (undoStack.length > 80) undoStack.shift();
+          redoStack = [];
+          saveDraft();
+        }
+        render(true);
+        return true;
+      }
+      function undo() {
+        if (!undoStack.length) return;
+        redoStack.push({ layout: JSON.stringify(layout), sel: JSON.stringify(sel) });
+        const s = undoStack.pop();
+        layout = JSON.parse(s.layout); sel = JSON.parse(s.sel);
+        fixSel(); resetForm(); note = null; saveDraft(); render(true);
+      }
+      function redo() {
+        if (!redoStack.length) return;
+        undoStack.push({ layout: JSON.stringify(layout), sel: JSON.stringify(sel) });
+        const s = redoStack.pop();
+        layout = JSON.parse(s.layout); sel = JSON.parse(s.sel);
+        fixSel(); resetForm(); note = null; saveDraft(); render(true);
+      }
+      function fixSel() {
+        if (sel.kind === 'run' && !runById(sel.id)) sel = { kind: 'node', id: startId() };
+        if (sel.kind === 'node' && !nodeById(sel.id)) sel = { kind: 'node', id: startId() };
+      }
+      function select(kind, id) {
+        if (sel.kind === kind && sel.id === id) return;
+        sel = { kind, id }; fixSel(); note = null;
+        resetForm();
+        renderEditor(); renderCut();
+        View.setSel(sel);
+      }
+
+      let draftTimer = null;
+      function saveDraft() {
+        clearTimeout(draftTimer);
+        draftTimer = setTimeout(() => { try { store.setItem(DRAFT, JSON.stringify({ layout, loadedId })); } catch (e) {} }, 300);
+      }
+      function saveSettings() { try { store.setItem(SET_KEY, JSON.stringify(settings)); } catch (e) {} }
+
+      // ═══ 3D view (three.js, loaded the first time the layout opens) ═══
+      const View = (function () {
+        const URL3 = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+        let T3 = null, loading = null, renderer = null, scene, camera, root, grid = null, raf = 0, failed = false;
+        let geo = {}, mat = {}, hlCache = new Map(), picks = new Map(), lastModel = null, selNow = null, labelItems = [];
+        // auto: keep the whole layout in view as it grows, until the person zooms or pans
+        const cam = { target: null, theta: 0.65, phi: 0.95, dist: 200, auto: true };
+        const canvas = $('ppCanvas'), wrap = $('ppView'), labelsEl = $('ppLabels'), msgEl = $('ppVMsg');
+
+        function load() {
+          if (window.THREE) return Promise.resolve(window.THREE);
+          if (loading) return loading;
+          loading = new Promise((res, rej) => {
+            const s = document.createElement('script');
+            s.src = URL3; s.async = true;
+            s.onload = () => window.THREE ? res(window.THREE) : rej(new Error('three.js did not start'));
+            s.onerror = () => { loading = null; s.remove(); rej(new Error('three.js could not be downloaded')); };
+            document.head.appendChild(s);
+          });
+          return loading;
+        }
+        function showMsg(t) { msgEl.textContent = t || ''; msgEl.hidden = !t; }
+
+        function start() {
+          if (renderer || failed) { resize(); return; }
+          showMsg('Loading 3D…');
+          load().then(THREE => {
+            T3 = THREE;
+            try { init(); } catch (e) { console.error(e); failed = true; showMsg('3D is not available on this device. The cut list and materials still work.'); return; }
+            showMsg('');
+            resize();
+            if (lastModel) build(lastModel);
+          }).catch(() => showMsg('The 3D view needs the internet once to download. The cut list and materials still work.'));
+        }
+
+        function init() {
+          const THREE = T3;
+          renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+          renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+          renderer.outputEncoding = THREE.sRGBEncoding;
+          scene = new THREE.Scene();
+          camera = new THREE.PerspectiveCamera(38, 1, 0.5, 50000);
+          scene.add(camera);
+          scene.add(new THREE.HemisphereLight(0xffffff, 0x50555c, 0.7));
+          const key = new THREE.DirectionalLight(0xffffff, 0.9);
+          key.position.set(-0.6, 1.1, 1.2);
+          const keyTarget = new THREE.Object3D(); keyTarget.position.set(0, 0, -1);
+          camera.add(key); camera.add(keyTarget); key.target = keyTarget;
+          const rim = new THREE.DirectionalLight(0xffffff, 0.35); rim.position.set(1, -0.4, -0.6); scene.add(rim);
+          root = new THREE.Group(); scene.add(root);
+          cam.target = new THREE.Vector3();
+          geo = {
+            cyl: new THREE.CylinderGeometry(1, 1, 1, 28, 1),
+            oct: new THREE.CylinderGeometry(1, 1, 1, 8, 1),
+            hex: new THREE.CylinderGeometry(1, 1, 1, 6, 1),
+            sph: new THREE.SphereGeometry(1, 24, 16),
+            box: new THREE.BoxGeometry(1, 1, 1)
+          };
+          const std = (color, metalness, roughness, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, metalness, roughness }, extra || {}));
+          mat = {
+            pipe: std(0x33373c, 0.45, 0.44),
+            fit: std(0x1f2124, 0.35, 0.55),
+            thread: std(0xa7adb4, 0.9, 0.28),
+            brass: std(0xc59a3a, 0.85, 0.32),
+            steel: std(0xc8cdd2, 0.9, 0.25),
+            yellow: std(0xf5c400, 0.1, 0.5),
+            flex: std(0xe9b500, 0.45, 0.4),
+            meter: std(0xb4bcc5, 0.5, 0.45),
+            dial: std(0x1d2329, 0.2, 0.4),
+            ghost: std(0x8a929c, 0.1, 0.8, { transparent: true, opacity: 0.28, depthWrite: false }),
+            bad: std(0xd8303f, 0.3, 0.5)
+          };
+          wireControls();
+          if (window.ResizeObserver) new ResizeObserver(resize).observe(wrap);
+          window.addEventListener('resize', resize);
+        }
+
+        // model (x right, y back, z up) → three.js (x right, y up, z toward the viewer)
+        const V = p => new T3.Vector3(p[0], p[2], -p[1]);
+        const at = (p, u, s) => [p[0] + u[0] * s, p[1] + u[1] * s, p[2] + u[2] * s];
+        function cyl(g, p0, p1, r, m, pick, kind) {
+          const a = V(p0), b = V(p1), d = b.clone().sub(a), L = d.length();
+          if (!(L > 1e-4) || !(r > 0)) return null;
+          const mesh = new T3.Mesh(geo[kind || 'cyl'], m);
+          mesh.scale.set(r, L, r);
+          mesh.position.copy(a).add(b).multiplyScalar(0.5);
+          mesh.quaternion.setFromUnitVectors(new T3.Vector3(0, 1, 0), d.normalize());
+          return addMesh(g, mesh, pick);
+        }
+        function ball(g, p, r, m, pick, axis, squash) {
+          const mesh = new T3.Mesh(geo.sph, m);
+          mesh.scale.set(r, r * (squash || 1), r);
+          mesh.position.copy(V(p));
+          if (axis) mesh.quaternion.setFromUnitVectors(new T3.Vector3(0, 1, 0), V(axis).normalize());
+          return addMesh(g, mesh, pick);
+        }
+        function box(g, c, sx, sy, sz, m, pick) {   // model axes: width x, depth y, height z
+          const mesh = new T3.Mesh(geo.box, m);
+          mesh.scale.set(sx, sz, sy);
+          mesh.position.copy(V(c));
+          return addMesh(g, mesh, pick);
+        }
+        function addMesh(g, mesh, pick) {
+          mesh.userData.pick = pick || null;
+          mesh.userData.base = mesh.material;
+          g.add(mesh);
+          if (pick) {
+            const k = pick.kind + ':' + pick.id;
+            if (!picks.has(k)) picks.set(k, []);
+            picks.get(k).push(mesh);
+          }
+          return mesh;
+        }
+        function perp(u) {   // a direction at 90° to u, preferring up
+          const z = [0, 0, 1];
+          let w = [z[0] - u[0] * u[2], z[1] - u[1] * u[2], z[2] - u[2] * u[2]];
+          if (Math.hypot(w[0], w[1], w[2]) < 0.2) w = [0, -1, 0];
+          const l = Math.hypot(w[0], w[1], w[2]);
+          return w.map(x => x / l);
+        }
+
+        // ── Props ──
+        const dims = size => E.STD[size] || E.STD['3/4'];
+        function bodyR(size) { return dims(size).band * 0.43; }
+        function bandR(size) { return dims(size).band / 2; }
+        function bandW(size) { return Math.max(0.16, dims(size).band * 0.2); }
+        function fittingLegs(g, n, pick, m) {
+          let rb = 0;
+          n.legs.forEach(l => {
+            const ce = n.ce[l.run], bw = bandW(l.size);
+            cyl(g, n.pos, at(n.pos, l.v, Math.max(0, ce - bw)), bodyR(l.size), m, pick);
+            cyl(g, at(n.pos, l.v, Math.max(0, ce - bw)), at(n.pos, l.v, ce), bandR(l.size), m, pick);
+            rb = Math.max(rb, bodyR(l.size));
+          });
+          ball(g, n.pos, rb * 1.04, m, pick);
+        }
+        function valveProp(g, P, u, half1, half2, size, pick) {
+          // body along u from P - u*half1 to P + u*half2; lever up (open: in line with the pipe)
+          const d = dims(size), br = d.band;
+          const e1 = at(P, u, -half1), e2 = at(P, u, half2);
+          cyl(g, e1, at(P, u, -half1 * 0.45), br * 0.56, mat.brass, pick, 'hex');
+          cyl(g, at(P, u, half2 * 0.45), e2, br * 0.56, mat.brass, pick, 'hex');
+          cyl(g, at(P, u, -half1 * 0.5), at(P, u, half2 * 0.5), br * 0.5, mat.brass, pick);
+          ball(g, P, br * 0.64, mat.brass, pick);
+          const w = perp(u);
+          const top = at(P, w, br * 0.64 + d.od * 0.55);
+          cyl(g, P, top, d.od * 0.13, mat.steel, pick);
+          ball(g, top, d.od * 0.22, mat.yellow, pick);
+          cyl(g, top, at(top, u, (half1 + half2) * 0.75), d.od * 0.17, mat.yellow, pick);
+        }
+        function capProp(g, P, o, size, pick) {   // pipe end at P, cap closing it toward o
+          const d = dims(size), bw = bandW(size);
+          const face = at(P, o, -d.mk);
+          cyl(g, face, at(face, o, bw), bandR(size), mat.fit, pick);
+          const end = at(face, o, d.cap * 0.82);
+          cyl(g, at(face, o, bw), end, bodyR(size), mat.fit, pick);
+          ball(g, end, bodyR(size), mat.fit, pick, o, 0.42);
+        }
+        function hub(g, P, o, size, len, pick) {   // a female outlet the pipe screws into, open toward -o
+          cyl(g, P, at(P, o, len), bandR(size), mat.fit, pick);
+        }
+        function threadBand(g, endP, e, size, inside) {
+          // e: unit vector from the pipe toward this end. Visible thread from the fitting face back L4.
+          const d = dims(size), from = inside ? d.mk : 0;
+          if (d.L4 - from <= 0.02) return;
+          cyl(g, at(endP, e, -d.L4), at(endP, e, -from), d.od / 2 * 1.012, mat.thread, null);
+        }
+        function ghostBox(g, P, o, label, pick) {
+          const c = at(P, o, 7);
+          box(g, c, 12, 12, 12, mat.ghost, pick);
+          return c;
+        }
+
+        function build(Mdl) {
+          lastModel = Mdl;
+          if (!renderer) return;
+          while (root.children.length) root.remove(root.children[0]);
+          if (grid) { scene.remove(grid); grid.geometry.dispose(); grid.material.dispose(); grid = null; }
+          picks = new Map(); labelItems = [];
+          const errRuns = new Set(Mdl.problems.filter(p => p.run && p.level === 'err').map(p => p.run));
+
+          // Pipes (pieces, couplings on long runs, threads)
+          Mdl.runs.forEach(r => {
+            const a = Mdl.nodes.get(r.a), b = Mdl.nodes.get(r.b);
+            if (!a || !b) return;
+            const pick = { kind: 'run', id: r.id };
+            const d = dims(r.size), m = errRuns.has(r.id) ? mat.bad : mat.pipe;
+            r.pieces.forEach(p => {
+              if (!(p.len > 0)) return;
+              const s = at(a.pos, r.u, p.from), e = at(s, r.u, p.len);
+              cyl(root, s, e, d.od / 2, m, pick);
+              threadBand(root, s, r.u.map(x => -x), r.size, true);
+              const bEnd = b.fit && b.fit.kind === 'end' && (b.fit.end === 'male');
+              const lastPiece = p === r.pieces[r.pieces.length - 1];
+              threadBand(root, e, r.u, r.size, !(lastPiece && bEnd));
+            });
+            r.cplAt.forEach(c => {
+              const P = at(a.pos, r.u, c), half = E.dim(Mdl.S, r.size, 'cpl') / 2, bw = bandW(r.size);
+              cyl(root, at(P, r.u, -half + bw), at(P, r.u, half - bw), bodyR(r.size), mat.fit, pick);
+              cyl(root, at(P, r.u, -half), at(P, r.u, -half + bw), bandR(r.size), mat.fit, pick);
+              cyl(root, at(P, r.u, half - bw), at(P, r.u, half), bandR(r.size), mat.fit, pick);
+            });
+            labelItems.push({ kind: 'run', id: r.id, p: at(a.pos, r.u, r.cc / 2), r });
+          });
+
+          // Fittings
+          Mdl.nodes.forEach(n => {
+            const f = n.fit, pick = { kind: 'node', id: n.id };
+            if (!f) return;
+            if (f.kind === 'start') {
+              const l = n.legs[0], u = l ? l.v : [0, 0, 1], size = l ? l.size : '3/4';
+              const o = u.map(x => -x);
+              hub(root, n.pos, o, size, 1.4, pick);
+              if (f.startType === 'meter') {
+                const c = at(n.pos, o, 1.4 + Math.abs(o[0]) * 5 + Math.abs(o[1]) * 4 + Math.abs(o[2]) * 6);
+                box(root, c, 10, 8, 12, mat.meter, pick);
+                cyl(root, at(c, [0, -1, 0], 4), at(c, [0, -1, 0], 4.35), 2.6, mat.dial, pick);
+                const back = at(c, [0, 1, 0], 0);
+                cyl(root, at(back, [0, 0, -1], 6), at(back, [0, 0, -1], 14), dims(size).od / 2, mat.ghost, null);
+              } else {
+                cyl(root, at(n.pos, o, 1.4), at(n.pos, o, 14), dims(size).od / 2, mat.ghost, pick);
+              }
+              labelItems.push({ kind: 'nlabel', id: n.id, p: at(n.pos, o, f.startType === 'meter' ? 15 : 9), text: f.name });
+            } else if (f.kind === 'end') {
+              const l = n.legs[0], o = l.v.map(x => -x), size = l.size;
+              if (f.end === 'cap') capProp(root, n.pos, o, size, pick);
+              else if (f.end === 'female') {
+                hub(root, n.pos, o, size, 1.3, pick);
+                if (n.src.app || n.src.btu) labelItems.push({ kind: 'nlabel', id: n.id, p: ghostBox(root, at(n.pos, o, 1.3), o, '', pick), text: n.src.app || 'Appliance' });
+              } else if (f.end === 'valve') {
+                const half = n.ce[l.run];
+                valveProp(root, n.pos, o, half, half, size, pick);
+                const flex = +n.src.flex || 0;
+                let tip = at(n.pos, o, half);
+                if (flex) {
+                  const fl = Math.min(14, 4 + flex * 0.2), r0 = dims(size).od * 0.55;
+                  const fEnd = at(tip, o, fl);
+                  cyl(root, tip, fEnd, r0, mat.flex, pick);
+                  for (let s = 0.6; s < fl - 0.3; s += 0.7) cyl(root, at(tip, o, s), at(tip, o, s + 0.22), r0 * 1.18, mat.flex, pick);
+                  tip = fEnd;
+                }
+                if (n.src.app || n.src.btu) labelItems.push({ kind: 'nlabel', id: n.id, p: ghostBox(root, tip, o, '', pick), text: n.src.app || 'Appliance' });
+              } else {
+                ball(root, n.pos, dims(size).od * 0.08, mat.thread, pick);
+              }
+            } else if (f.kind === 'union') {
+              const [l1, l2] = n.legs, br = dims(f.size).band;
+              const c1 = n.ce[l1.run], c2 = n.ce[l2.run];
+              cyl(root, at(n.pos, l1.v, c1), at(n.pos, l1.v, c1 * 0.3), br * 0.52, mat.fit, pick, 'hex');
+              cyl(root, at(n.pos, l1.v, c1 * 0.3), at(n.pos, l2.v, c2 * 0.35), br * 0.66, mat.fit, pick, 'oct');
+              cyl(root, at(n.pos, l2.v, c2 * 0.35), at(n.pos, l2.v, c2), br * 0.5, mat.fit, pick, 'hex');
+            } else if (f.kind === 'valve') {
+              const [l1, l2] = n.legs;
+              valveProp(root, n.pos, l2.v, n.ce[l1.run], n.ce[l2.run], f.size, pick);
+            } else if (f.kind === 'coupling' || f.kind === 'reducer') {
+              n.legs.forEach(l => {
+                const ce = n.ce[l.run], bw = bandW(l.size);
+                cyl(root, n.pos, at(n.pos, l.v, ce - bw), bodyR(l.size), mat.fit, pick);
+                cyl(root, at(n.pos, l.v, ce - bw), at(n.pos, l.v, ce), bandR(l.size), mat.fit, pick);
+              });
+            } else {
+              fittingLegs(root, n, pick, f.kind === 'bad' ? mat.bad : mat.fit);
+            }
+          });
+
+          // Floor: one-foot squares under the layout, a foot or two past it on every side
+          const bb = new T3.Box3().setFromObject(root);
+          if (!bb.isEmpty()) {
+            const x0 = Math.floor(bb.min.x / 12) * 12 - 12, x1 = Math.ceil(bb.max.x / 12) * 12 + 12;
+            const z0 = Math.floor(bb.min.z / 12) * 12 - 12, z1 = Math.ceil(bb.max.z / 12) * 12 + 12;
+            const y = bb.min.y - 1;
+            const pts = [];
+            for (let x = x0; x <= x1 + 1e-6; x += 12) pts.push(x, y, z0, x, y, z1);
+            for (let z = z0; z <= z1 + 1e-6; z += 12) pts.push(x0, y, z, x1, y, z);
+            const g = new T3.BufferGeometry();
+            g.setAttribute('position', new T3.Float32BufferAttribute(pts, 3));
+            const day = document.documentElement.getAttribute('data-theme') === 'daylight';
+            grid = new T3.LineSegments(g, new T3.LineBasicMaterial({ color: day ? 0x9aa4b2 : 0x5d646e, transparent: true, opacity: 0.45 }));
+            scene.add(grid);
+            const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+            [['FRONT', [cx, -(z1 + 6), y]], ['BACK', [cx, -(z0 - 6), y]], ['LEFT', [x0 - 6, -cz, y]], ['RIGHT', [x1 + 6, -cz, y]]]
+              .forEach(([t, p]) => labelItems.push({ kind: 'edge', p, text: t }));
+          }
+          if (cam.auto) fit();
+          applySel();
+          buildLabels();
+          requestRender();
+        }
+
+        // ── Selection highlight ──
+        function hl(m) {
+          if (!hlCache.has(m)) {
+            const c = m.clone();
+            c.emissive = new T3.Color(0xff5a00); c.emissiveIntensity = 0.32;
+            if (c.transparent) c.opacity = Math.max(c.opacity, 0.45);
+            hlCache.set(m, c);
+          }
+          return hlCache.get(m);
+        }
+        function applySel() {
+          if (!renderer) return;
+          root.traverse(o => { if (o.isMesh && o.userData.base) o.material = o.userData.base; });
+          if (!selNow) return;
+          (picks.get(selNow.kind + ':' + selNow.id) || []).forEach(o => { o.material = hl(o.userData.base); });
+        }
+        function setSel(s) { selNow = s; applySel(); buildLabels(); requestRender(); }
+
+        // ── Labels (HTML over the canvas) ──
+        function buildLabels() {
+          if (!renderer || !lastModel) { labelsEl.innerHTML = ''; return; }
+          const Mdl = lastModel;
+          const html = [];
+          labelItems.forEach((it, i) => {
+            let text = '', cls = 'pp-lbl';
+            if (it.kind === 'run') {
+              if (labelMode === 'off') return;
+              const r = it.r;
+              const err = Mdl.problems.some(p => p.run === r.id && p.level === 'err');
+              text = labelMode === 'cut' ? cutText(r, true) : labelMode === 'name' ? String(r.num) : F(r.cc);
+              if (labelMode !== 'name' && r.mode === 'pipe' && labelMode === 'cc') text = F(r.len) + ' pipe';
+              if (selNow && selNow.kind === 'run' && selNow.id === r.id) cls += ' sel';
+              if (err) cls += ' err';
+              html.push(`<span class="${cls}" data-i="${i}" data-run="${h(r.id)}">${h(text)}</span>`);
+            } else if (it.kind === 'edge') {
+              html.push(`<span class="pp-lbl edge" data-i="${i}">${h(it.text)}</span>`);
+            } else if (it.kind === 'nlabel') {
+              html.push(`<span class="pp-lbl note" data-i="${i}" data-node="${h(it.id)}">${h(it.text)}</span>`);
+            }
+          });
+          // the selected point gets its name and fitting
+          if (selNow && selNow.kind === 'node') {
+            const n = Mdl.nodes.get(selNow.id);
+            if (n) {
+              html.push(`<span class="pp-lbl sel pp-lbl-node" data-i="sel">${h(n.isStart ? n.fit.name : n.label + ' · ' + n.fit.short)}</span>`);
+            }
+          }
+          labelsEl.innerHTML = html.join('');
+          labelsEl.querySelectorAll('.pp-lbl').forEach(el => {
+            el._w = el.offsetWidth; el._h = el.offsetHeight;
+            const it = labelItems[+el.dataset.i];
+            // who wins when two overlap: the selection, then problems, then long pipes, then notes, then the floor edges
+            el._rank = el.dataset.i === 'sel' || el.classList.contains('sel') ? 1e9 : el.classList.contains('err') ? 1e8
+              : it && it.kind === 'run' ? it.r.cc : it && it.kind === 'nlabel' ? 5e7 : -1;
+          });
+          placeLabels();
+        }
+        function placeLabels() {
+          if (!renderer || !lastModel) return;
+          const w = wrap.clientWidth, hgt = wrap.clientHeight;
+          const shown = [];
+          labelsEl.querySelectorAll('.pp-lbl').forEach(el => {
+            let p;
+            if (el.dataset.i === 'sel') {
+              const n = selNow && lastModel.nodes.get(selNow.id);
+              if (!n) { el.hidden = true; return; }
+              p = n.pos;
+            } else {
+              const it = labelItems[+el.dataset.i];
+              if (!it) return;
+              p = it.p;
+            }
+            const v = V(p).project(camera);
+            const off = v.z > 1 || v.z < -1;
+            el.hidden = off;
+            if (off) return;
+            const x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * hgt - (el.dataset.i === 'sel' ? 22 : 0);
+            el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
+            shown.push({ el, x, y });
+          });
+          shown.sort((a, b) => b.el._rank - a.el._rank);
+          const kept = [];
+          shown.forEach(s => {
+            const hw = (s.el._w || 40) / 2 + 2, hh = (s.el._h || 16) / 2 + 1;
+            const hit = kept.some(k => Math.abs(k.x - s.x) < hw + k.hw && Math.abs(k.y - s.y) < hh + k.hh);
+            s.el.style.visibility = hit ? 'hidden' : '';
+            if (!hit) kept.push({ x: s.x, y: s.y, hw, hh });
+          });
+        }
+
+        // ── Camera: drag to turn, pinch or wheel to zoom, two fingers or right-drag to pan ──
+        function updateCamera() {
+          const sp = Math.sin(cam.phi);
+          camera.position.set(cam.target.x + cam.dist * sp * Math.sin(cam.theta), cam.target.y + cam.dist * Math.cos(cam.phi), cam.target.z + cam.dist * sp * Math.cos(cam.theta));
+          camera.up.set(0, 1, 0);
+          camera.lookAt(cam.target);
+          camera.near = Math.max(0.2, cam.dist / 400); camera.far = cam.dist * 40 + 2000;
+          camera.updateProjectionMatrix();
+        }
+        function fit() {
+          if (!renderer) return;
+          const bb = new T3.Box3().setFromObject(root);
+          if (bb.isEmpty()) { cam.target.set(0, 0, 0); cam.dist = 120; return; }
+          const c = bb.getCenter(new T3.Vector3());
+          cam.target.copy(c);
+          // camera axes for the current angle
+          const sp = Math.sin(cam.phi);
+          const back = new T3.Vector3(sp * Math.sin(cam.theta), Math.cos(cam.phi), sp * Math.cos(cam.theta)).normalize();
+          const right = new T3.Vector3(0, 1, 0).cross(back);
+          if (right.lengthSq() < 1e-8) right.set(Math.cos(cam.theta), 0, -Math.sin(cam.theta));
+          right.normalize();
+          const up = back.clone().cross(right).normalize();
+          const tv = Math.tan(camera.fov * Math.PI / 360), th = tv * Math.max(0.3, camera.aspect || 1);
+          // leave room for the buttons along the top and bottom of the view
+          const tvUse = tv * 0.8, thUse = th * 0.92;
+          let d = 12;
+          for (let i = 0; i < 8; i++) {
+            const p = new T3.Vector3(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).sub(c);
+            const z = p.dot(back);
+            d = Math.max(d, z + Math.abs(p.dot(right)) / thUse, z + Math.abs(p.dot(up)) / tvUse);
+          }
+          cam.dist = d * 1.04;
+        }
+        function focus(s) {
+          if (!renderer || !lastModel || !s) return;
+          let p = null, r = 6;
+          if (s.kind === 'node') { const n = lastModel.nodes.get(s.id); if (n) { p = n.pos; r = 5 + (E.STD[n.fit.size] || E.STD['3/4']).band * 3; } }
+          else { const x = lastModel.runs.get(s.id); if (x) { p = at(lastModel.nodes.get(x.a).pos, x.u, x.cc / 2); r = Math.min(60, x.cc / 2 + 4); } }
+          if (!p) return;
+          cam.target.copy(V(p));
+          cam.dist = r / Math.tan(camera.fov * Math.PI / 360) * 1.2;
+          cam.auto = false;
+          requestRender();
+        }
+        function setView(name) {
+          cam.auto = true;
+          if (name === 'fit') { fit(); requestRender(); return; }
+          const V0 = { iso: [0.65, 0.95], top: [0, 0.0001], front: [0, Math.PI / 2], side: [Math.PI / 2, Math.PI / 2] }[name];
+          if (!V0) return;
+          cam.theta = V0[0]; cam.phi = V0[1];
+          fit(); requestRender();
+        }
+        function wireControls() {
+          const pts = new Map();
+          let tap = null, lastSpan = 0, lastMid = null;
+          const pos = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+          function pan(dx, dy) {
+            cam.auto = false;
+            const k = cam.dist * 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, wrap.clientHeight);
+            const right = new T3.Vector3().setFromMatrixColumn(camera.matrix, 0), up = new T3.Vector3().setFromMatrixColumn(camera.matrix, 1);
+            cam.target.addScaledVector(right, -dx * k).addScaledVector(up, dy * k);
+          }
+          canvas.addEventListener('pointerdown', e => {
+            try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+            const p = pos(e);
+            pts.set(e.pointerId, { p, pan: e.button === 2 || e.shiftKey || e.ctrlKey || e.metaKey });
+            if (pts.size === 1) tap = { p, t: performance.now(), moved: false };
+            else { tap = null; const a = Array.from(pts.values()); lastSpan = Math.hypot(a[0].p[0] - a[1].p[0], a[0].p[1] - a[1].p[1]); lastMid = [(a[0].p[0] + a[1].p[0]) / 2, (a[0].p[1] + a[1].p[1]) / 2]; }
+          });
+          canvas.addEventListener('pointermove', e => {
+            const st = pts.get(e.pointerId);
+            if (!st) return;
+            const p = pos(e), dx = p[0] - st.p[0], dy = p[1] - st.p[1];
+            st.p = p;
+            if (tap && Math.hypot(p[0] - tap.p[0], p[1] - tap.p[1]) > 7) tap.moved = true;
+            if (pts.size === 1) {
+              if (st.pan) pan(dx, dy);
+              else {
+                cam.theta -= dx * 0.009;
+                cam.phi = Math.max(0.0001, Math.min(Math.PI - 0.05, cam.phi - dy * 0.009));
+              }
+            } else if (pts.size === 2) {
+              const a = Array.from(pts.values());
+              const span = Math.hypot(a[0].p[0] - a[1].p[0], a[0].p[1] - a[1].p[1]);
+              const mid = [(a[0].p[0] + a[1].p[0]) / 2, (a[0].p[1] + a[1].p[1]) / 2];
+              if (lastSpan > 0 && span > 0) { cam.dist = Math.max(4, Math.min(20000, cam.dist * lastSpan / span)); cam.auto = false; }
+              if (lastMid) pan(mid[0] - lastMid[0], mid[1] - lastMid[1]);
+              lastSpan = span; lastMid = mid;
+            }
+            requestRender();
+          });
+          const up = e => {
+            const st = pts.get(e.pointerId);
+            pts.delete(e.pointerId);
+            if (pts.size < 2) { lastSpan = 0; lastMid = null; }
+            if (st && tap && !tap.moved && performance.now() - tap.t < 600 && e.type === 'pointerup') pick(st.p);
+            if (!pts.size) tap = null;
+          };
+          canvas.addEventListener('pointerup', up);
+          canvas.addEventListener('pointercancel', up);
+          canvas.addEventListener('contextmenu', e => e.preventDefault());
+          canvas.addEventListener('wheel', e => {
+            e.preventDefault();
+            cam.dist = Math.max(4, Math.min(20000, cam.dist * Math.exp(e.deltaY * 0.0012)));
+            cam.auto = false;
+            requestRender();
+          }, { passive: false });
+          labelsEl.addEventListener('click', e => {
+            const l = e.target.closest('[data-run]'), n = e.target.closest('[data-node]');
+            if (l) select('run', l.dataset.run); else if (n) select('node', n.dataset.node);
+          });
+        }
+        let lastTap = null;
+        function pick(p) {
+          const w = wrap.clientWidth, hh = wrap.clientHeight;
+          const ray = new T3.Raycaster();
+          ray.setFromCamera(new T3.Vector2(p[0] / w * 2 - 1, -(p[1] / hh) * 2 + 1), camera);
+          const hit = ray.intersectObjects(root.children, false).find(x => x.object.userData.pick);
+          if (!hit) { lastTap = null; return; }
+          const pk = hit.object.userData.pick, now = performance.now();
+          const again = lastTap && lastTap.kind === pk.kind && lastTap.id === pk.id && now - lastTap.t < 400;
+          lastTap = { kind: pk.kind, id: pk.id, t: now };
+          select(pk.kind, pk.id);
+          if (again) focus(pk);
+        }
+
+        function resize() {
+          if (!renderer) return;
+          const w = wrap.clientWidth, hh = wrap.clientHeight;
+          if (!w || !hh) return;
+          renderer.setSize(w, hh, false);
+          camera.aspect = w / hh;
+          requestRender();
+        }
+        function requestRender() {
+          if (!renderer || raf) return;
+          raf = requestAnimationFrame(() => {
+            raf = 0;
+            updateCamera();
+            renderer.render(scene, camera);
+            placeLabels();
+          });
+        }
+        return {
+          start, build, setSel, setView, resize, requestRender, focus,
+          refreshLabels() { buildLabels(); requestRender(); },
+          refit() { cam.auto = true; },
+          get ready() { return !!renderer; }
+        };
+      })();
+
+      // ═══ Editor (the card under the 3D view) ═══
+      const DIR_PAD = [['LB', 'Back-left', '↖'], ['B', 'Back', '↑'], ['RB', 'Back-right', '↗'], ['L', 'Left', '←'], ['', '', ''], ['R', 'Right', '→'], ['LF', 'Front-left', '↙'], ['F', 'Front', '↓'], ['RF', 'Front-right', '↘']];
+      function dirPad(prefix, cur, slope, taken) {
+        const slopeOn = slope && slope !== 'level';
+        const cells = DIR_PAD.map(([c, t, arrow]) => {
+          if (!c) return '<span class="pp-pad-c" aria-hidden="true"><i class="fas fa-cube"></i></span>';
+          const full = dirOf(c, slope);
+          const dis = (slopeOn && c.length === 2) || (taken && taken.has(full));
+          return `<button type="button" data-act="${prefix}dir" data-v="${c}" aria-pressed="${cur === c}" ${dis ? 'disabled' : ''} aria-label="${t}"><span>${arrow}</span><small>${t}</small></button>`;
+        }).join('');
+        const vert = ['U', 'D'].map(c => {
+          const dis = slopeOn || (taken && taken.has(c));
+          return `<button type="button" data-act="${prefix}dir" data-v="${c}" aria-pressed="${cur === c}" ${dis ? 'disabled' : ''}><span>${c === 'U' ? '⤒' : '⤓'}</span><small>${c === 'U' ? 'Up' : 'Down'}</small></button>`;
+        }).join('');
+        const sl = slope == null ? '' : `<div class="pp-slope" role="group" aria-label="Slope">${[['level', 'Level'], ['up', '45° up'], ['down', '45° down']].map(([v, t]) =>
+          `<button type="button" data-act="${prefix}slope" data-v="${v}" aria-pressed="${slope === v}">${t}</button>`).join('')}</div>`;
+        return `<div class="pp-dirs"><div class="pp-pad">${cells}</div><div class="pp-vert">${vert}</div></div>${sl}`;
+      }
+      function sizeSelect(f, cur) {
+        return `<select data-f="${f}">${E.SIZES.map(s => `<option value="${s}" ${s === cur ? 'selected' : ''}>${s}"</option>`).join('')}</select>`;
+      }
+      function lenInputs(p, modeKey) {
+        const mode = modeKey ? form[modeKey] : null;
+        return `<div class="pp-len">
+            <label>Feet <input type="text" inputmode="decimal" data-f="${p}Ft" value="${h(form[p + 'Ft'] || '')}" placeholder="0" autocomplete="off"></label>
+            <label>Inches <input type="text" data-f="${p}In" value="${h(form[p + 'In'] || '')}" placeholder="0" autocomplete="off" autocapitalize="off"></label>
+          </div>
+          ${modeKey ? `<div class="pp-mode" role="group" aria-label="What the length measures">
+            <button type="button" data-act="mode" data-k="${modeKey}" data-v="cc" aria-pressed="${mode !== 'pipe'}">Centre to centre</button>
+            <button type="button" data-act="mode" data-k="${modeKey}" data-v="pipe" aria-pressed="${mode === 'pipe'}">Pipe length</button>
+          </div>` : ''}`;
+      }
+      function seg(act, cur, opts, extra) {
+        return `<div class="pp-seg" role="group">${opts.map(([v, t, s]) => `<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${cur === v}" ${extra || ''}>${t}${s ? `<small>${s}</small>` : ''}</button>`).join('')}</div>`;
+      }
+      function noteHtml() {
+        return note ? `<div class="pp-note${note.err ? ' err' : ''}">${h(note.text)}</div>` : '';
+      }
+      function fitLine(n) {
+        if (n.isStart) return n.fit.name;
+        return n.label + ' · ' + n.fit.name;
+      }
+      function heightOf(n) {
+        const z = n.pos[2];
+        if (Math.abs(z) < 0.01) return 'level with the start';
+        return F(Math.abs(z)) + (z > 0 ? ' above' : ' below') + ' the start';
+      }
+      function renderEditor() {
+        const el = $('ppSel');
+        if (!M) return;
+        if (sel.kind === 'run') return renderRunEditor(el);
+        const n = M.nodes.get(sel.id);
+        if (!n) return;
+        const src = nodeById(n.id) || {};
+        const taken = takenDirs(n.id);
+        const parts = [];
+        parts.push(`<div class="pp-sel-h"><div class="pp-sel-t"><h4>${h(fitLine(n))}</h4><button type="button" class="pp-chip" data-act="zoom"><i class="fas fa-magnifying-glass-plus"></i> Zoom to it</button></div>${n.isStart ? '' : `<span class="pl-mute">${h(heightOf(n))}</span>`}</div>`);
+        parts.push(noteHtml());
+        if (n.isStart) {
+          parts.push(`<div class="pp-field-h">Start from</div>` + seg('start', (layout.start && layout.start.type) || 'meter', [['meter', 'Gas meter', 'or regulator outlet'], ['female', 'Existing line', 'a female fitting']]));
+          parts.push(`<label class="pp-l">Name on the drawing <input type="text" data-set="startLabel" value="${h((layout.start && layout.start.label) || '')}" placeholder="Gas meter"></label>`);
+          parts.push(`<p class="pl-hint">Measure the first pipe from the <b>face of the outlet</b> it screws into.</p>`);
+        } else if (n.fit.kind === 'end') {
+          parts.push(`<div class="pp-field-h">This end</div>` + seg('end', n.fit.end, [['cap', 'Cap', 'to end of pipe'], ['valve', 'Shut-off', 'to valve centre'], ['female', 'Into fitting', 'to its face'], ['male', 'Bare thread', 'to end of pipe']]));
+          if (n.fit.end === 'valve') {
+            parts.push(`<div class="pp-grid2">
+              <label class="pp-l">Flex connector <select data-set="flex"><option value="0">None</option>${E.FLEX.map(x => `<option value="${x}" ${+src.flex === x ? 'selected' : ''}>${x}"</option>`).join('')}</select></label>
+              <label class="pp-l">Valve ${seg('outdoor', src.outdoor ? 'out' : 'in', [['in', 'Indoor'], ['out', 'Outdoor']])}</label>
+            </div>`);
+          }
+          parts.push(`<div class="pp-grid2">
+              <label class="pp-l">Appliance <input type="text" data-set="app" value="${h(src.app || '')}" placeholder="e.g. Furnace" autocomplete="off"></label>
+              <label class="pp-l">Input BTU/h <input type="text" inputmode="numeric" data-set="btu" value="${h(src.btu || '')}" placeholder="e.g. 80000" autocomplete="off"></label>
+            </div>`);
+        } else if (['coupling', 'union', 'valve', 'reducer'].includes(n.fit.kind)) {
+          parts.push(`<div class="pp-field-h">Fitting here</div>` + seg('inline', n.fit.kind, [['coupling', 'Coupling'], ['union', 'Union'], ['valve', 'Shut-off'], ['reducer', 'Reducer']]));
+          if (n.fit.kind === 'valve') parts.push(seg('outdoor', src.outdoor ? 'out' : 'in', [['in', 'Indoor valve'], ['out', 'Outdoor valve']]));
+          parts.push(`<div class="pp-row"><button type="button" class="mini-btn pl-ghost" data-act="join"><i class="fas fa-link-slash"></i> Take it out (one pipe)</button></div>`);
+        } else if (n.fit.kind !== 'start') {
+          const legs = n.legs.map(l => { const r = M.runs.get(l.run); return `<button type="button" class="pp-chip" data-act="selrun" data-id="${h(l.run)}">${h(r ? r.label : '')}: ${h(SZ(l.size))} · take-out ${h(FI(n.to[l.run]))}</button>`; }).join('');
+          parts.push(`<div class="pp-legs">${legs}</div>`);
+        }
+
+        // Add a pipe from this point
+        const canAdd = !(n.isStart && n.children.length);
+        if (canAdd) {
+          if (!form.size) form.size = defaultSize(n.id);
+          parts.push(`<div class="pp-sub"><div class="pp-sub-h">Add a pipe from ${h(n.isStart ? 'the ' + n.fit.name.toLowerCase() : n.label)}</div>
+            ${dirPad('', form.dir, form.slope, taken)}
+            ${lenInputs('', 'mode')}
+            <div class="pp-grid2"><label class="pp-l">Size ${sizeSelect('size', form.size)}</label>
+            <button type="button" class="pp-go" data-act="add"><i class="fas fa-plus"></i> Add pipe</button></div>
+          </div>`);
+        }
+        if (!n.isStart && !taken.has('D')) {
+          if (!form.dSize) form.dSize = defaultSize(n.id);
+          parts.push(`<details class="pp-sub" ${form.dropOpen ? 'open' : ''} data-open="dropOpen"><summary>Appliance drop from here</summary>
+            <p class="pl-hint">Down to a tee, a drip leg under it, and a pipe across to the appliance shut-off.</p>
+            <div class="pp-field-h">Drop to the tee (centre to centre)</div>${lenInputs('d')}
+            <div class="pp-grid2"><label class="pp-l">Drip leg nipple <input type="text" data-f="drip" value="${h(form.drip || '3')}" placeholder="3"></label>
+            <label class="pp-l">Size ${sizeSelect('dSize', form.dSize)}</label></div>
+            <div class="pp-field-h">Across to the shut-off</div>${dirPad('d', form.dDir, null, new Set(['U', 'D']))}${lenInputs('d2')}
+            <div class="pp-grid2"><label class="pp-l">Appliance <input type="text" data-f="dName" value="${h(form.dName || '')}" placeholder="e.g. Furnace"></label>
+            <label class="pp-l">Input BTU/h <input type="text" inputmode="numeric" data-f="dBtu" value="${h(form.dBtu || '')}" placeholder="80000"></label></div>
+            <div class="pp-grid2"><label class="pp-l">Flex connector <select data-f="dFlex"><option value="0">None</option>${E.FLEX.map(x => `<option value="${x}" ${String(form.dFlex) === String(x) ? 'selected' : ''}>${x}"</option>`).join('')}</select></label>
+            <button type="button" class="pp-go" data-act="drop"><i class="fas fa-plus"></i> Add drop</button></div>
+          </details>`);
+        }
+        if (!n.isStart) parts.push(`<div class="pp-row"><button type="button" class="mini-btn pp-del" data-act="delnode"><i class="fas fa-trash-alt"></i> Delete ${h(n.label)} and everything after it</button></div>`);
+        el.innerHTML = parts.join('');
+      }
+      function cutText(r, short) {
+        if (!r.pieces.length) return '—';
+        const p0 = r.pieces[0];
+        if (p0.kind === 'none') return 'too short';
+        if (r.pieces.length > 1) {
+          const full = r.pieces.filter(p => p.kind === 'full').length, cuts = r.pieces.filter(p => p.kind === 'cut');
+          return (full ? full + ' × ' + settings.stockFt + "'" : '') + (cuts.length ? (full ? ' + ' : '') + cuts.map(p => F(p.len)).join(' + ') : '');
+        }
+        if (p0.kind === 'nipple') return FI(p0.nipple) + (short ? ' nip' : ' nipple');
+        if (p0.kind === 'close') return 'close nipple';
+        return short ? FI(p0.len) : FI(p0.len);
+      }
+      function renderRunEditor(el) {
+        const r = M.runs.get(sel.id), src = runById(sel.id);
+        if (!r || !src) return;
+        const a = M.nodes.get(r.a), b = M.nodes.get(r.b);
+        const parts = [];
+        parts.push(`<div class="pp-sel-h"><div class="pp-sel-t"><h4>${h(r.label)} · ${h(SZ(r.size))} pipe, ${h(E.dirLabel(r.dir).toLowerCase())}</h4><button type="button" class="pp-chip" data-act="zoom"><i class="fas fa-magnifying-glass-plus"></i> Zoom to it</button></div>
+          <span class="pl-mute">from <a href="#" data-act="selnode" data-id="${h(r.a)}">${h(a.isStart ? a.fit.name : a.label + ' (' + a.fit.short + ')')}</a> to <a href="#" data-act="selnode" data-id="${h(r.b)}">${h(b.label + ' (' + b.fit.short + ')')}</a></span></div>`);
+        parts.push(noteHtml());
+        const err = M.problems.find(p => p.run === r.id && p.level === 'err');
+        parts.push(`<div class="pp-cutbox${err ? ' err' : ''}"><div><small>Cut</small><b>${h(cutText(r))}</b></div>
+          <div class="pp-cutmath">${r.mode === 'pipe' ? 'Pipe length set to ' + h(FI(r.len)) + ' → centre to centre ' + h(FI(r.cc)) : 'Centre to centre ' + h(F(r.cc))}<br>
+          − ${h(FI(r.tA))} at ${h(a.isStart ? 'the start' : a.label)} (${h(a.fit.short)}) − ${h(FI(r.tB))} at ${h(b.label)} (${h(b.fit.short)})${r.pieces.length === 1 && r.pieces[0].kind !== 'cut' && r.pieces[0].kind !== 'none' ? '<br>exact ' + h(FI(r.cut)) : ''}
+          ${r.notes.length ? '<br>' + r.notes.map(h).join('<br>') : ''}</div></div>`);
+        parts.push(`<details class="pp-sub" ${form.editOpen !== false ? 'open' : ''} data-open="editOpen"><summary>Change this pipe</summary>
+          ${lenInputs('r', 'rMode')}
+          ${dirPad('r', form.rDir, form.rSlope, takenDirsExcept(r.a, r.id))}
+          <div class="pp-grid2"><label class="pp-l">Size ${sizeSelect('rSize', form.rSize)}</label>
+          <button type="button" class="pp-go" data-act="saverun"><i class="fas fa-check"></i> Save changes</button></div>
+          ${form.rSize !== r.size ? `<label class="pl-check"><input type="checkbox" data-f="cascade" ${form.cascade ? 'checked' : ''}> Also change the ${h(SZ(r.size))} pipes after it</label>` : ''}
+        </details>`);
+        const ins = form.ins;
+        parts.push(`<details class="pp-sub" ${form.insOpen ? 'open' : ''} data-open="insOpen"><summary>Put a fitting on this pipe</summary>
+          <div class="pp-field-h">Centre of the new fitting, measured from ${h(a.isStart ? 'the start' : a.label)}</div>${lenInputs('i')}
+          ${seg('ins', ins, [['tee', 'Tee', 'and a branch'], ['union', 'Union'], ['valve', 'Shut-off'], ['coupling', 'Coupling'], ['reducer', 'Reducer']])}
+          ${ins === 'tee' ? `<div class="pp-field-h">Branch</div>${dirPad('b', form.bDir, null, notSquareTo(r.dir))}
+             ${lenInputs('b', null)}<label class="pp-l">Branch size ${sizeSelect('bSize', form.bSize || r.size)}</label>` : ''}
+          ${ins === 'reducer' ? `<label class="pp-l">Pipe size after the reducer ${sizeSelect('redSize', form.redSize)}</label>` : ''}
+          ${ins ? `<button type="button" class="pp-go" data-act="insgo"><i class="fas fa-plus"></i> Put it on</button>` : ''}
+        </details>`);
+        parts.push(`<div class="pp-row"><button type="button" class="mini-btn pp-del" data-act="delrun"><i class="fas fa-trash-alt"></i> Delete ${h(r.label)} and everything after it</button></div>`);
+        el.innerHTML = parts.join('');
+      }
+      const ALL_DIRS = ['L', 'R', 'F', 'B', 'U', 'D', 'LF', 'LB', 'RF', 'RB', 'LU', 'RU', 'FU', 'BU', 'LD', 'RD', 'FD', 'BD'];
+      function notSquareTo(dir) {   // directions a tee branch cannot take off this pipe
+        const w = E.dirVec(dir);
+        return new Set(ALL_DIRS.filter(c => { const u = E.dirVec(c); return Math.abs(u[0] * w[0] + u[1] * w[1] + u[2] * w[2]) > 1e-3; }));
+      }
+      function takenDirsExcept(nodeId, runId) {
+        const t = new Set();
+        const p = parentOf(nodeId);
+        const legs = [];
+        if (p && nodeId !== startId()) legs.push(E.dirVec(p.dir).map(x => -x));
+        kidsOf(nodeId).forEach(r => { if (r.id !== runId) legs.push(E.dirVec(r.dir)); });
+        ALL_DIRS.forEach(c => {
+          const u = E.dirVec(c);
+          if (legs.some(v => v[0] * u[0] + v[1] * u[1] + v[2] * u[2] > 0.999)) t.add(c);
+        });
+        return t;
+      }
+
+      // Editor events
+      const selEl = $('ppSel');
+      selEl.addEventListener('input', e => {
+        const f = e.target.dataset.f;
+        if (!f) return;
+        form[f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+        if (f === 'rSize') renderEditor();
+      });
+      selEl.addEventListener('change', e => {
+        const f = e.target.dataset.f, k = e.target.dataset.set;
+        if (f) { form[f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; if (e.target.tagName === 'SELECT') renderEditor(); return; }
+        if (!k) return;
+        const v = e.target.value;
+        if (k === 'startLabel') return commit(() => { layout.start = Object.assign({ type: 'meter' }, layout.start, { label: v.trim() }); });
+        const n = nodeById(sel.id);
+        if (!n) return;
+        if (k === 'btu') { const x = Math.round(+String(v).replace(/[^\d.]/g, '')) || 0; return commit(() => { if (x) n.btu = x; else delete n.btu; }); }
+        if (k === 'flex') return commit(() => { n.flex = +v || 0; });
+        if (k === 'app') return commit(() => { if (v.trim()) n.app = v.trim(); else delete n.app; });
+      });
+      selEl.addEventListener('toggle', e => {
+        const d = e.target.closest && e.target.closest('details[data-open]');
+        if (d) form[d.dataset.open] = d.open;
+      }, true);
+      selEl.addEventListener('click', e => {
+        const b = e.target.closest('[data-act]');
+        if (!b || b.disabled) return;
+        const act = b.dataset.act, v = b.dataset.v;
+        if (b.tagName === 'A') e.preventDefault();
+        note = null;
+        if (act === 'dir') { form.dir = form.dir === v ? '' : v; return renderEditor(); }
+        if (act === 'slope') { form.slope = v; if (v !== 'level' && (form.dir.length !== 1 || 'UD'.includes(form.dir))) form.dir = ''; return renderEditor(); }
+        if (act === 'rdir') { form.rDir = v; return renderEditor(); }
+        if (act === 'rslope') { form.rSlope = v; if (v !== 'level' && form.rDir && (form.rDir.length !== 1 || 'UD'.includes(form.rDir))) form.rDir = ''; return renderEditor(); }
+        if (act === 'bdir') { form.bDir = v; return renderEditor(); }
+        if (act === 'ddir') { form.dDir = v; return renderEditor(); }
+        if (act === 'mode') { form[b.dataset.k] = v; return renderEditor(); }
+        if (act === 'zoom') return View.focus(sel);
+        if (act === 'selrun') return select('run', b.dataset.id);
+        if (act === 'selnode') return select('node', b.dataset.id);
+        if (act === 'ins') { form.ins = form.ins === v ? '' : v; form.insOpen = true; return renderEditor(); }
+        if (act === 'add') return doAdd();
+        if (act === 'drop') return doDrop();
+        if (act === 'saverun') return doSaveRun();
+        if (act === 'insgo') return doInsert();
+        if (act === 'delrun' || act === 'delnode') return doDelete(act);
+        if (act === 'start') return commit(() => {
+          const was = (layout.start && layout.start.type) || 'meter';
+          layout.start = Object.assign({}, layout.start, { type: v });
+          const lbl = (layout.start.label || '').trim();
+          if (!lbl || lbl === (was === 'meter' ? 'Gas meter' : 'Existing line')) layout.start.label = v === 'meter' ? 'Gas meter' : 'Existing line';
+        });
+        const n = nodeById(sel.id);
+        if (!n) return;
+        if (act === 'end') return commit(() => { n.end = v; });
+        if (act === 'outdoor') return commit(() => { if (v === 'out') n.outdoor = true; else delete n.outdoor; });
+        if (act === 'inline') return commit(() => {
+          const p = parentOf(n.id), k = kidsOf(n.id)[0];
+          if (v === 'reducer' && p && k && p.size === k.size) {
+            const smaller = smallerSize(p.size);
+            if (!smaller) return 'There is no smaller size than ' + SZ(p.size) + '.';
+            const old = k.size; k.size = smaller; cascadeSize(k, old, smaller);
+          }
+          if (v !== 'reducer' && p && k && p.size !== k.size) return 'The pipes on each side are different sizes (' + SZ(p.size) + ' and ' + SZ(k.size) + '), so this has to be a reducer. Change a pipe size first.';
+          n.inline = v;
+        });
+        if (act === 'join') return commit(() => {
+          const p = parentOf(n.id), k = kidsOf(n.id)[0];
+          if (p && k && p.size !== k.size) return 'The pipes on each side are different sizes, so a reducer is needed here.';
+          delete n.inline; tidy(n.id);
+          sel = { kind: 'run', id: p.id };
+          resetForm();
+        });
+      });
+
+      function doAdd() {
+        const nid = sel.id;
+        const dir = dirOf(form.dir, form.slope);
+        if (!dir) { note = { text: 'Pick which way the pipe goes.', err: true }; return renderEditor(); }
+        const len = lenFrom(form.Ft, form.In);
+        if (!(len > 0)) { note = { text: 'Enter the length of the pipe.', err: true }; return renderEditor(); }
+        const size = form.size || defaultSize(nid);
+        const ok = commit(() => {
+          const r = addRunRaw(nid, dir, len, size, form.mode);
+          if (typeof r === 'string') return r;
+          sel = { kind: 'node', id: r.b };
+        });
+        if (ok) { form.Ft = ''; form.In = ''; form.dir = ''; form.slope = 'level'; form.mode = 'cc'; renderEditor(); View.setSel(sel); }
+      }
+      function doDrop() {
+        const nid = sel.id;
+        const drop = lenFrom(form.dFt, form.dIn), across = lenFrom(form.d2Ft, form.d2In), drip = E.parseLen(form.drip || '3');
+        if (!(drop > 0)) { note = { text: 'Enter how far the pipe drops to the tee.', err: true }; return renderEditor(); }
+        if (!form.dDir) { note = { text: 'Pick which way the pipe goes across to the appliance.', err: true }; return renderEditor(); }
+        if (!(across > 0)) { note = { text: 'Enter the length across to the shut-off.', err: true }; return renderEditor(); }
+        if (!(drip > 0)) { note = { text: 'Enter the drip leg nipple length (3" is usual).', err: true }; return renderEditor(); }
+        const size = form.dSize || defaultSize(nid);
+        const ok = commit(() => {
+          const r1 = addRunRaw(nid, 'D', drop, size, 'cc');
+          if (typeof r1 === 'string') return r1;
+          const r2 = addRunRaw(r1.b, 'D', drip, size, 'pipe', { end: 'cap' });
+          if (typeof r2 === 'string') return r2;
+          const props = { end: 'valve', flex: +form.dFlex || 0 };
+          if ((form.dName || '').trim()) props.app = form.dName.trim();
+          const btu = Math.round(+String(form.dBtu || '').replace(/[^\d.]/g, '')) || 0;
+          if (btu) props.btu = btu;
+          const r3 = addRunRaw(r1.b, form.dDir, across, size, 'cc', props);
+          if (typeof r3 === 'string') return r3;
+          sel = { kind: 'node', id: r3.b };
+        });
+        if (ok) { ['dFt', 'dIn', 'd2Ft', 'd2In', 'dName', 'dBtu', 'dDir'].forEach(k => { form[k] = ''; }); form.dropOpen = false; renderEditor(); View.setSel(sel); }
+      }
+      function doSaveRun() {
+        const rid = sel.id, r = runById(rid);
+        if (!r) return;
+        const len = lenFrom(form.rFt, form.rIn);
+        if (!(len > 0)) { note = { text: 'Enter the length of the pipe.', err: true }; return renderEditor(); }
+        const dir = dirOf(form.rDir, form.rSlope);
+        if (!dir) { note = { text: 'Pick which way the pipe goes.', err: true }; return renderEditor(); }
+        commit(() => {
+          if (takenDirsExcept(r.a, rid).has(dir)) return 'There is already a pipe going that way from ' + nodeLabel(r.a) + '.';
+          const old = r.size;
+          r.len = Math.round(len * 10000) / 10000; r.mode = form.rMode === 'pipe' ? 'pipe' : 'cc'; r.dir = dir;
+          if (form.rSize && form.rSize !== old) { r.size = form.rSize; if (form.cascade) cascadeSize(r, old, form.rSize); }
+          const before = parentOf(r.a);
+          tidy(r.a);
+          if (!runById(rid)) sel = before && runById(before.id) ? { kind: 'run', id: before.id } : { kind: 'node', id: startId() };
+        });
+        resetForm(); renderEditor();
+      }
+      function doInsert() {
+        const rid = sel.id, r = runById(rid), kind = form.ins;
+        if (!r || !kind) return;
+        const d = lenFrom(form.iFt, form.iIn);
+        if (!(d > 0)) { note = { text: 'Enter where the fitting goes: its centre, measured from the start of the pipe.', err: true }; return renderEditor(); }
+        let brLen = 0, brDir = '';
+        if (kind === 'tee') {
+          brDir = form.bDir; brLen = lenFrom(form.bFt, form.bIn);
+          if (!brDir) { note = { text: 'Pick which way the branch goes.', err: true }; return renderEditor(); }
+          if (!(brLen > 0)) { note = { text: 'Enter the length of the branch.', err: true }; return renderEditor(); }
+          const u = E.dirVec(brDir), w = E.dirVec(r.dir);
+          if (Math.abs(u[0] * w[0] + u[1] * w[1] + u[2] * w[2]) > 1e-3) { note = { text: 'A tee branch comes off at 90° to the pipe. Pick another direction.', err: true }; return renderEditor(); }
+        }
+        const ok = commit(() => {
+          const s = splitRun(rid, d, kind);
+          if (typeof s === 'string') return s;
+          if (kind === 'reducer') {
+            const to = form.redSize;
+            if (!to || to === r.size) return 'Pick the size the pipe changes to.';
+            const old = s.run2.size; s.run2.size = to; cascadeSize(s.run2, old, to);
+          }
+          if (kind === 'tee') {
+            const br = addRunRaw(s.node.id, brDir, brLen, form.bSize || r.size, 'cc');
+            if (typeof br === 'string') return br;
+            sel = { kind: 'node', id: br.b };
+          } else sel = { kind: 'node', id: s.node.id };
+        });
+        if (ok) { resetForm(); renderEditor(); View.setSel(sel); }
+      }
+      function doDelete(act) {
+        const rid = act === 'delrun' ? sel.id : (parentOf(sel.id) || {}).id;
+        const r = rid && runById(rid);
+        if (!r) return;
+        let count = 0; const stack = [r.b];
+        while (stack.length) { const id = stack.pop(); count++; kidsOf(id).forEach(k => stack.push(k.b)); }
+        if (count > 1 && !confirm('Delete ' + (M.runs.get(rid) || {}).label + ' and the ' + (count - 1) + ' point' + (count > 2 ? 's' : '') + ' after it?')) return;
+        const a = r.a;
+        commit(() => { removeRunTree(rid); sel = nodeById(a) ? { kind: 'node', id: a } : { kind: 'node', id: startId() }; });
+        resetForm(); renderEditor(); View.setSel(sel);
+      }
+
+      // ═══ Lists: summary, cut list, cutting plan, materials, gas sizing, settings ═══
+      function renderMsg() {
+        const el = $('ppMsg');
+        if (!M.problems.length) { el.innerHTML = ''; el.className = 'pl-msg'; return; }
+        const errs = M.problems.filter(p => p.level === 'err');
+        el.className = 'pl-msg' + (errs.length ? ' err' : '');
+        el.innerHTML = `<b>${errs.length ? 'Fix before cutting:' : 'Check:'}</b><ul>${M.problems.map(p => {
+          const tgt = p.run ? `data-run="${h(p.run)}"` : p.node ? `data-node="${h(p.node)}"` : '';
+          const where = p.node ? (M.nodes.get(p.node) || {}).label + ': ' : '';
+          return `<li><a href="#" ${tgt}>${h(where + p.text)}</a></li>`;
+        }).join('')}</ul>`;
+      }
+      $('ppMsg').addEventListener('click', e => {
+        const a = e.target.closest('a');
+        if (!a) return;
+        e.preventDefault();
+        if (a.dataset.run) select('run', a.dataset.run); else if (a.dataset.node) select('node', a.dataset.node);
+      });
+      function renderSummary() {
+        const el = $('ppSummary');
+        const sizes = Object.keys(M.stock).sort((a, b) => E.sizeNum(b) - E.sizeNum(a));
+        const fits = M.materials.filter(m => m.group === 'Fittings' || m.group === 'Nipples' || m.group === 'Valves & connectors').reduce((s, m) => s + m.qty, 0);
+        const stats = sizes.map(s => `<div class="pl-stat"><b>${h(F(M.stock[s].pipeIn))}</b><small>${h(SZ(s))} pipe · ${M.stock[s].lengths} × ${h(settings.stockFt)}' length${M.stock[s].lengths === 1 ? '' : 's'}</small></div>`);
+        stats.push(`<div class="pl-stat"><b>${fits}</b><small>fittings, nipples, valves</small></div>`);
+        stats.push(`<div class="pl-stat"><b>${h(F(M.devLen))}</b><small>centre-line length</small></div>`);
+        if (M.weight) stats.push(`<div class="pl-stat"><b>${Math.round(M.weight)} lb</b><small>weight of the pipe</small></div>`);
+        el.innerHTML = `<div class="pl-card-h"><h4><i class="fas fa-route"></i> ${h(layout.name || 'Pipe layout')}</h4></div>
+          ${M.runs.size ? `<div class="pl-sum">${stats.join('')}</div>` : '<p class="pl-hint" style="margin:0">Start at the meter: pick a direction and a length, then <b>Add pipe</b>. Each new point is selected so you can keep going. Tap any pipe or fitting in the 3D view to change it.</p>'}`;
+      }
+      function renderCut() {
+        const el = $('ppCut');
+        if (!M.runs.size) { el.innerHTML = '<p class="pl-mute" style="margin:0">No pipes yet.</p>'; return; }
+        const errRuns = new Set(M.problems.filter(p => p.run && p.level === 'err').map(p => p.run));
+        const warnRuns = new Set(M.problems.filter(p => p.run && p.level === 'warn').map(p => p.run));
+        const rows = Array.from(M.runs.values()).sort((a, b) => a.num - b.num).map(r => {
+          const a = M.nodes.get(r.a), b = M.nodes.get(r.b);
+          const cls = [sel.kind === 'run' && sel.id === r.id ? 'sel' : '', errRuns.has(r.id) ? 'err' : warnRuns.has(r.id) ? 'warn' : ''].join(' ');
+          const extra = r.pieces.length === 1 && (r.pieces[0].kind === 'nipple' || r.pieces[0].kind === 'close') ? `<small>exact ${h(FI(r.cut))}</small>` : r.cplAt.length ? `<small>${r.cplAt.length} coupling${r.cplAt.length > 1 ? 's' : ''}</small>` : '';
+          return `<tr class="${cls}" data-run="${h(r.id)}"><td>${r.num}</td><td>${h(SZ(r.size))}</td><td>${h(F(r.cc))}${r.mode === 'pipe' ? '<small>from pipe</small>' : ''}</td><td><b>${h(cutText(r))}</b>${extra}</td><td><small>${h(a.isStart ? 'Start' : a.fit.short)} → ${h(b.fit.short)}</small></td></tr>`;
+        }).join('');
+        el.innerHTML = `<div class="pp-tablewrap"><table class="pp-table"><thead><tr><th>#</th><th>Size</th><th>C to C</th><th>Cut</th><th>Ends</th></tr></thead><tbody>${rows}</tbody></table></div>
+          <p class="pl-hint" style="margin:.5rem 0 0">Cut = centre to centre minus the take-out at each end (fitting centre-to-end minus thread makeup). Every piece is threaded both ends. Rounded to the nearest 1/${h(settings.prec)}".</p>
+          <div class="pp-row"><button type="button" class="mini-btn pl-ghost" id="ppCopyCut"><i class="fas fa-copy"></i> Copy cut list</button></div>`;
+      }
+      $('ppCut').addEventListener('click', e => {
+        if (e.target.closest('#ppCopyCut')) return copyCutList();
+        const tr = e.target.closest('tr[data-run]');
+        if (tr) select('run', tr.dataset.run);
+      });
+      function cutListText() {
+        const lines = [(layout.name || 'Pipe layout') + ' — cut list'];
+        Array.from(M.runs.values()).sort((a, b) => a.num - b.num).forEach(r => {
+          lines.push(`${r.label}: ${SZ(r.size)} — ${cutText(r)} (C-C ${F(r.cc)})`);
+        });
+        Object.keys(M.stock).forEach(s => { lines.push(`${SZ(s)} pipe: ${M.stock[s].lengths} × ${settings.stockFt}' length${M.stock[s].lengths === 1 ? '' : 's'}`); });
+        return lines.join('\n');
+      }
+      function copyCutList() {
+        const txt = cutListText();
+        const done = () => { note = { text: 'Cut list copied.', err: false }; renderEditor(); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, () => prompt('Copy the cut list:', txt));
+        else prompt('Copy the cut list:', txt);
+      }
+      function renderPlan() {
+        const el = $('ppPlan');
+        const sizes = Object.keys(M.stock).sort((a, b) => E.sizeNum(b) - E.sizeNum(a));
+        if (!sizes.length) { el.innerHTML = '<p class="pl-mute">No pipe to cut yet.</p>'; return; }
+        el.innerHTML = sizes.map(s => {
+          const st = M.stock[s];
+          const bars = st.bars.map((b, i) => {
+            const segs = b.pieces.map(p => `<span class="pp-bar-p" style="flex:${p.len.toFixed(2)}" title="${h(p.label)}">${h(FI(p.len))}<small>${h(p.label.replace('Pipe ', '#'))}</small></span>`).join('');
+            return `<div class="pp-bar-h">Length ${st.full + i + 1}${b.drop > 0.5 ? ` · drop ${h(F(b.drop))}` : ''}</div><div class="pp-bar">${segs}${b.drop > 0.5 ? `<span class="pp-bar-drop" style="flex:${b.drop.toFixed(2)}"></span>` : ''}</div>`;
+          }).join('');
+          return `<h5 class="pp-h5">${h(SZ(s))} — ${st.lengths} × ${h(settings.stockFt)}' length${st.lengths === 1 ? '' : 's'}</h5>
+            ${st.full ? `<p class="pl-hint" style="margin:.1rem 0 .4rem">${st.full} full length${st.full > 1 ? 's' : ''} used as they come (factory threads), joined with couplings.</p>` : ''}${bars}`;
+        }).join('') + `<p class="pl-hint" style="margin:.6rem 0 0">Longest pieces first, ${h(FI(+settings.kerf || 0))} lost per cut.</p>`;
+      }
+
+      // Materials → invoice / Black Iron list
+      function describe(m) {
+        if (m.desc) return m.desc;
+        const bi = window.BlackIronParts;
+        if (bi && typeof bi.describe === 'function') return bi.describe({ fittingType: m.fittingType, odSize: m.odSize, sizeDetail: m.sizeDetail });
+        return (m.odSize ? m.odSize + '" ' : '') + 'Black Iron ' + m.fittingType + (m.sizeDetail ? ' ' + m.sizeDetail : '');
+      }
+      function invoiceDesc(m) {
+        const cands = [describe(m)].concat(m.alts || []);
+        if (typeof getSavedMaterial === 'function') {
+          for (const c of cands) { const s = getSavedMaterial(c); if (s) return { desc: c, saved: s }; }
+        }
+        return { desc: cands[0], saved: null };
+      }
+      const picked = m => matPick[m.key] != null ? matPick[m.key] : !m.optional;
+      function renderMats() {
+        const el = $('ppMats');
+        if (!M.materials.length) { el.innerHTML = '<p class="pl-mute" style="margin:0">Nothing yet.</p>'; return; }
+        const groups = ['Pipe', 'Nipples', 'Fittings', 'Valves & connectors', 'Supports'];
+        const money = v => '$' + (+v || 0).toFixed(2);
+        const body = groups.map(g => {
+          const items = M.materials.filter(m => m.group === g);
+          if (!items.length) return '';
+          return `<div class="pp-mat-g">${h(g)}</div>` + items.map(m => {
+            const d = invoiceDesc(m);
+            const price = d.saved && (+d.saved.customerPrice || 0) ? money(d.saved.customerPrice) + ' / ' + (d.saved.unit || 'ea') : 'no saved price';
+            return `<label class="pp-mat"><input type="checkbox" data-mat="${h(m.key)}" ${picked(m) ? 'checked' : ''}>
+              <span class="pp-mat-d"><b>${h(d.desc)}</b><small>${h([m.note, price].filter(Boolean).join(' · '))}</small></span>
+              <span class="pp-mat-q">${m.qty} ${h(m.unit)}</span></label>`;
+          }).join('');
+        }).join('');
+        el.innerHTML = `<label class="pp-l pp-bill">Charge pipe by <select data-setting="billPipe">
+            <option value="feet" ${settings.billPipe !== 'lengths' ? 'selected' : ''}>feet used (rounded up)</option>
+            <option value="lengths" ${settings.billPipe === 'lengths' ? 'selected' : ''}>full ${h(settings.stockFt)}' lengths</option></select></label>
+          ${body}
+          <div class="pp-actions">
+            <button type="button" class="mini-btn" id="ppToInvoice"><i class="fas fa-file-invoice-dollar"></i>&nbsp;Add to invoice</button>
+            <button type="button" class="mini-btn pl-ghost" id="ppToBI"><i class="fas fa-list"></i>&nbsp;Send to Black Iron list</button>
+          </div>
+          <p class="pl-hint" style="margin:.45rem 0 0">Names match the Black Iron list, so prices you have saved fill in on the invoice.</p>`;
+      }
+      $('ppMats').addEventListener('change', e => {
+        const k = e.target.dataset.mat;
+        if (k) { matPick[k] = e.target.checked; return; }
+        if (e.target.dataset.setting === 'billPipe') { settings.billPipe = e.target.value; saveSettings(); render(); }
+      });
+      $('ppMats').addEventListener('click', e => {
+        if (e.target.closest('#ppToInvoice')) addToInvoice();
+        else if (e.target.closest('#ppToBI')) sendToBlackIron();
+      });
+      function chosen() {
+        const errs = M.problems.filter(p => p.level === 'err');
+        if (errs.length && !confirm('The layout has ' + errs.length + ' problem' + (errs.length > 1 ? 's' : '') + ' to fix (shown in red). Use these materials anyway?')) return null;
+        return M.materials.filter(picked).filter(m => m.qty > 0);
+      }
+      function addToInvoice() {
+        const items = chosen();
+        if (!items) return;
+        if (!items.length) return alert('Tick the materials to add.');
+        if (typeof createItemRow !== 'function') return alert('The invoice is not ready yet.');
+        items.forEach(m => createItemRow({ desc: invoiceDesc(m).desc, qty: m.qty, unit: m.unit || 'ea' }));
+        const name = (layout.name || '').trim();
+        const inv = $('invoiceId'), client = $('clientName');
+        if (name && inv && !inv.value.trim()) inv.value = name.replace(/\s+/g, '-');
+        if (name && client && !client.value.trim()) client.value = name;
+        close();
+        if (typeof window.setActiveTab === 'function') window.setActiveTab('invoiceTab');
+        if (typeof updateInvoiceSummary === 'function') updateInvoiceSummary();
+        alert(items.length + ' material line' + (items.length > 1 ? 's' : '') + ' from the pipe layout were added to the invoice.');
+      }
+      function sendToBlackIron() {
+        const items = chosen();
+        if (!items) return;
+        if (!items.length) return alert('Tick the materials to send.');
+        const bi = window.BlackIronParts;
+        if (!bi || typeof bi.add !== 'function') return alert('The Black Iron list is not ready yet.');
+        bi.add(items.map(m => ({ fittingType: m.fittingType, odSize: m.odSize, sizeDetail: m.sizeDetail, quantity: m.qty, desc: m.desc || undefined })), layout.name || '');
+        alert(items.length + ' line' + (items.length > 1 ? 's' : '') + ' added to the Black Iron parts list.');
+      }
+
+      // Gas pipe sizing (CSA B149.1 longest length method, Black Iron tab's Table A.2a)
+      function renderGas() {
+        const el = $('ppGas');
+        const tbl = window.GasCapacityTables && window.GasCapacityTables.blackIron;
+        const head = `<label class="pp-l pp-inline">Gas heating value <input type="text" inputmode="numeric" data-setting="btuPerCf" value="${h(settings.btuPerCf)}"> BTU per cu ft</label>`;
+        if (!tbl) { el.innerHTML = '<p class="pl-mute">The gas capacity table is not loaded.</p>'; return; }
+        if (!gas || !gas.ends.length) {
+          el.innerHTML = head + '<p class="pl-hint">Select each end that feeds an appliance and enter its input in BTU/h. Then this checks every pipe against ' + h(tbl.tableRef) + '.</p>';
+          return;
+        }
+        const rows = gas.runs.map(g => `<tr class="${g.ok ? '' : 'err'}" data-run="${h(g.id)}"><td>${h(g.label.replace('Pipe ', ''))}</td><td>${h(SZ(g.size))}</td>
+          <td>${Math.round(g.load).toLocaleString()}</td><td>${Math.round(g.cfh)}</td><td>${isFinite(g.cap) ? g.cap : '—'}</td>
+          <td>${g.ok ? '<span class="pp-ok">OK</span>' : '<b class="pp-bad">Too small</b>' + (g.suggest ? ' → ' + h(SZ(g.suggest)) : '')}</td></tr>`).join('');
+        const small = gas.runs.filter(g => !g.ok && g.suggest);
+        el.innerHTML = head + `<p class="pl-hint">Longest run to an appliance: <b>${h(F(gas.longest))}</b>, so every pipe is checked at the <b>${gas.column} ft</b> column${gas.exceeds ? ' (longer than the table: get it checked)' : ''}.
+            ${h(tbl.tableRef)}: Schedule 40 pipe, 0.5" w.c. pressure drop, 0.60 specific gravity.</p>
+          <div class="pp-tablewrap"><table class="pp-table"><thead><tr><th>#</th><th>Size</th><th>BTU/h</th><th>Needs<br>cfh</th><th>Holds<br>cfh</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+          ${small.length ? `<div class="pp-row"><button type="button" class="mini-btn" id="ppUpsize"><i class="fas fa-arrow-up-wide-short"></i> Make the ${small.length} small pipe${small.length > 1 ? 's' : ''} bigger</button></div>` : ''}`;
+      }
+      $('ppGas').addEventListener('click', e => {
+        const tr = e.target.closest('tr[data-run]');
+        if (tr) return select('run', tr.dataset.run);
+        if (e.target.closest('#ppUpsize')) commit(() => {
+          gas.runs.filter(g => !g.ok && g.suggest).forEach(g => { const r = runById(g.id); if (r) r.size = g.suggest; });
+          // pipes in a straight line that now differ get a reducer
+          layout.nodes.forEach(n => { const p = parentOf(n.id), k = kidsOf(n.id); if (p && k.length === 1 && E.canonDir(p.dir) === E.canonDir(k[0].dir) && p.size !== k[0].size) n.inline = 'reducer'; });
+        });
+      });
+      $('ppGas').addEventListener('change', e => {
+        if (e.target.dataset.setting === 'btuPerCf') { settings.btuPerCf = +e.target.value || 1000; saveSettings(); render(); }
+      });
+
+      // Settings and the fitting size table
+      const DIM_COLS = [['mk', 'Thread makeup'], ['e90', '90° / tee'], ['e45', '45°'], ['cpl', 'Coupling'], ['union', 'Union'], ['valve', 'Shut-off']];
+      function renderSettings() {
+        const el = $('ppSettings');
+        const rows = E.SIZES.map(s => `<tr><th>${h(SZ(s))}</th>${DIM_COLS.map(([k]) => {
+          const o = settings.dims[s] && settings.dims[s][k];
+          return `<td><input type="text" inputmode="decimal" data-dim="${s}|${k}" value="${o != null ? h(o) : ''}" placeholder="${E.STD[s][k]}" class="${o != null ? 'pp-own' : ''}"></td>`;
+        }).join('')}</tr>`).join('');
+        el.innerHTML = `<div class="pp-grid2">
+            <label class="pp-l">Round to <select data-setting="prec"><option value="8" ${+settings.prec === 8 ? 'selected' : ''}>1/8"</option><option value="16" ${+settings.prec === 16 ? 'selected' : ''}>1/16"</option><option value="32" ${+settings.prec === 32 ? 'selected' : ''}>1/32"</option></select></label>
+            <label class="pp-l">Pipe comes in <select data-setting="stockFt"><option value="21" ${+settings.stockFt === 21 ? 'selected' : ''}>21' lengths</option><option value="10.5" ${+settings.stockFt === 10.5 ? 'selected' : ''}>10-1/2' lengths</option><option value="20" ${+settings.stockFt === 20 ? 'selected' : ''}>20' lengths</option></select></label>
+            <label class="pp-l">Lost per cut (in) <input type="text" inputmode="decimal" data-setting="kerf" value="${h(settings.kerf)}"></label>
+            <label class="pp-l">Warn when a cut piece is under (in) <input type="text" inputmode="decimal" data-setting="shortWarn" value="${h(settings.shortWarn)}"></label>
+          </div>
+          <label class="pl-check"><input type="checkbox" data-setting="useNipples" ${settings.useNipples ? 'checked' : ''}> Use a stock nipple when one is within <input type="text" inputmode="decimal" class="pp-tiny" data-setting="nippleTol" value="${h(settings.nippleTol)}">" of the cut</label>
+          <div class="pp-field-h" style="margin-top:.6rem">Fitting sizes (inches, centre to end)</div>
+          <p class="pl-hint">Blank uses the standard: ASME B16.3 Class 150 malleable iron and ASME B1.20.1 thread makeup (hand-tight plus wrench). Union and shut-off lengths vary by maker: measure yours. Your own values show in orange.</p>
+          <div class="pp-tablewrap"><table class="pp-table pp-dims"><thead><tr><th>Size</th>${DIM_COLS.map(([, t]) => `<th>${h(t)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
+          <div class="pp-row"><button type="button" class="mini-btn pl-ghost" id="ppDimReset">Use the standard sizes</button></div>`;
+      }
+      $('ppSettings').addEventListener('change', e => {
+        const t = e.target, k = t.dataset.setting, d = t.dataset.dim;
+        if (k) {
+          if (k === 'useNipples') settings.useNipples = t.checked;
+          else if (k === 'prec' || k === 'stockFt') settings[k] = +t.value;
+          else { const v = E.parseLen(t.value); if (isFinite(v) && v >= 0) settings[k] = v; }
+        } else if (d) {
+          const [s, key] = d.split('|');
+          const v = t.value.trim() === '' ? null : E.parseLen(t.value);
+          settings.dims[s] = Object.assign({}, settings.dims[s]);
+          if (v == null || !isFinite(v) || v <= 0) delete settings.dims[s][key]; else settings.dims[s][key] = Math.round(v * 10000) / 10000;
+          if (!Object.keys(settings.dims[s]).length) delete settings.dims[s];
+        } else return;
+        saveSettings(); render(true);
+      });
+      $('ppSettings').addEventListener('click', e => {
+        if (!e.target.closest('#ppDimReset')) return;
+        if (!Object.keys(settings.dims).length) return;
+        if (!confirm('Go back to the standard fitting sizes?')) return;
+        settings.dims = {}; saveSettings(); render(true);
+      });
+
+      // ═══ Saved layouts ═══
+      function loadSavedList() { const a = readJSON(SAVED, []); return Array.isArray(a) ? a : []; }
+      function writeSavedList(list) { store.setItem(SAVED, JSON.stringify(list)); }
+      function renderSavedPick() {
+        const list = loadSavedList();
+        $('ppSavedPick').innerHTML = '<option value="">Saved layouts…</option>' + list.map(d => `<option value="${h(d.id)}" ${d.id === loadedId ? 'selected' : ''}>${h(d.name || 'Untitled')}</option>`).join('');
+        $('ppDelBtn').hidden = !loadedId || !list.some(d => d.id === loadedId);
+        $('ppName').value = layout.name || '';
+      }
+      $('ppSavedPick').addEventListener('change', e => {
+        const d = loadSavedList().find(x => x.id === e.target.value);
+        if (!d) return;
+        undoStack.push({ layout: JSON.stringify(layout), sel: JSON.stringify(sel) }); redoStack = [];
+        layout = clone(d.layout); loadedId = d.id; sel = { kind: 'node', id: startId() };
+        resetForm(); View.refit(); saveDraft(); render(true);
+      });
+      $('ppSaveBtn').addEventListener('click', () => {
+        let name = (layout.name || '').trim();
+        if (!name) {
+          name = (prompt('Name this layout:', '') || '').trim();
+          if (!name) return;
+          layout.name = name;
+        }
+        const list = loadSavedList();
+        const ix = loadedId ? list.findIndex(d => d.id === loadedId) : -1;
+        const entry = { id: ix >= 0 ? loadedId : newId(), name, savedAt: new Date().toISOString(), layout: clone(layout) };
+        if (ix >= 0) list[ix] = entry; else list.unshift(entry);
+        writeSavedList(list); loadedId = entry.id; saveDraft();
+        renderSavedPick();
+        note = { text: 'Saved “' + name + '”.', err: false }; renderEditor();
+      });
+      $('ppDelBtn').addEventListener('click', () => {
+        const list = loadSavedList(), d = list.find(x => x.id === loadedId);
+        if (!d || !confirm('Delete the saved layout “' + (d.name || 'Untitled') + '”? What is on screen stays.')) return;
+        writeSavedList(list.filter(x => x.id !== loadedId)); loadedId = null; saveDraft(); renderSavedPick();
+      });
+      $('ppNewBtn').addEventListener('click', () => {
+        if (layout.runs.length && !confirm('Start a new layout? The one on screen is cleared (Undo brings it back).')) return;
+        undoStack.push({ layout: JSON.stringify(layout), sel: JSON.stringify(sel) }); redoStack = [];
+        layout = E.emptyLayout(); loadedId = null; sel = { kind: 'node', id: startId() };
+        resetForm(); View.refit(); saveDraft(); render(true);
+      });
+      $('ppName').addEventListener('change', e => commit(() => { layout.name = e.target.value.trim(); }));
+
+      // View buttons
+      $('ppViews').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) View.setView(b.dataset.view); });
+      $('ppUndo').addEventListener('click', undo);
+      $('ppRedo').addEventListener('click', redo);
+      $('ppLabelMode').value = labelMode;
+      $('ppLabelMode').addEventListener('change', e => { labelMode = e.target.value; try { store.setItem('pipeLayoutLabels', labelMode); } catch (_) {} View.refreshLabels(); });
+
+      // ── Draw everything ──
+      function render(rebuild3d) {
+        M = E.analyze(layout, settings);
+        const tbl = window.GasCapacityTables && window.GasCapacityTables.blackIron;
+        gas = tbl ? E.gasSizing(M, tbl, settings.btuPerCf) : null;
+        fixSel();
+        renderMsg(); renderEditor(); renderSummary(); renderCut(); renderPlan(); renderMats(); renderGas(); renderSettings(); renderSavedPick();
+        $('ppUndo').disabled = !undoStack.length; $('ppRedo').disabled = !redoStack.length;
+        if (rebuild3d !== false) View.build(M);
+        View.setSel(sel);
+      }
+
+      function open() {
+        modal.classList.add('show'); modal.setAttribute('aria-hidden', 'false');
+        resetForm();
+        render(true);
+        View.start();
+        setTimeout(() => View.resize(), 60);
+      }
+      function close() {
+        modal.classList.remove('show'); modal.setAttribute('aria-hidden', 'true');
+        try { store.setItem(DRAFT, JSON.stringify({ layout, loadedId })); } catch (e) {}
+      }
+      $('ppCloseBtn').addEventListener('click', close);
+      document.addEventListener('keydown', e => {
+        if (!modal.classList.contains('show')) return;
+        if (e.key === 'Escape') close();
+        const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '');
+        if (!typing && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
+      });
+      window.openPipeLayout = open;
+    })();
+    </script>
+
     <!-- ═══ Layout: More sheet, colour scheme picker, keyboard handling ═══ -->
     <script type="text/x-after-store">
     (function () {
@@ -17231,6 +19448,10 @@
       $('morePlenum').addEventListener('click', () => {
         closeMore();
         if (typeof window.openPlenum === 'function') window.openPlenum();
+      });
+      $('morePipe').addEventListener('click', () => {
+        closeMore();
+        if (typeof window.openPipeLayout === 'function') window.openPipeLayout();
       });
 
       // Colour scheme picker
