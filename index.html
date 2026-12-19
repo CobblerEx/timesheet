@@ -2000,11 +2000,15 @@
       body { padding-bottom: calc(var(--tabbar-h) + 1rem) !important; }
       /* Keep fields that scroll into view clear of the sticky header and the tab bar. */
       html { scroll-padding-top:calc(76px + env(safe-area-inset-top, 0px)); scroll-padding-bottom:calc(var(--tabbar-h) + 12px); }
+      /* The body's top padding is the notch plus 1rem at every width (see the iOS
+         status bar rule), so the header pulls up by exactly that much. Then it sits
+         flush with the top of the screen before you scroll, the same as when it is
+         stuck, instead of starting part-way down with a second notch gap inside it. */
       #appHeader { position:sticky; top:0; z-index:700; display:flex; align-items:center; gap:.75rem;
-        margin:-1rem -1rem 1rem; padding:calc(.5rem + env(safe-area-inset-top, 0px)) 1rem .5rem;
+        margin:calc(-1rem - env(safe-area-inset-top, 0px)) -1rem 1rem; padding:calc(.5rem + env(safe-area-inset-top, 0px)) 1rem .5rem;
         background:var(--bar); border-bottom:1px solid rgba(var(--acc-rgb),.25); box-shadow:0 2px 12px rgba(0,0,0,.18); }
-      @media (max-width:768px) { #appHeader { margin:-.75rem -.75rem .75rem; padding-left:.85rem; padding-right:.6rem; } }
-      @media (max-width:480px) { #appHeader { margin:-.5rem -.5rem .6rem; } }
+      @media (max-width:768px) { #appHeader { margin:calc(-1rem - env(safe-area-inset-top, 0px)) -.75rem .75rem; padding-left:.85rem; padding-right:.6rem; } }
+      @media (max-width:480px) { #appHeader { margin:calc(-1rem - env(safe-area-inset-top, 0px)) -.5rem .6rem; } }
       .ah-title { flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.15; }
       .ah-name { color:var(--acc); font-weight:700; font-size:1.15rem; letter-spacing:.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
       #appHeader #appBuildTag { margin:.1rem 0 0; text-align:left; font-size:.68rem; }
