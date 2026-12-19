@@ -2079,6 +2079,116 @@
       html[data-theme="daylight"] .bi-wrap { box-shadow:var(--shadow); }
       html[data-theme="daylight"] button:hover, html[data-theme="daylight"] button:active { box-shadow:0 2px 8px rgba(16,24,40,.18); }
       html[data-theme="daylight"] #settingsDrawer, html[data-theme="daylight"] #moreSheet { box-shadow:0 -6px 30px rgba(16,24,40,.18); }
+      /* ── Plenum layout (More → Plenum layout) ───────────────────────── */
+      #plenumModal .saved-materials-panel { width:min(1100px,100%); max-height:94vh; }
+      #plenumModal .saved-materials-body { padding-bottom:2rem; }
+      @media (max-width:640px) {
+        #plenumModal { padding:0; align-items:stretch; }
+        #plenumModal .saved-materials-panel { max-height:none; height:100%; border-radius:0; border-width:0; }
+        #plenumModal .saved-materials-header { padding-top:calc(.75rem + env(safe-area-inset-top, 0px)); }
+        #plenumModal .saved-materials-body { flex:1; padding:.75rem .75rem calc(2rem + env(safe-area-inset-bottom, 0px)); }
+      }
+      /* The app's button/label display rules would otherwise beat [hidden]. */
+      #plenumModal [hidden], .pl-zoom[hidden] { display:none !important; }
+      .pl-layout { display:grid; gap:1rem; }
+      @media (min-width:900px) { .pl-layout { grid-template-columns:minmax(300px,360px) minmax(0,1fr); align-items:start; } }
+      .pl-form label { margin-bottom:.55rem; }
+      .pl-form .form-row { gap:.5rem; }
+      @media (max-width:480px) { .pl-form .form-row { grid-template-columns:1fr 1fr; } }
+      .pl-grid3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem; }
+      .pl-grid3 label { margin-bottom:0; }
+      .pl-form input.pl-bad { border-color:#dc3545; box-shadow:0 0 0 2px rgba(220,53,69,.25); }
+      .pl-hint { font-size:.76rem; color:var(--mute); margin:.1rem 0 .7rem; line-height:1.35; }
+      .pl-hint b { color:var(--ink2); font-weight:600; }
+      .pl-hint-side { margin:1.35rem 0 .55rem; }
+      .pl-ghost { background:var(--sf2); color:var(--ink); border:1px solid rgba(var(--hl-rgb),.14); }
+      .pl-saved { display:flex; gap:.4rem; align-items:center; margin-bottom:.3rem; }
+      .pl-saved select { flex:1; min-width:0; margin:0; }
+      .pl-saved .mini-btn { margin:0; flex:none; }
+      .pl-seg { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.4rem; margin:0 0 .7rem; }
+      .pl-seg3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
+      .pl-seg button { margin:0; padding:.5rem .35rem; min-height:52px; flex-direction:column; gap:.15rem; line-height:1.15;
+        background:var(--sf2); color:var(--ink); border:1px solid rgba(var(--hl-rgb),.12); border-radius:10px;
+        font-size:.86rem; font-weight:600; box-shadow:none; transform:none; text-align:center; }
+      .pl-seg button small { font-weight:400; font-size:.68rem; color:var(--mute); }
+      .pl-seg button:hover, .pl-seg button:active { transform:none; box-shadow:none; border-color:rgba(var(--acc-rgb),.5); }
+      .pl-seg button[aria-pressed="true"] { border:2px solid var(--acc); background:rgba(var(--acc-rgb),.12); }
+      .pl-op { background:var(--sf2); border:1px solid rgba(var(--hl-rgb),.08); border-radius:10px; padding:.55rem .6rem .2rem; margin-bottom:.5rem; }
+      .pl-op-h { display:flex; align-items:center; gap:.5rem; margin-bottom:.4rem; }
+      .pl-op-h b { font-size:.88rem; white-space:nowrap; }
+      .pl-op-h select { flex:1; min-width:0; margin:0; min-height:40px; padding:.4rem .5rem; }
+      .pl-op-del { margin:0; width:40px; min-height:40px; padding:0; flex:none; background:transparent; color:var(--bad-tx); border:1px solid rgba(220,53,69,.4); box-shadow:none; }
+      .pl-op-del:hover { transform:none; box-shadow:none; background:rgba(220,53,69,.12); }
+      .pl-op-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 .5rem; }
+      .pl-op-grid label { margin-bottom:.4rem; font-size:.8rem; }
+      .pl-op-grid input, .pl-op-grid select { min-height:40px; padding:.45rem .55rem; margin-bottom:0; }
+      .pl-check { display:flex; align-items:center; gap:.5rem; font-size:.82rem; margin:.15rem 0 .45rem; }
+      .pl-check input { width:22px; min-width:22px; height:22px; min-height:22px; margin:0; }
+      .pl-add-row { display:flex; gap:.4rem; flex-wrap:wrap; margin-bottom:.6rem; }
+      .pl-add-row .mini-btn { margin:0; flex:1; }
+      .pl-shop { margin:.4rem 0 .6rem; border:1px solid rgba(var(--hl-rgb),.08); border-radius:10px; padding:.5rem .65rem; background:rgba(var(--hl-rgb),.02); }
+      .pl-shop summary { cursor:pointer; font-size:.85rem; font-weight:600; color:var(--ink2); min-height:28px; display:flex; align-items:center; }
+      .pl-shop[open] summary { margin-bottom:.5rem; }
+      .pl-msg:empty { display:none; }
+      .pl-msg { border-radius:10px; padding:.6rem .75rem; margin-bottom:.8rem; font-size:.84rem; line-height:1.4;
+        background:rgba(255,193,7,.1); border:1px solid rgba(255,193,7,.4); color:var(--warn-tx); }
+      .pl-msg.err { background:rgba(220,53,69,.1); border-color:rgba(220,53,69,.45); color:var(--bad-tx); }
+      .pl-msg ul { margin:.2rem 0 0; padding-left:1.1rem; }
+      .pl-card { background:var(--sf2); border:1px solid rgba(var(--hl-rgb),.08); border-radius:12px; padding:.75rem; margin:0 0 .9rem; }
+      .pl-card-h { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; margin-bottom:.5rem; }
+      .pl-card-h h4 { margin:0; font-size:.98rem; color:var(--ink); flex:1; min-width:0; display:flex; align-items:center; gap:.45rem; }
+      .pl-card-h .mini-btn { margin:0; }
+      .pl-mute { color:var(--mute); font-size:.78rem; }
+      .pl-chip { width:14px; height:14px; border-radius:4px; flex:none; display:inline-block; border:1px solid rgba(0,0,0,.25); }
+      .pl-qty { font-size:.74rem; font-weight:700; padding:.12rem .5rem; border-radius:999px; background:rgba(var(--acc-rgb),.15); color:var(--acc-hi); white-space:nowrap; }
+      .pl-blank { font-size:.86rem; color:var(--ink2); margin:-.15rem 0 .45rem; }
+      .pl-blank b { color:var(--ink); }
+      .pl-3d { width:100%; height:300px; display:block; touch-action:none; cursor:grab; border-radius:10px;
+        background:radial-gradient(ellipse at 50% 40%, rgba(var(--hl-rgb),.06), rgba(var(--hl-rgb),0) 70%); }
+      .pl-3d:active { cursor:grabbing; }
+      .pl-legend { display:flex; flex-wrap:wrap; gap:.3rem .9rem; font-size:.78rem; color:var(--ink2); margin-top:.4rem; align-items:center; }
+      .pl-legend span { display:inline-flex; align-items:center; gap:.35rem; }
+      .pl-key { display:inline-block; width:22px; height:0; border-top:2px solid var(--ink); }
+      .pl-key.bend { border-top:2px dashed var(--info-tx); }
+      .pl-sum { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:.5rem; }
+      .pl-stat { background:var(--sf); border:1px solid rgba(var(--hl-rgb),.07); border-radius:10px; padding:.5rem .6rem; }
+      .pl-stat b { display:block; font-size:1.05rem; color:var(--ink); }
+      .pl-stat small { color:var(--mute); font-size:.74rem; }
+      .pl-draw { width:100%; height:auto; max-height:70vh; display:block; background:var(--sf); border-radius:8px; cursor:zoom-in; }
+      .pl-bends { font-size:.8rem; color:var(--ink2); margin:.45rem 0 0; padding-left:1.1rem; }
+      .pl-bends li { margin:.12rem 0; }
+      .pl-pts { margin-top:.5rem; font-size:.8rem; }
+      .pl-pts summary { cursor:pointer; color:var(--ink2); font-weight:600; min-height:28px; display:flex; align-items:center; }
+      .pl-pts table { margin:.4rem 0 0; box-shadow:none; border-radius:8px; font-size:.8rem; }
+      .pl-pts th { position:static; background:var(--sf3); color:var(--ink); text-transform:none; letter-spacing:0; padding:.35rem .5rem; }
+      .pl-pts td { padding:.3rem .5rem; }
+      .pl-steps ol { margin:.2rem 0 0; padding-left:1.25rem; font-size:.88rem; line-height:1.45; }
+      .pl-steps li { margin:.35rem 0; }
+      .pl-steps ul { margin:.2rem 0 .6rem; padding-left:1.1rem; font-size:.85rem; color:var(--ink2); }
+      .pl-steps h5 { margin:.5rem 0 .2rem; font-size:.85rem; color:var(--acc-hi); text-transform:uppercase; letter-spacing:.06em; }
+      .pl-sheet { width:100%; height:auto; display:block; margin:.3rem 0 .6rem; }
+      /* SVG drawing parts */
+      .pl-draw .cut, .pl-sheet .cut { stroke:var(--ink); stroke-width:1.6px; fill:none; vector-effect:non-scaling-stroke; stroke-linejoin:round; }
+      .pl-draw .bend { stroke:var(--info-tx); stroke-width:1.4px; fill:none; vector-effect:non-scaling-stroke; }
+      .pl-draw .dim { stroke:var(--mute); stroke-width:1px; fill:none; vector-effect:non-scaling-stroke; }
+      .pl-draw .lead { stroke:var(--acc-hi); stroke-width:1px; fill:none; vector-effect:non-scaling-stroke; }
+      .pl-draw text, .pl-sheet text { fill:var(--ink2); font-family:inherit; }
+      .pl-draw .t-dim { fill:var(--ink); }
+      .pl-draw .t-bend { fill:var(--info-tx); font-weight:700; }
+      .pl-draw .t-face { fill:var(--ink2); font-weight:700; letter-spacing:.06em; opacity:.75; }
+      .pl-draw .t-note { fill:var(--mute); }
+      .pl-draw .t-op { fill:var(--acc-hi); font-weight:700; }
+      .pl-draw .t-pt { fill:var(--ink); font-weight:700; }
+      .pl-draw .pt { fill:var(--ink); }
+      .pl-draw .halo, .pl-3d .halo { paint-order:stroke; stroke:var(--sf); stroke-width:.3em; stroke-linejoin:round; }
+      .pl-3d text { fill:var(--ink); font-family:inherit; font-weight:700; }
+      .pl-3d .halo { stroke:var(--sf2); }
+      .pl-zoom { position:fixed; inset:0; z-index:2100; background:var(--sf); display:flex; flex-direction:column; }
+      .pl-zoom-bar { display:flex; align-items:center; gap:.4rem; padding:calc(.5rem + env(safe-area-inset-top, 0px)) .75rem .5rem; border-bottom:1px solid rgba(var(--acc-rgb),.25); }
+      .pl-zoom-bar b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .pl-zoom-bar .mini-btn { margin:0; min-width:44px; }
+      .pl-zoom-body { flex:1; overflow:auto; padding:.75rem; -webkit-overflow-scrolling:touch; }
+      .pl-zoom-body .pl-draw { max-height:none; cursor:default; }
     </style>
   </head>
   <body>
@@ -2305,12 +2415,162 @@
       </div>
     </div>
 
+    <!-- ═══ Plenum layout: flat patterns to cut and bend by hand ═══ -->
+    <div id="plenumModal" class="saved-materials-modal" aria-hidden="true" role="dialog" aria-labelledby="plTitle">
+      <div class="saved-materials-panel">
+        <div class="saved-materials-header">
+          <h3 id="plTitle"><i class="fas fa-cube" style="color:var(--acc);"></i> Plenum layout</h3>
+          <button type="button" id="plCloseBtn" class="mini-btn" style="background:#dc3545;">Close</button>
+        </div>
+        <div class="saved-materials-body">
+          <div class="pl-layout">
+            <form id="plForm" class="pl-form" novalidate autocomplete="off" onsubmit="return false">
+              <div class="pl-saved">
+                <select id="plSavedPick" aria-label="Saved plenums"><option value="">Saved plenums…</option></select>
+                <button type="button" id="plSaveBtn" class="mini-btn"><i class="fas fa-floppy-disk"></i>&nbsp;Save</button>
+                <button type="button" id="plDelBtn" class="mini-btn pl-ghost" hidden aria-label="Delete saved plenum"><i class="fas fa-trash-alt"></i></button>
+                <button type="button" id="plNewBtn" class="mini-btn pl-ghost">New</button>
+              </div>
+
+              <div class="form-section-divider">Size (outside, inches)</div>
+              <div class="pl-seg" id="plShape" role="group" aria-label="Shape">
+                <button type="button" data-v="straight" aria-pressed="true"><b>Straight box</b><small>Same size top and bottom</small></button>
+                <button type="button" data-v="transition" aria-pressed="false"><b>Transition</b><small>Top is a different size</small></button>
+              </div>
+              <div class="pl-grid3">
+                <label>Width <input type="text" id="plW" data-k="w" placeholder="21"></label>
+                <label>Depth <input type="text" id="plD" data-k="d" placeholder="20"></label>
+                <label>Height <input type="text" id="plH" data-k="h" placeholder="24"></label>
+              </div>
+              <p class="pl-hint">Width runs across the front, depth runs front to back. For a transition these are the bottom size.
+                Fractions are fine: <b>17 1/2</b> or <b>17-1/2</b>. To slip over the furnace flanges, add 1/8.</p>
+              <div id="plTopWrap" hidden>
+                <div class="form-row">
+                  <label>Top width <input type="text" id="plTW" data-k="tw" placeholder="20"></label>
+                  <label>Top depth <input type="text" id="plTD" data-k="td" placeholder="8"></label>
+                </div>
+                <div class="form-row">
+                  <label>Top, left to right
+                    <select id="plAX" data-k="ax">
+                      <option value="center">Centered</option><option value="left">Flush left</option>
+                      <option value="right">Flush right</option><option value="custom">Shift by…</option>
+                    </select>
+                  </label>
+                  <label>Top, front to back
+                    <select id="plAY" data-k="ay">
+                      <option value="center">Centered</option><option value="front">Flush front</option>
+                      <option value="back">Flush back</option><option value="custom">Shift by…</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="form-row">
+                  <label id="plOXWrap" hidden>Top's left edge, in from the bottom's left edge <input type="text" id="plOX" data-k="ox" placeholder="0"></label>
+                  <label id="plOYWrap" hidden>Top's front edge, back from the bottom's front edge <input type="text" id="plOY" data-k="oy" placeholder="0"></label>
+                </div>
+              </div>
+
+              <div class="form-section-divider">How you'll build it</div>
+              <div class="pl-seg pl-seg3" id="plBuild" role="group" aria-label="Pieces">
+                <button type="button" data-v="panels4" aria-pressed="true"><b>4 panels</b><small>Easiest: only short bends</small></button>
+                <button type="button" data-v="l2" aria-pressed="false"><b>2 L-pieces</b><small>2 seams, 1 long bend each</small></button>
+                <button type="button" data-v="wrap1" aria-pressed="false"><b>1 wrap</b><small>1 seam, 3 long bends</small></button>
+              </div>
+              <div class="form-row">
+                <label>Bottom end
+                  <select id="plBotType" data-k="botType">
+                    <option value="plain">Plain edge</option><option value="out">Flange out</option>
+                    <option value="in">Flange in</option><option value="cap">Closed (cap)</option>
+                  </select>
+                </label>
+                <label id="plBotSizeWrap">Bottom flange <input type="text" id="plBotSize" data-k="botSize" placeholder="1"></label>
+              </div>
+              <div class="form-row">
+                <label>Top end
+                  <select id="plTopType" data-k="topType">
+                    <option value="plain">Plain edge</option><option value="out">Flange out</option>
+                    <option value="in">Flange in</option><option value="cap">Closed (cap)</option>
+                  </select>
+                </label>
+                <label id="plTopSizeWrap">Top flange <input type="text" id="plTopSize" data-k="topSize" placeholder="1"></label>
+              </div>
+              <div class="form-row">
+                <label>Corner seam flange <input type="text" id="plSeam" data-k="seam" placeholder="1"></label>
+                <div class="pl-hint pl-hint-side">Plain edge: slips over the furnace flanges, or takes S and drive cleats. Cap: a lid with flanges that fits over the outside.</div>
+              </div>
+
+              <div class="form-section-divider">Openings</div>
+              <div id="plOpenings"></div>
+              <div class="pl-add-row">
+                <button type="button" id="plAddRound" class="mini-btn pl-ghost"><i class="far fa-circle"></i>&nbsp;Add round</button>
+                <button type="button" id="plAddRect" class="mini-btn pl-ghost"><i class="far fa-square"></i>&nbsp;Add rectangle</button>
+              </div>
+
+              <details class="pl-shop">
+                <summary>Shop settings</summary>
+                <div class="form-row">
+                  <label>Sheet size
+                    <select id="plSheet" data-k="sheet">
+                      <option value="36x96">36 × 96 (3 × 8 ft)</option><option value="48x96">48 × 96 (4 × 8 ft)</option>
+                      <option value="48x120">48 × 120 (4 × 10 ft)</option><option value="30x96">30 × 96</option>
+                      <option value="custom">Other…</option>
+                    </select>
+                  </label>
+                  <label>Round sizes to
+                    <select id="plPrec" data-k="prec">
+                      <option value="16">1/16″</option><option value="8">1/8″</option><option value="32">1/32″</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="form-row" id="plSheetCustom" hidden>
+                  <label>Sheet width <input type="text" id="plSheetW" data-k="sheetW" placeholder="36"></label>
+                  <label>Sheet length <input type="text" id="plSheetL" data-k="sheetL" placeholder="96"></label>
+                </div>
+                <div class="form-row">
+                  <label>Screw every <input type="text" id="plScrewGap" data-k="screwGap" placeholder="6"></label>
+                  <label>Cap fit clearance <input type="text" id="plCapClear" data-k="capClear" placeholder="1/8"></label>
+                </div>
+                <label>Tab length for openings with tabs <input type="text" id="plTab" data-k="tab" placeholder="1"></label>
+              </details>
+            </form>
+
+            <div id="plResults" class="pl-results" aria-live="polite">
+              <div id="plMsg" class="pl-msg" role="status"></div>
+              <div class="pl-card" id="pl3dCard">
+                <div class="pl-card-h">
+                  <h4>3D view</h4>
+                  <span class="pl-mute">Drag to turn</span>
+                  <button type="button" id="pl3dReset" class="mini-btn pl-ghost">Reset</button>
+                </div>
+                <svg id="pl3d" class="pl-3d" role="img" aria-label="3D view of the plenum"></svg>
+                <div id="pl3dLegend" class="pl-legend"></div>
+              </div>
+              <div id="plSummary"></div>
+              <div id="plPieces"></div>
+              <div id="plSheets"></div>
+              <div id="plSteps"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Bigger view of one flat pattern -->
+    <div id="plZoom" class="pl-zoom" hidden role="dialog" aria-modal="true" aria-labelledby="plZoomTitle">
+      <div class="pl-zoom-bar">
+        <b id="plZoomTitle"></b>
+        <button type="button" class="mini-btn pl-ghost" data-zoom="-1" aria-label="Zoom out">−</button>
+        <button type="button" class="mini-btn pl-ghost" data-zoom="1" aria-label="Zoom in">+</button>
+        <button type="button" id="plZoomClose" class="mini-btn" style="background:#dc3545;">Close</button>
+      </div>
+      <div class="pl-zoom-body" id="plZoomBody"></div>
+    </div>
+
     <!-- More sheet: slides up from the tab bar -->
     <div id="moreOverlay"></div>
     <div id="moreSheet" role="dialog" aria-modal="true" aria-labelledby="moreTitle" aria-hidden="true">
       <div class="ms-head"><h3 id="moreTitle">More</h3><button type="button" id="moreCloseBtn" aria-label="Close">✕</button></div>
       <button type="button" class="ms-item" id="moreRedTag"><i class="fas fa-triangle-exclamation ms-red"></i><span><b>Red tag records</b><small>Record an unsafe condition and make a PDF</small></span></button>
       <button type="button" class="ms-item" id="moreEquip"><i class="fas fa-screwdriver-wrench ms-blue"></i><span><b>Equipment</b><small>Units saved at each address</small></span></button>
+      <button type="button" class="ms-item" id="morePlenum"><i class="fas fa-cube"></i><span><b>Plenum layout</b><small>Cut and bend patterns to make one by hand</small></span></button>
       <button type="button" class="ms-item" id="moreSettings"><i class="fas fa-gear"></i><span><b>Settings</b><small>Your name, colour scheme, backup</small></span></button>
       <div class="ms-label">Black Iron pages</div>
       <div class="ms-links">
@@ -13684,7 +13944,7 @@
       function saveFitGroupCollapsed(st) {
         try { _ls.setItem(FIT_COLLAPSE_KEY, JSON.stringify(st)); } catch(e) {}
       }
-      const APP_STORAGE_KEYS = ['redTagRecords', 'redTagPrefs', 'equipmentRecords', 'wolseleyOrder', 'wolseleyBranch', 'timesheetData', 'addressHistory', 'customerNameHistory', 'savedCustomTasks', 'savedInvoices', 'materialCatalog', 'inventoryLedgers', 'receivedSlips', 'timesheetArchive', 'lastClient', 'clientProfiles', 'locationProfiles', 'lastBackupDate', STORAGE_KEY, HISTORY_KEY];
+      const APP_STORAGE_KEYS = ['plenumDesigns', 'redTagRecords', 'redTagPrefs', 'equipmentRecords', 'wolseleyOrder', 'wolseleyBranch', 'timesheetData', 'addressHistory', 'customerNameHistory', 'savedCustomTasks', 'savedInvoices', 'materialCatalog', 'inventoryLedgers', 'receivedSlips', 'timesheetArchive', 'lastClient', 'clientProfiles', 'locationProfiles', 'lastBackupDate', STORAGE_KEY, HISTORY_KEY];
       const els = {
         tab: document.getElementById('blackIronTab'),
         fitGrid: document.getElementById('biFitGrid'),
@@ -15681,6 +15941,1163 @@
     })();
     </script>
 
+    <!-- ═══ Plenum layout: flat patterns for a sheet-metal plenum made with hand tools ═══
+         Seams are 1" screw flanges bent with a hand seamer (no Pittsburgh or brake).
+         Saved plenums live in "plenumDesigns" (a JSON array, part of Backup Data):
+         { id, name, savedAt, cfg }. The plenum being worked on is kept in "plenumDraft".
+         Sizes are kept as typed (fractions are fine) and read when drawn. -->
+    <script type="text/x-after-store">
+    (function () {
+      // ── Engine: pure geometry, no page access (window.PlenumEngine) ──
+      // Model: bottom rectangle W1 × D1 at z = 0, top rectangle W2 × D2 at z = H,
+      // its front-left corner shifted (ox, oy) from the bottom's. x = left→right
+      // across the front, y = front→back, z = up. Every wall is a flat trapezoid
+      // (its top and bottom edges are parallel), so it unfolds exactly.
+      const Eng = (function () {
+        const FACE_KEYS = ['front', 'right', 'back', 'left'];
+        const FACE_NAMES = ['Front', 'Right side', 'Back', 'Left side'];
+        const COLORS = ['#5b9bd5', '#e0a040', '#6cbf84', '#b07ad0'];
+        const RAD = 180 / Math.PI;
+
+        // 3D / 2D vector helpers
+        const sub = (a, b) => a.map((v, i) => v - b[i]);
+        const add = (a, b) => a.map((v, i) => v + b[i]);
+        const mul = (a, s) => a.map(v => v * s);
+        const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+        const len = a => Math.hypot.apply(null, a);
+        const norm = a => { const l = len(a) || 1; return mul(a, 1 / l); };
+        const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+        const cross2 = (a, b) => a[0] * b[1] - a[1] * b[0];
+        const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+        // ── Lengths: "17 1/2", "17-1/2", "17.5", "1' 5 1/2", "5/8", "-2" ──
+        function parseLen(raw) {
+          let s = String(raw == null ? '' : raw).trim().toLowerCase()
+            .replace(/[″"]|inches|inch|\bin\b/g, ' ').replace(/\s+/g, ' ').trim();
+          if (!s) return NaN;
+          let neg = false;
+          if (s[0] === '-') { neg = true; s = s.slice(1).trim(); }
+          let feet = 0;
+          const fm = /^(\d+(?:\.\d+)?)\s*(?:'|′|ft|feet|foot)\s*(.*)$/.exec(s);
+          if (fm) { feet = parseFloat(fm[1]); s = fm[2].replace(/^-\s*/, '').trim(); }
+          let v = NaN, m;
+          if (!s) v = 0;
+          else if ((m = /^(\d+(?:\.\d*)?|\.\d+)$/.exec(s))) v = parseFloat(m[1]);
+          else if ((m = /^(\d+)\s*(?:-|\s)\s*(\d+)\s*\/\s*(\d+)$/.exec(s))) v = +m[3] ? +m[1] + m[2] / m[3] : NaN;
+          else if ((m = /^(\d+)\s*\/\s*(\d+)$/.exec(s))) v = +m[2] ? m[1] / m[2] : NaN;
+          if (!isFinite(v) || (fm == null && s === '')) return NaN;
+          const out = feet * 12 + v;
+          return neg ? -out : out;
+        }
+
+        // Tape-measure fractions: 24.5 → 24 1/2″ (to the nearest 1/prec)
+        function fmt(x, prec, unit) {
+          if (!isFinite(x)) return '—';
+          prec = prec || 16;
+          const n = Math.round(Math.abs(x) * prec);
+          const whole = Math.floor(n / prec);
+          let num = n % prec, den = prec;
+          while (num && num % 2 === 0) { num /= 2; den /= 2; }
+          let s = num ? (whole ? whole + ' ' : '') + num + '/' + den : String(whole);
+          if (x < 0 && n) s = '-' + s;
+          return s + (unit === false ? '' : '″');
+        }
+
+        // A 3D planar quad [BL, BR, TR, TL] (seen from outside) laid flat:
+        // BL at (0,0), bottom edge along +x, up = +y.
+        function faceFrame(q) {
+          const ex = norm(sub(q[1], q[0]));
+          const v = sub(q[3], q[0]);
+          const ey = norm(sub(v, mul(ex, dot(v, ex))));
+          const to = P => [dot(sub(P, q[0]), ex), dot(sub(P, q[0]), ey)];
+          return { flat: q.map(to), ex, ey };
+        }
+
+        // Rigid 2D move (turn + shift, never a flip) taking a→A and b→B.
+        function rigid(a, b, A, B) {
+          const ang = Math.atan2(B[1] - A[1], B[0] - A[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]);
+          const c = Math.cos(ang), s = Math.sin(ang);
+          const f = p => { const x = p[0] - a[0], y = p[1] - a[1]; return [A[0] + x * c - y * s, A[1] + x * s + y * c]; };
+          f.ang = ang;
+          return f;
+        }
+
+        // Keep the part of a polygon where f(p) <= 0 (one Sutherland–Hodgman pass).
+        function clipHalf(poly, f) {
+          const out = [];
+          for (let i = 0; i < poly.length; i++) {
+            const p = poly[i], q = poly[(i + 1) % poly.length], fp = f(p), fq = f(q);
+            if (fp <= 1e-9) out.push(p);
+            if ((fp < -1e-9 && fq > 1e-9) || (fp > 1e-9 && fq < -1e-9)) {
+              const t = fp / (fp - fq);
+              out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
+            }
+          }
+          return out;
+        }
+        const sdist = (a, b, p) => cross2(sub(b, a), sub(p, a)) / (len(sub(b, a)) || 1);
+        const centroid = pts => mul(pts.reduce((s, p) => add(s, p), [0, 0]), 1 / pts.length);
+        const onSeg = (p, a, b) => Math.abs(sdist(a, b, p)) < 1e-6 &&
+          dot(sub(p, a), sub(b, a)) >= -1e-6 && dot(sub(p, b), sub(a, b)) >= -1e-6;
+
+        // Bend angle (how far to fold from flat) for a flange at the bottom or top
+        // of a wall. tilt = how far the wall leans out at the top, in degrees.
+        function endBendDeg(tilt, end, type) {
+          if (type === 'cap') return end === 'top' ? 90 + tilt : 90 - tilt;
+          if (end === 'bottom') return type === 'out' ? 90 + tilt : 90 - tilt;
+          return type === 'out' ? 90 - tilt : 90 + tilt;
+        }
+
+        // ── The whole plenum from the form values ──
+        function compute(c) {
+          const errs = [], warns = [];
+          const prec = +c.prec || 16;
+          const F = x => fmt(x, prec);
+          function need(raw, label, o) {
+            o = o || {};
+            const v = parseLen(raw);
+            if (!isFinite(v)) { errs.push(label + ': enter a size (like 17 1/2).'); return NaN; }
+            if (!o.signed && v <= 0) { errs.push(label + ' must be more than 0.'); return NaN; }
+            if (o.min != null && v < o.min) { errs.push(label + ' must be at least ' + F(o.min) + '.'); return NaN; }
+            if (Math.abs(v) > (o.max || 240)) { errs.push(label + ' looks too big (' + F(v) + ').'); return NaN; }
+            return v;
+          }
+
+          const W1 = need(c.w, 'Width', { min: 2 }), D1 = need(c.d, 'Depth', { min: 2 }), H = need(c.h, 'Height', { min: 1 });
+          const trans = c.shape === 'transition';
+          const W2 = trans ? need(c.tw, 'Top width', { min: 2 }) : W1;
+          const D2 = trans ? need(c.td, 'Top depth', { min: 2 }) : D1;
+          let ox = 0, oy = 0;
+          if (trans) {
+            ox = c.ax === 'left' ? 0 : c.ax === 'right' ? W1 - W2 : c.ax === 'custom' ? need(c.ox, 'Left / right shift', { signed: true }) : (W1 - W2) / 2;
+            oy = c.ay === 'front' ? 0 : c.ay === 'back' ? D1 - D2 : c.ay === 'custom' ? need(c.oy, 'Front / back shift', { signed: true }) : (D1 - D2) / 2;
+          }
+          const seam = need(c.seam, 'Corner seam flange', { min: 0.25, max: 4 });
+          const endOf = (type, raw, label) => ({ type, size: type === 'plain' ? 0 : need(raw, label, { min: 0.25, max: 6 }) });
+          const ends = { bottom: endOf(c.botType, c.botSize, 'Bottom flange'), top: endOf(c.topType, c.topSize, 'Top flange') };
+          const capClear = c.capClear === '' || c.capClear == null ? 0 : parseLen(c.capClear);
+          const tabLen = need(c.tab, 'Tab length', { min: 0.25, max: 3 });
+          const screwGap = need(c.screwGap, 'Screw spacing', { min: 1, max: 24 });
+          let sheetW = 36, sheetL = 96;
+          if (c.sheet === 'custom') { sheetW = need(c.sheetW, 'Sheet width', { max: 600 }); sheetL = need(c.sheetL, 'Sheet length', { max: 600 }); }
+          else { const m = /^(\d+)x(\d+)$/.exec(c.sheet || ''); if (m) { sheetW = +m[1]; sheetL = +m[2]; } }
+          if (!isFinite(capClear) || capClear < 0 || capClear > 1) errs.push('Cap fit clearance should be between 0 and 1″.');
+          if (errs.length) return { errs, warns };
+
+          // ── Walls in 3D ──
+          const B = [[0, 0, 0], [W1, 0, 0], [W1, D1, 0], [0, D1, 0]];
+          const T = [[ox, oy, H], [ox + W2, oy, H], [ox + W2, oy + D2, H], [ox, oy + D2, H]];
+          const faces = [0, 1, 2, 3].map(i => {
+            const q = [B[i], B[(i + 1) % 4], T[(i + 1) % 4], T[i]];
+            const n = norm(cross3(sub(q[1], q[0]), sub(q[3], q[0])));
+            const fr = faceFrame(q);
+            const nh = norm([n[0], n[1], 0]);
+            const dOut = dot(sub(q[3], q[0]), nh);
+            return { i, key: FACE_KEYS[i], name: FACE_NAMES[i], q, n, nh, flat: fr.flat, ex: fr.ex, ey: fr.ey,
+              tilt: Math.atan2(dOut, H) * RAD, hf: fr.flat[3][1] };
+          });
+          const cornerDeg = (a, b) => Math.acos(clamp(dot(a.n, b.n), -1, 1)) * RAD;
+          if (trans) faces.forEach(f => {
+            if (Math.abs(f.tilt) > 60) warns.push('The ' + f.name.toLowerCase() + ' slopes a lot (' + Math.round(Math.abs(f.tilt)) + '° off plumb). Check the top size and position.');
+          });
+
+          // ── Which walls go in which piece ──
+          const build = c.build === 'l2' || c.build === 'wrap1' ? c.build : 'panels4';
+          const plan = build === 'l2'
+            ? [{ faces: [0, 1], right: true, name: 'Front + right side', color: 0 }, { faces: [2, 3], right: true, name: 'Back + left side', color: 1 }]
+            : build === 'wrap1'
+              ? [{ faces: [0, 1, 2, 3], right: true, name: 'Wrap-around (front, right, back, left)', color: 0 }]
+              : [{ faces: [0], left: true, right: true, color: 0 }, { faces: [1], color: 1 }, { faces: [2], left: true, right: true, color: 0 }, { faces: [3], color: 1 }];
+          // A wall edge on a piece boundary is a screwed seam; inside a piece it is a fold.
+          const seamAt = {};   // 'face:L' / 'face:R' → true
+          plan.forEach(s => { seamAt[s.faces[0] + ':L'] = true; seamAt[s.faces[s.faces.length - 1] + ':R'] = true; });
+
+          // ── Openings (round collars, rectangular take-offs) ──
+          const ops = (c.openings || []).map((o, idx) => ({ o, idx, n: idx + 1 }));
+          const opLabel = o => (o.o.kind === 'round' ? 'Round opening ' : 'Rectangle opening ') + o.n;
+          function openingGeom(op, flat, faceLabel, margins) {
+            const o = op.o;
+            const round = o.kind === 'round';
+            const dia = round ? parseLen(o.dia) : 0;
+            const ow = round ? dia : parseLen(o.ow), oh = round ? dia : parseLen(o.oh);
+            if (!(ow > 0) || !(oh > 0)) { warns.push(opLabel(op) + ': enter its size.'); return null; }
+            const tabs = !!o.tabs;
+            if (tabs && (round ? tabLen >= dia / 2 - 0.25 : tabLen * 2 >= Math.min(ow, oh) - 0.5)) {
+              warns.push(opLabel(op) + ' is too small for ' + F(tabLen) + ' tabs.'); return null;
+            }
+            const [, BR, TR, TL] = flat;
+            const wb = BR[0], hf = TL[1];
+            const rx = ow / 2, ry = oh / 2;
+            const gh = o.ah === 'center' ? 0 : parseLen(o.gh), gv = o.av === 'center' ? 0 : parseLen(o.gv);
+            if (!isFinite(gh) || !isFinite(gv)) { warns.push(opLabel(op) + ': enter the gap to the edge.'); return null; }
+            const yc = o.av === 'top' ? hf - gv - ry : o.av === 'bottom' ? gv + ry : hf / 2;
+            const L = TL[0] * yc / hf, R = wb + (TR[0] - wb) * yc / hf;
+            const xc = o.ah === 'left' ? L + gh + rx : o.ah === 'right' ? R - gh - rx : (L + R) / 2;
+            const ctr = [xc, yc];
+            const shapes = [];
+            if (round) {
+              if (tabs) {
+                shapes.push({ t: 'circle', c: ctr, r: rx, line: 'bend' }, { t: 'circle', c: ctr, r: rx - tabLen, line: 'cut' });
+                const N = Math.max(8, Math.ceil(Math.PI * dia / 1.5));
+                for (let k = 0; k < N; k++) {
+                  const a = 2 * Math.PI * k / N, d = [Math.cos(a), Math.sin(a)];
+                  shapes.push({ t: 'seg', a: add(ctr, mul(d, rx - tabLen)), b: add(ctr, mul(d, rx)), line: 'cut' });
+                }
+              } else shapes.push({ t: 'circle', c: ctr, r: rx, line: 'cut' });
+            } else {
+              const R4 = [[xc - rx, yc - ry], [xc + rx, yc - ry], [xc + rx, yc + ry], [xc - rx, yc + ry]];
+              if (tabs) {
+                const t = tabLen, I4 = [[xc - rx + t, yc - ry + t], [xc + rx - t, yc - ry + t], [xc + rx - t, yc + ry - t], [xc - rx + t, yc + ry - t]];
+                shapes.push({ t: 'poly', pts: R4, line: 'bend' }, { t: 'poly', pts: I4, line: 'cut' });
+                for (let k = 0; k < 4; k++) shapes.push({ t: 'seg', a: I4[k], b: R4[k], line: 'cut' });
+              } else shapes.push({ t: 'poly', pts: R4, line: 'cut' });
+            }
+            // Room to the edges of the wall (or cap)
+            const edges = [['bottom', flat[0], flat[1]], ['right', flat[1], flat[2]], ['top', flat[2], flat[3]], ['left', flat[3], flat[0]]];
+            const probe = round ? null : [[xc - rx, yc - ry], [xc + rx, yc - ry], [xc + rx, yc + ry], [xc - rx, yc + ry]];
+            edges.forEach(([side, a, b]) => {
+              const room = round ? sdist(a, b, ctr) - rx : Math.min.apply(null, probe.map(p => sdist(a, b, p)));
+              const want = margins[side];
+              if (room < -0.01) warns.push(opLabel(op) + ' runs past the ' + side + ' edge of the ' + faceLabel + '.');
+              else if (room < want.size - 0.01) warns.push(opLabel(op) + ' is only ' + F(Math.max(0, room)) + ' from the ' + side + ' edge of the ' + faceLabel + '. Leave ' + F(want.size) + ' for the ' + want.why + '.');
+            });
+            const dims = [];
+            if (o.ah === 'right') dims.push({ a: [R, yc], b: ctr }); else dims.push({ a: [L, yc], b: ctr });
+            if (o.av === 'top') dims.push({ a: [xc, hf], b: ctr }); else dims.push({ a: [xc, 0], b: ctr });
+            return { ctr, rx, ry, round, tabs, dia, ow, oh, shapes, dims,
+              label: round ? '⌀' + fmt(dia, prec, false) : fmt(ow, prec, false) + ' × ' + fmt(oh, prec, false) };
+          }
+
+          // ── Build one flat piece from its walls ──
+          function newPiece(name, colorIdx) {
+            return { name, color: COLORS[colorIdx], fills: [], cuts: [], bends: [], circles: [], dims: [], texts: [], marks: [], faces: [], hasSlit: false, hasNotch: false };
+          }
+          function wallMargins(fi) {
+            const m = {};
+            ['bottom', 'top'].forEach(end => { m[end] = ends[end].type === 'cap' ? { size: ends[end].size + 0.25, why: 'cap flange' } : { size: 0.5, why: 'edge' }; });
+            m.left = seamAt[fi + ':L'] ? { size: seam + 0.25, why: 'seam flange' } : { size: 0.5, why: 'bend' };
+            m.right = seamAt[fi + ':R'] ? { size: seam + 0.25, why: 'seam flange' } : { size: 0.5, why: 'bend' };
+            return m;
+          }
+          function addOpeningsTo(P, faceKey, flat, map, faceLabel, margins) {
+            ops.filter(op => op.o.face === faceKey).forEach(op => {
+              const g = openingGeom(op, flat, faceLabel, margins);
+              if (!g) return;
+              g.shapes.forEach(s => {
+                if (s.t === 'circle') P.circles.push({ c: map(s.c), r: s.r, line: s.line });
+                else if (s.t === 'seg') (s.line === 'cut' ? P.cuts : P.bends).push(s.line === 'cut' ? [map(s.a), map(s.b)] : { a: map(s.a), b: map(s.b), text: '' });
+                else s.pts.forEach((p, k) => {
+                  const a = map(p), b = map(s.pts[(k + 1) % s.pts.length]);
+                  if (s.line === 'cut') P.cuts.push([a, b]); else P.bends.push({ a, b, text: '' });
+                });
+              });
+              g.dims.forEach(d => P.dims.push({ a: map(d.a), b: map(d.b) }));
+              P.marks.push({ p: map(g.ctr), label: g.label + (g.tabs ? ' (tabs)' : ''), n: op.n });
+            });
+          }
+          const bendText = (dir, deg) => dir + ' ' + Math.round(deg) + '°';
+
+          function buildWalls(spec) {
+            const P = newPiece(spec.name || faces[spec.faces[0]].name, spec.color);
+            const bodies = [];
+            spec.faces.forEach((fi, k) => {
+              const f = faces[fi];
+              const map = k === 0 ? (p => p.slice()) : rigid(f.flat[0], f.flat[3], bodies[k - 1].pts[1], bodies[k - 1].pts[2]);
+              const pts = f.flat.map(map);
+              bodies.push({ fi, f, pts, map });
+              P.faces.push(fi);
+            });
+            const flanges = [];   // { pts, attach:[a,b] }
+            const hasFl = end => ends[end].type === 'out' || ends[end].type === 'in';
+            bodies.forEach((b, k) => {
+              const ctr = centroid(b.pts);
+              P.fills.push({ pts: b.pts, kind: 'body' });
+              // edges: bottom, right, top, left
+              const isBend = { bottom: hasFl('bottom'), top: hasFl('top'),
+                right: k < bodies.length - 1 || (k === bodies.length - 1 && !!spec.right),
+                left: k > 0 || (k === 0 && !!spec.left) };
+              const E = { bottom: [b.pts[0], b.pts[1]], right: [b.pts[1], b.pts[2]], top: [b.pts[2], b.pts[3]], left: [b.pts[3], b.pts[0]] };
+              Object.keys(E).forEach(side => { if (!isBend[side]) P.cuts.push(E[side]); });
+              if (k > 0) P.bends.push({ a: b.pts[0], b: b.pts[3], text: bendText('IN', cornerDeg(bodies[k - 1].f, b.f)), inside: ctr, kind: 'corner' });
+              // wall label, turned to the wall's bottom edge
+              const ang = Math.atan2(b.pts[1][1] - b.pts[0][1], b.pts[1][0] - b.pts[0][0]);
+              P.texts.push({ p: ctr, text: b.f.name.toUpperCase(), ang, kind: 'face', room: Math.min(b.f.flat[1][0], b.f.flat[2][0] - b.f.flat[3][0]) });
+              addOpeningsTo(P, b.f.key, b.f.flat, b.map, b.f.name.toLowerCase(), wallMargins(b.fi));
+            });
+            // Seam flanges: the strip of the next wall that the flange folds onto.
+            function seamFlange(body, nb, rightSide) {
+              const map = rightSide ? rigid(nb.flat[0], nb.flat[3], body.pts[1], body.pts[2]) : rigid(nb.flat[1], nb.flat[2], body.pts[0], body.pts[3]);
+              const a = rightSide ? body.pts[1] : body.pts[0], b = rightSide ? body.pts[2] : body.pts[3];
+              const nbPts = nb.flat.map(map);
+              const sg = Math.sign(sdist(a, b, centroid(nbPts))) || 1;
+              const pts = clipHalf(nbPts, p => sg * sdist(a, b, p) - seam);
+              flanges.push({ pts, attach: [a, b] });
+              P.bends.push({ a, b, text: bendText('IN', cornerDeg(body.f, nb)), inside: centroid(body.pts), kind: 'seam' });
+            }
+            if (spec.right) { const last = bodies[bodies.length - 1]; seamFlange(last, faces[(last.fi + 1) % 4], true); }
+            if (spec.left) { const first = bodies[0]; seamFlange(first, faces[(first.fi + 3) % 4], false); }
+            // End flanges (bottom / top), cut square at the ends; 'in' flanges get
+            // 45° corners so they don't hit the next wall's flange.
+            ['bottom', 'top'].forEach(end => {
+              const E = ends[end];
+              if (!hasFl(end)) return;
+              const list = bodies.map(b => {
+                const [a, bb] = end === 'bottom' ? [b.pts[0], b.pts[1]] : [b.pts[3], b.pts[2]];
+                const e = norm(sub(bb, a));
+                const away = end === 'bottom' ? [e[1], -e[0]] : [-e[1], e[0]];
+                const s = E.size, clip = E.type === 'in' ? s : 0;
+                const poly = [a, bb, add(add(bb, mul(away, s)), mul(e, -clip)), add(add(a, mul(away, s)), mul(e, clip))];
+                P.bends.push({ a, b: bb, text: bendText(E.type === 'out' ? 'OUT' : 'IN', endBendDeg(b.f.tilt, end, E.type)), inside: centroid(b.pts), kind: 'end', end });
+                return { a, b: bb, poly };
+              });
+              // Where two walls of one piece meet, split the corner between their flanges.
+              for (let k = 0; k + 1 < list.length; k++) {
+                const A = list[k], Bf = list[k + 1], V = A.b;
+                const u1 = norm(sub(A.a, V)), u2 = norm(sub(Bf.b, V));
+                let m = add(u1, u2);
+                m = len(m) < 1e-9 ? [-u1[1], u1[0]] : norm(m);
+                const side = p => cross2(m, sub(p, V));
+                const sA = Math.sign(side(A.a)), sB = Math.sign(side(Bf.b));
+                A.poly = clipHalf(A.poly, p => -sA * side(p));
+                Bf.poly = clipHalf(Bf.poly, p => -sB * side(p));
+                if (E.type === 'out') P.hasSlit = true;
+              }
+              list.forEach(F => flanges.push({ pts: F.poly, attach: [F.a, F.b] }));
+            });
+            if ((hasFl('bottom') || hasFl('top')) && (spec.left || spec.right || bodies.length > 1 || ends.bottom.type === 'in' || ends.top.type === 'in')) P.hasNotch = true;
+            flanges.forEach(fl => {
+              P.fills.push({ pts: fl.pts, kind: 'flange' });
+              fl.pts.forEach((p, k) => {
+                const q = fl.pts[(k + 1) % fl.pts.length];
+                if (len(sub(q, p)) < 1e-6) return;
+                if (onSeg(p, fl.attach[0], fl.attach[1]) && onSeg(q, fl.attach[0], fl.attach[1])) return;
+                P.cuts.push([p, q]);
+              });
+            });
+            return P;
+          }
+
+          // ── Cap: flat top (or bottom) that slips over the outside ──
+          function buildCap(end) {
+            const E = ends[end], s = E.size;
+            const Wc = (end === 'top' ? W2 : W1) + capClear, Dc = (end === 'top' ? D2 : D1) + capClear;
+            const P = newPiece(end === 'top' ? 'Top cap' : 'Bottom cap', end === 'top' ? 2 : 3);
+            P.isCap = end;
+            const body = [[0, 0], [Wc, 0], [Wc, Dc], [0, Dc]];
+            P.fills.push({ pts: body, kind: 'body' });
+            const dir = end === 'top' ? 'DOWN' : 'UP';
+            const sides = [[0, 1, [0, -1], 0], [1, 2, [1, 0], 1], [2, 3, [0, 1], 2], [3, 0, [-1, 0], 3]];
+            sides.forEach(([i, j, away, fi]) => {
+              const a = body[i], b = body[j];
+              const poly = [a, b, add(b, mul(away, s)), add(a, mul(away, s))];
+              P.fills.push({ pts: poly, kind: 'flange' });
+              P.cuts.push([poly[1], poly[2]], [poly[2], poly[3]], [poly[3], poly[0]]);
+              P.bends.push({ a, b, text: bendText(dir, endBendDeg(faces[fi].tilt, end, 'cap')), inside: [Wc / 2, Dc / 2], kind: 'cap' });
+            });
+            P.hasNotch = true;
+            P.texts.push({ p: [Wc / 2, Dc / 2], text: (end === 'top' ? 'TOP CAP' : 'BOTTOM CAP'), ang: 0, kind: 'face', room: Wc });
+            if (end === 'top') {
+              const m = { bottom: { size: 0.5 + capClear / 2, why: 'wall' }, top: { size: 0.5 + capClear / 2, why: 'wall' }, left: { size: 0.5 + capClear / 2, why: 'wall' }, right: { size: 0.5 + capClear / 2, why: 'wall' } };
+              addOpeningsTo(P, 'cap', body, p => p.slice(), 'top cap', m);
+            }
+            return P;
+          }
+
+          const pieces = plan.map(buildWalls);
+          if (ends.top.type === 'cap') pieces.push(buildCap('top'));
+          if (ends.bottom.type === 'cap') pieces.push(buildCap('bottom'));
+          if (ops.some(op => op.o.face === 'cap') && ends.top.type !== 'cap') warns.push('An opening is set on the top cap, but the top is not capped.');
+
+          // ── Turn each piece to its tightest blank, put its corner at (0,0) ──
+          pieces.forEach(P => {
+            const pts = [].concat.apply([], P.fills.map(f => f.pts));
+            const bboxAt = ang => {
+              const c = Math.cos(-ang), s = Math.sin(-ang);
+              let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+              pts.forEach(p => { const x = p[0] * c - p[1] * s, y = p[0] * s + p[1] * c; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+              return { x0, y0, w: x1 - x0, h: y1 - y0, area: (x1 - x0) * (y1 - y0) };
+            };
+            let ang = 0, bb = bboxAt(0);
+            const base = bb.area;
+            P.fills.forEach(f => f.pts.forEach((p, k) => {
+              const q = f.pts[(k + 1) % f.pts.length];
+              if (len(sub(q, p)) < 0.5) return;
+              const a = Math.atan2(q[1] - p[1], q[0] - p[0]);
+              const t = bboxAt(a);
+              if (t.area < base * 0.97 && t.area < bb.area - 1e-6) { ang = a; bb = t; }
+            }));
+            // A turned piece has no natural "up": show it lying long-ways.
+            if (ang !== 0 && bb.h > bb.w) { ang += Math.PI / 2; bb = bboxAt(ang); }
+            const c = Math.cos(-ang), s = Math.sin(-ang);
+            const M = p => { const x = p[0] * c - p[1] * s, y = p[0] * s + p[1] * c; return [x - bb.x0, y - bb.y0]; };
+            P.fills.forEach(f => { f.pts = f.pts.map(M); });
+            P.cuts = P.cuts.map(([a, b]) => [M(a), M(b)]);
+            P.bends.forEach(b => { b.a = M(b.a); b.b = M(b.b); if (b.inside) b.inside = M(b.inside); });
+            P.circles.forEach(ci => { ci.c = M(ci.c); });
+            P.dims.forEach(d => { d.a = M(d.a); d.b = M(d.b); });
+            P.marks.forEach(m => { m.p = M(m.p); });
+            P.texts.forEach(t => { t.p = M(t.p); t.ang = (t.ang || 0) - ang; });
+            P.turned = Math.abs(ang) > 1e-6 || P.texts.some(t => t.kind === 'face' && Math.abs(Math.sin(t.ang)) > 0.02);
+            P.bw = bb.w; P.bh = bb.h;
+            // Square layout? (every edge level, plumb or 45°) → chain dimensions work.
+            P.square = P.fills.every(f => f.pts.every((p, k) => {
+              const q = f.pts[(k + 1) % f.pts.length];
+              const a = Math.abs(Math.atan2(q[1] - p[1], q[0] - p[0]) * RAD) % 45;
+              return len(sub(q, p)) < 1e-6 || a < 0.05 || a > 44.95;
+            }));
+            const r = v => Math.round(v * 64);
+            P.sig = JSON.stringify([P.fills.map(f => f.pts.map(p => [r(p[0]), r(p[1])])), P.circles.map(ci => [r(ci.c[0]), r(ci.c[1]), r(ci.r)]),
+              P.bends.map(b => b.text), P.cuts.length]);
+          });
+
+          // ── Same blank twice? Show it once with "make 2". ──
+          const groups = [];
+          pieces.forEach(P => {
+            const g = groups.find(x => x.sig === P.sig);
+            if (g) { g.qty++; g.names.push(P.name); } else groups.push({ sig: P.sig, piece: P, qty: 1, names: [P.name] });
+          });
+          const TITLES = { 'Front|Back': 'Front & back', 'Right side|Left side': 'Sides (left & right)',
+            'Front + right side|Back + left side': 'L-piece (front or back + a side)' };
+          groups.forEach(g => { g.title = TITLES[g.names.join('|')] || g.names.join(' & '); });
+          pieces.forEach(P => {
+            if (P.bw > Math.max(sheetW, sheetL) + 1e-6 || P.bh > Math.max(sheetW, sheetL) + 1e-6 || Math.min(P.bw, P.bh) > Math.min(sheetW, sheetL) + 1e-6) {
+              warns.push(P.name + ' (' + F(P.bw) + ' × ' + F(P.bh) + ') is bigger than a ' + fmt(sheetW, prec, false) + ' × ' + fmt(sheetL, prec, false) + ' sheet. Use more pieces or a bigger sheet.');
+            }
+          });
+
+          // ── Screws and seams ──
+          const screwsFor = L => Math.max(2, Math.ceil((L - 2) / screwGap) + 1);
+          const seamEdges = plan.map(s => s.faces[0]).map(fi => len(sub(T[fi], B[fi])));
+          let screws = seamEdges.reduce((s, L) => s + screwsFor(L), 0);
+          let sealLen = seamEdges.reduce((s, L) => s + L, 0);
+          ['top', 'bottom'].forEach(end => {
+            if (ends[end].type !== 'cap') return;
+            const w = end === 'top' ? W2 : W1, d = end === 'top' ? D2 : D1;
+            screws += 2 * screwsFor(w) + 2 * screwsFor(d);
+            sealLen += 2 * (w + d);
+          });
+
+          return {
+            errs, warns, W1, D1, H, W2, D2, ox, oy, trans, build, seam, ends, capClear, tabLen, screwGap, sheetW, sheetL, prec,
+            B, T, faces, plan, pieces, groups, screws, sealLen, seamCount: plan.length,
+            openings: ops, openingGeom3d: buildOpenings3d()
+          };
+
+          // Openings for the 3D view, in each wall's (or the cap's) flat frame.
+          function buildOpenings3d() {
+            const out = [];
+            ops.forEach(op => {
+              const o = op.o;
+              let geo = null;   // geometry only: the pieces already raised any warnings
+              if (o.face === 'cap') {
+                if (ends.top.type !== 'cap') return;
+                const Wc = W2 + capClear, Dc = D2 + capClear;
+                const flat = [[0, 0], [Wc, 0], [Wc, Dc], [0, Dc]];
+                geo = quietGeom(op, flat);
+                if (geo) out.push({ face: 'cap', geo, origin: [ox - capClear / 2, oy - capClear / 2, H], ex: [1, 0, 0], ey: [0, 1, 0], n: [0, 0, 1] });
+              } else {
+                const f = faces[FACE_KEYS.indexOf(o.face)];
+                if (!f) return;
+                geo = quietGeom(op, f.flat);
+                if (geo) out.push({ face: o.face, geo, origin: f.q[0], ex: f.ex, ey: f.ey, n: f.n });
+              }
+            });
+            return out;
+          }
+          function quietGeom(op, flat) {
+            const saved = warns.length;
+            const g = openingGeom(op, flat, '', { bottom: { size: 0 }, top: { size: 0 }, left: { size: 0 }, right: { size: 0 } });
+            warns.length = saved;
+            return g;
+          }
+        }
+
+        // ── Sheet layout: MaxRects, best short side fit, pieces may turn 90° ──
+        function pack(items, SW, SL) {
+          const sheets = [], tooBig = [];
+          const order = items.slice().sort((a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h) || b.w * b.h - a.w * a.h);
+          const fits = (w, h, f) => w <= f.w + 1e-6 && h <= f.h + 1e-6;
+          function findPos(s, it) {
+            let best = null;
+            s.free.forEach(f => [[it.w, it.h, false], [it.h, it.w, true]].forEach(([w, h, rot]) => {
+              if (!fits(w, h, f)) return;
+              const ss = Math.min(f.w - w, f.h - h), ls = Math.max(f.w - w, f.h - h);
+              if (!best || ss < best.ss - 1e-6 || (Math.abs(ss - best.ss) < 1e-6 && (ls < best.ls - 1e-6 || (Math.abs(ls - best.ls) < 1e-6 && f.x + f.y < best.x + best.y))))
+                best = { x: f.x, y: f.y, w, h, rot, ss, ls };
+            }));
+            return best;
+          }
+          function place(s, p, it) {
+            s.items.push({ x: p.x, y: p.y, w: p.w, h: p.h, rot: p.rot, it });
+            const nf = [];
+            s.free.forEach(f => {
+              if (p.x >= f.x + f.w - 1e-9 || p.x + p.w <= f.x + 1e-9 || p.y >= f.y + f.h - 1e-9 || p.y + p.h <= f.y + 1e-9) { nf.push(f); return; }
+              if (p.x > f.x + 1e-9) nf.push({ x: f.x, y: f.y, w: p.x - f.x, h: f.h });
+              if (p.x + p.w < f.x + f.w - 1e-9) nf.push({ x: p.x + p.w, y: f.y, w: f.x + f.w - p.x - p.w, h: f.h });
+              if (p.y > f.y + 1e-9) nf.push({ x: f.x, y: f.y, w: f.w, h: p.y - f.y });
+              if (p.y + p.h < f.y + f.h - 1e-9) nf.push({ x: f.x, y: p.y + p.h, w: f.w, h: f.y + f.h - p.y - p.h });
+            });
+            const inside = (a, b) => b.x <= a.x + 1e-9 && b.y <= a.y + 1e-9 && b.x + b.w >= a.x + a.w - 1e-9 && b.y + b.h >= a.y + a.h - 1e-9;
+            s.free = nf.filter((a, i) => !nf.some((b, j) => j !== i && inside(a, b) && (!inside(b, a) || j < i)));
+          }
+          order.forEach(it => {
+            if (!((it.w <= SL + 1e-6 && it.h <= SW + 1e-6) || (it.h <= SL + 1e-6 && it.w <= SW + 1e-6))) { tooBig.push(it); return; }
+            for (const s of sheets) { const p = findPos(s, it); if (p) { place(s, p, it); return; } }
+            const s = { free: [{ x: 0, y: 0, w: SL, h: SW }], items: [] };
+            sheets.push(s);
+            place(s, findPos(s, it), it);
+          });
+          return { sheets, tooBig };
+        }
+
+        return { compute, pack, parseLen, fmt, FACE_KEYS, FACE_NAMES, COLORS };
+      })();
+      window.PlenumEngine = Eng;
+
+      // ── Page side ──
+      const $ = id => document.getElementById(id);
+      const modal = $('plenumModal');
+      if (!modal) return;
+      const DRAFT = 'plenumDraft', SAVED = 'plenumDesigns';
+      const store = (typeof _ls !== 'undefined' && _ls) || window.localStorage;
+      const h = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const DEFAULTS = {
+        shape: 'straight', w: '21', d: '20', h: '24', tw: '20', td: '8', ax: 'center', ay: 'center', ox: '', oy: '',
+        build: 'panels4', seam: '1', botType: 'plain', botSize: '1', topType: 'cap', topSize: '1', openings: [],
+        sheet: '36x96', sheetW: '36', sheetL: '96', prec: '16', screwGap: '6', capClear: '1/8', tab: '1'
+      };
+      const clone = o => JSON.parse(JSON.stringify(o));
+      const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+      let cfg = clone(DEFAULTS), loadedId = null, model = null;
+      try {
+        const d = JSON.parse(store.getItem(DRAFT) || 'null');
+        if (d && d.cfg) { cfg = Object.assign(clone(DEFAULTS), d.cfg); loadedId = d.loadedId || null; }
+      } catch (e) { /* start fresh */ }
+
+      function loadSaved() { try { const a = JSON.parse(store.getItem(SAVED) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+      function writeSaved(list) { store.setItem(SAVED, JSON.stringify(list)); }
+      let draftTimer = null;
+      function saveDraft() {
+        clearTimeout(draftTimer);
+        draftTimer = setTimeout(() => { try { store.setItem(DRAFT, JSON.stringify({ cfg, loadedId })); } catch (e) {} }, 300);
+      }
+      const F = (x, unit) => Eng.fmt(x, +cfg.prec || 16, unit);
+
+      // ── Form ⇄ cfg ──
+      const form = $('plForm');
+      function syncForm() {
+        form.querySelectorAll('[data-k]').forEach(el => {
+          if (el.closest('#plOpenings')) return;
+          const v = cfg[el.dataset.k];
+          el.value = v == null ? '' : v;
+        });
+        ['plShape', 'plBuild'].forEach(id => {
+          const key = id === 'plShape' ? 'shape' : 'build';
+          $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === cfg[key])));
+        });
+        renderOpenings();
+        updateVisibility();
+        renderSavedPick();
+      }
+      function updateVisibility() {
+        $('plTopWrap').hidden = cfg.shape !== 'transition';
+        $('plOXWrap').hidden = cfg.ax !== 'custom';
+        $('plOYWrap').hidden = cfg.ay !== 'custom';
+        $('plSheetCustom').hidden = cfg.sheet !== 'custom';
+        [['bot', 'Bottom', 'plBotSizeWrap'], ['top', 'Top', 'plTopSizeWrap']].forEach(([k, Name, id]) => {
+          const type = cfg[k + 'Type'], wrap = $(id);
+          wrap.style.visibility = type === 'plain' ? 'hidden' : '';
+          wrap.firstChild.textContent = (type === 'cap' ? Name + ' cap flange ' : Name + ' flange ');
+        });
+        markBad();
+      }
+      // Red outline on a size that can't be read (only fields you can see)
+      function markBad() {
+        form.querySelectorAll('input[type="text"][data-k]').forEach(el => {
+          const shown = el.offsetParent !== null && getComputedStyle(el.parentNode).visibility !== 'hidden';
+          const blankOk = el.dataset.k === 'capClear' && !el.value.trim();
+          el.classList.toggle('pl-bad', shown && !blankOk && !isFinite(Eng.parseLen(el.value)));
+        });
+      }
+
+      // ── Openings editor ──
+      function faceOptions(sel) {
+        const opts = Eng.FACE_KEYS.map((k, i) => [k, Eng.FACE_NAMES[i]]);
+        if (cfg.topType === 'cap' || sel === 'cap') opts.push(['cap', 'Top cap']);
+        return opts.map(([k, n]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${h(n)}</option>`).join('');
+      }
+      function renderOpenings() {
+        const box = $('plOpenings');
+        if (!cfg.openings.length) { box.innerHTML = '<p class="pl-hint" style="margin-top:0">Add a round hole for a collar or take-off, or a rectangle for a trunk.</p>'; return; }
+        box.innerHTML = cfg.openings.map((o, i) => {
+          const round = o.kind === 'round', cap = o.face === 'cap';
+          const sel = (k, opts) => `<select data-k="${k}">${opts.map(([v, t]) => `<option value="${v}"${o[k] === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+          const inp = (k, ph) => `<input type="text" data-k="${k}" value="${h(o[k] || '')}" placeholder="${ph}">`;
+          return `<div class="pl-op" data-id="${h(o.id)}">
+            <div class="pl-op-h"><b>${round ? '<i class="far fa-circle"></i> Round' : '<i class="far fa-square"></i> Rectangle'} ${i + 1}</b>
+              <select data-k="face" aria-label="Which wall">${faceOptions(o.face)}</select>
+              <button type="button" class="pl-op-del" aria-label="Remove opening ${i + 1}">✕</button></div>
+            <div class="pl-op-grid">
+              ${round ? `<label>Diameter ${inp('dia', '8')}</label><label></label>`
+                : `<label>Width ${inp('ow', '20')}</label><label>Height ${inp('oh', '8')}</label>`}
+              <label>Across ${sel('ah', [['center', 'Centered'], ['left', 'Gap from left'], ['right', 'Gap from right']])}</label>
+              <label ${o.ah === 'center' ? 'hidden' : ''}>Gap ${inp('gh', '2')}</label>
+              <label>${cap ? 'Front to back' : 'Up / down'} ${sel('av', cap
+                ? [['center', 'Centered'], ['bottom', 'Gap from front'], ['top', 'Gap from back']]
+                : [['center', 'Centered'], ['top', 'Gap from top'], ['bottom', 'Gap from bottom']])}</label>
+              <label ${o.av === 'center' ? 'hidden' : ''}>Gap ${inp('gv', '2')}</label>
+            </div>
+            <label class="pl-check"><input type="checkbox" data-k="tabs"${o.tabs ? ' checked' : ''}>
+              ${round ? 'Tabs out: pipe slides over (no collar)' : 'Tabs out: duct slides over'}</label>
+          </div>`;
+        }).join('');
+      }
+      function addOpening(kind) {
+        cfg.openings.push(kind === 'round'
+          ? { id: newId(), kind, face: 'front', dia: '8', ah: 'center', gh: '', av: 'top', gv: '2', tabs: false }
+          : { id: newId(), kind, face: 'front', ow: '14', oh: '8', ah: 'center', gh: '', av: 'top', gv: '2', tabs: true });
+        renderOpenings(); changed();
+      }
+      $('plAddRound').addEventListener('click', () => addOpening('round'));
+      $('plAddRect').addEventListener('click', () => addOpening('rect'));
+      $('plOpenings').addEventListener('click', e => {
+        const del = e.target.closest('.pl-op-del'); if (!del) return;
+        const id = del.closest('.pl-op').dataset.id;
+        cfg.openings = cfg.openings.filter(o => o.id !== id);
+        renderOpenings(); changed();
+      });
+
+      function onField(e) {
+        const el = e.target, k = el.dataset && el.dataset.k;
+        if (!k) return;
+        const row = el.closest('.pl-op');
+        if (row) {
+          const o = cfg.openings.find(x => x.id === row.dataset.id); if (!o) return;
+          o[k] = el.type === 'checkbox' ? el.checked : el.value;
+          if (e.type === 'change' && (k === 'face' || k === 'ah' || k === 'av')) renderOpenings();
+        } else {
+          cfg[k] = el.value;
+          if (k === 'topType') renderOpenings();
+          updateVisibility();
+        }
+        changed(e.type === 'input' ? 160 : 0);
+      }
+      form.addEventListener('input', onField);
+      form.addEventListener('change', onField);
+      [['plShape', 'shape'], ['plBuild', 'build']].forEach(([id, key]) => $(id).addEventListener('click', e => {
+        const b = e.target.closest('button[data-v]'); if (!b) return;
+        cfg[key] = b.dataset.v;
+        $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        updateVisibility(); changed();
+      }));
+
+      let renderTimer = null;
+      function changed(delay) {
+        saveDraft();
+        clearTimeout(renderTimer);
+        renderTimer = setTimeout(render, delay || 0);
+      }
+
+      // ── Saved plenums ──
+      function renderSavedPick() {
+        const list = loadSaved().sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+        const pick = $('plSavedPick');
+        pick.innerHTML = `<option value="">${list.length ? 'Saved plenums (' + list.length + ')…' : 'No saved plenums yet'}</option>` +
+          list.map(d => `<option value="${h(d.id)}"${d.id === loadedId ? ' selected' : ''}>${h(d.name)}</option>`).join('');
+        $('plDelBtn').hidden = !list.some(d => d.id === loadedId);
+      }
+      $('plSavedPick').addEventListener('change', e => {
+        const d = loadSaved().find(x => x.id === e.target.value);
+        if (!d) return;
+        cfg = Object.assign(clone(DEFAULTS), clone(d.cfg)); loadedId = d.id;
+        syncForm(); changed();
+      });
+      $('plSaveBtn').addEventListener('click', () => {
+        const list = loadSaved();
+        const cur = list.find(d => d.id === loadedId);
+        const addr = ($('address') && $('address').value.trim()) || '';
+        const size = [cfg.w, cfg.d, cfg.h].map(v => F(Eng.parseLen(v), false)).join(' × ');
+        const name = (prompt('Name this plenum', cur ? cur.name : (addr ? addr + ' – ' : '') + 'Plenum ' + size) || '').trim();
+        if (!name) return;
+        if (cur && cur.name === name) { cur.cfg = clone(cfg); cur.savedAt = Date.now(); }
+        else { const d = { id: newId(), name, savedAt: Date.now(), cfg: clone(cfg) }; list.push(d); loadedId = d.id; }
+        writeSaved(list); saveDraft(); renderSavedPick();
+      });
+      $('plDelBtn').addEventListener('click', () => {
+        const list = loadSaved(), cur = list.find(d => d.id === loadedId);
+        if (!cur || !confirm('Delete the saved plenum "' + cur.name + '"?')) return;
+        writeSaved(list.filter(d => d.id !== loadedId)); loadedId = null; saveDraft(); renderSavedPick();
+      });
+      $('plNewBtn').addEventListener('click', () => {
+        if (!confirm('Start a new plenum? This clears the form (saved plenums are kept).')) return;
+        const keep = { sheet: cfg.sheet, sheetW: cfg.sheetW, sheetL: cfg.sheetL, prec: cfg.prec, screwGap: cfg.screwGap, capClear: cfg.capClear, tab: cfg.tab };
+        cfg = Object.assign(clone(DEFAULTS), keep); loadedId = null;
+        syncForm(); changed();
+      });
+
+      // ── SVG helpers (drawings are in inches, y up; SVG is y down) ──
+      const n3 = v => +(+v).toFixed(3);
+      const X = v => n3(v), Y = v => n3(-v);
+      const svgLine = (a, b, cls, extra) => `<line x1="${X(a[0])}" y1="${Y(a[1])}" x2="${X(b[0])}" y2="${Y(b[1])}" class="${cls}"${extra || ''}/>`;
+      const svgText = (p, s, cls, size, angDeg, anchor) =>
+        `<text x="${X(p[0])}" y="${Y(p[1])}" font-size="${n3(size)}" text-anchor="${anchor || 'middle'}" dominant-baseline="central" class="${cls}"` +
+        (angDeg ? ` transform="rotate(${n3(-angDeg)} ${X(p[0])} ${Y(p[1])})"` : '') + `>${h(s)}</text>`;
+      const svgPoly = (pts, attrs) => `<polygon points="${pts.map(p => X(p[0]) + ',' + Y(p[1])).join(' ')}" ${attrs}/>`;
+      const uprightDeg = a => { let d = a * 180 / Math.PI; while (d > 90) d -= 180; while (d <= -90) d += 180; return d; };
+      const sub2 = (a, b) => [a[0] - b[0], a[1] - b[1]];
+      const len2 = a => Math.hypot(a[0], a[1]);
+
+      // Flat pattern of one piece
+      function pieceSvg(P, opts) {
+        opts = opts || {};
+        const W = P.bw, Hh = P.bh;
+        const fs = Math.max(W, Hh * 0.9, 14) * 0.038;
+        const gap = fs * 1.5, row = fs * 1.35;
+        const dash = ` stroke-dasharray="${n3(fs * 0.55)} ${n3(fs * 0.35)}"`;
+        const tw = s => String(s).length * fs * 0.56;
+        const allPts = [].concat.apply([], P.fills.map(f => f.pts));
+        const parts = [], top = [];
+
+        // Fills, then cut and bend lines
+        P.fills.forEach(f => parts.push(svgPoly(f.pts, `fill="${P.color}" fill-opacity="${f.kind === 'body' ? 0.22 : 0.1}" stroke="none"`)));
+        P.cuts.forEach(([a, b]) => parts.push(svgLine(a, b, 'cut')));
+        P.circles.forEach(c => parts.push(`<circle cx="${X(c.c[0])}" cy="${Y(c.c[1])}" r="${n3(c.r)}" class="${c.line}"${c.line === 'bend' ? dash : ''}/>`));
+        P.bends.forEach(b => {
+          parts.push(svgLine(b.a, b.b, 'bend', dash));
+          if (!b.text) return;
+          const d = sub2(b.b, b.a), L = len2(d);
+          if (L < tw(b.text) * 0.8 + fs) return;
+          let nrm = [-d[1] / L, d[0] / L];
+          const at = b.kind === 'corner' || b.kind === 'seam' ? 0.25 : 0.5;   // fold labels low, clear of the wall name
+          const mid = [b.a[0] + d[0] * at, b.a[1] + d[1] * at];
+          if (b.inside && (nrm[0] * (b.inside[0] - mid[0]) + nrm[1] * (b.inside[1] - mid[1])) < 0) nrm = [-nrm[0], -nrm[1]];
+          top.push(svgText([mid[0] + nrm[0] * fs * 0.75, mid[1] + nrm[1] * fs * 0.75], b.text, 't-bend halo', fs * 0.78, uprightDeg(Math.atan2(d[1], d[0]))));
+        });
+
+        // Wall names (turned with the wall), cap notes
+        P.texts.forEach(t => {
+          if (t.kind === 'note') { top.push(svgText(t.p, t.text, 't-note', fs * 0.8, 0)); return; }
+          let a = t.ang || 0, arrow = '↑';
+          if (Math.cos(a) < -1e-6) { a += Math.PI; arrow = '↓'; }
+          const deg = a * 180 / Math.PI;
+          const sub = P.isCap ? 'front edge ' + (arrow === '↑' ? '↓' : '↑') : P.turned ? 'top edge ' + arrow : '';
+          const room = (t.room || 1e9) * 0.8;   // keep the name inside its wall
+          const big = Math.min(fs * 1.05, room / (t.text.length * 0.7)), small = Math.min(fs * 0.75, room / (sub.length * 0.56 || 1));
+          const g = `<g transform="translate(${X(t.p[0])} ${Y(t.p[1])}) rotate(${n3(-deg)})">` +
+            `<text x="0" y="0" font-size="${n3(big)}" text-anchor="middle" dominant-baseline="central" class="t-face">${h(t.text)}</text>` +
+            (sub ? `<text x="0" y="${n3(big * 0.6 + small * 0.9)}" font-size="${n3(small)}" text-anchor="middle" dominant-baseline="central" class="t-note">${sub}</text>` : '') + `</g>`;
+          parts.push(g);
+        });
+
+        // Openings: centre mark, size, distance to the edges
+        P.marks.forEach(m => {
+          const s = fs * 0.35;
+          parts.push(svgLine([m.p[0] - s, m.p[1]], [m.p[0] + s, m.p[1]], 'lead'), svgLine([m.p[0], m.p[1] - s], [m.p[0], m.p[1] + s], 'lead'));
+          top.push(svgText([m.p[0], m.p[1] - fs * 0.95], m.label, 't-op halo', fs * 0.8, 0));
+        });
+        P.dims.forEach(d => {
+          const v = sub2(d.b, d.a), L = len2(v);
+          if (L < 1e-6) return;
+          const u = [v[0] / L, v[1] / L], nn = [-u[1], u[0]], t = fs * 0.25;
+          parts.push(svgLine(d.a, d.b, 'lead', ` stroke-dasharray="${n3(fs * 0.2)} ${n3(fs * 0.15)}"`));
+          parts.push(svgLine([d.a[0] - nn[0] * t, d.a[1] - nn[1] * t], [d.a[0] + nn[0] * t, d.a[1] + nn[1] * t], 'lead'));
+          const mid = [(d.a[0] + d.b[0]) / 2 + nn[0] * fs * 0.55, (d.a[1] + d.b[1]) / 2 + nn[1] * fs * 0.55];
+          top.push(svgText(mid, F(L, false), 't-op halo', fs * 0.75, uprightDeg(Math.atan2(v[1], v[0]))));
+        });
+
+        // Dimensions: overall, plus running dims along the top and right (square pieces)
+        const dimH = (x1, x2, y, label, extFrom) => {
+          const t = fs * 0.28, out = [];
+          out.push(svgLine([x1, y], [x2, y], 'dim'));
+          [x1, x2].forEach(x => {
+            out.push(svgLine([x - t, y - t], [x + t, y + t], 'dim'));
+            if (extFrom) out.push(svgLine([x, extFrom(x)], [x, y + (y > 0 ? t : -t)], 'dim', ' stroke-opacity=".45"'));
+          });
+          return out.join('');
+        };
+        const dimV = (y1, y2, x, label, extFrom) => {
+          const t = fs * 0.28, out = [];
+          out.push(svgLine([x, y1], [x, y2], 'dim'));
+          [y1, y2].forEach(y => {
+            out.push(svgLine([x - t, y - t], [x + t, y + t], 'dim'));
+            if (extFrom) out.push(svgLine([extFrom(y), y], [x + (x > 0 ? t : -t), y], 'dim', ' stroke-opacity=".45"'));
+          });
+          return out.join('');
+        };
+        const uniq = vals => {
+          const s = vals.slice().sort((a, b) => a - b), out = [];
+          s.forEach(v => { if (!out.length || v - out[out.length - 1] > 1 / 64) out.push(v); });
+          return out;
+        };
+        // overall
+        parts.push(dimH(0, W, -gap, '', x => Math.min.apply(null, allPts.filter(p => Math.abs(p[0] - x) < 1e-3).map(p => p[1]).concat([0])) - fs * 0.2));
+        top.push(svgText([W / 2, -gap - fs * 0.75], F(W, false), 't-dim halo', fs, 0));
+        parts.push(dimV(0, Hh, -gap, '', y => Math.min.apply(null, allPts.filter(p => Math.abs(p[1] - y) < 1e-3).map(p => p[0]).concat([0])) - fs * 0.2));
+        top.push(svgText([-gap - fs * 0.75, Hh / 2], F(Hh, false), 't-dim halo', fs, 90));
+        let rowsX = 0, rowsY = 0;
+        const xs = uniq(allPts.map(p => p[0])), ys = uniq(allPts.map(p => p[1]));
+        const chainX = P.square && xs.length > 2, chainY = P.square && ys.length > 2;
+        if (chainX) {
+          const y0 = Hh + gap;
+          for (let i = 0; i + 1 < xs.length; i++) {
+            const a = xs[i], b = xs[i + 1], lab = F(b - a, false);
+            const r = (b - a) < tw(lab) + fs * 0.3 ? (i % 2 ? 2 : 1) : 0;
+            rowsX = Math.max(rowsX, r);
+            top.push(svgText([(a + b) / 2, y0 + fs * 0.7 + r * row], lab, 't-dim halo', fs * 0.85, 0));
+          }
+          parts.push(svgLine([xs[0], y0], [xs[xs.length - 1], y0], 'dim'));
+          xs.forEach(x => {
+            const t = fs * 0.28, ext = Math.max.apply(null, allPts.filter(p => Math.abs(p[0] - x) < 1 / 64).map(p => p[1]));
+            parts.push(svgLine([x - t, y0 - t], [x + t, y0 + t], 'dim'), svgLine([x, ext + fs * 0.2], [x, y0 + t], 'dim', ' stroke-opacity=".45"'));
+          });
+        }
+        if (chainY) {
+          const x0 = W + gap;
+          for (let i = 0; i + 1 < ys.length; i++) {
+            const a = ys[i], b = ys[i + 1], lab = F(b - a, false);
+            const r = (b - a) < tw(lab) + fs * 0.3 ? (i % 2 ? 2 : 1) : 0;
+            rowsY = Math.max(rowsY, r);
+            top.push(svgText([x0 + fs * 0.7 + r * row, (a + b) / 2], lab, 't-dim halo', fs * 0.85, 90));
+          }
+          parts.push(svgLine([x0, ys[0]], [x0, ys[ys.length - 1]], 'dim'));
+          ys.forEach(y => {
+            const t = fs * 0.28, ext = Math.max.apply(null, allPts.filter(p => Math.abs(p[1] - y) < 1 / 64).map(p => p[0]));
+            parts.push(svgLine([x0 - t, y - t], [x0 + t, y + t], 'dim'), svgLine([ext + fs * 0.2, y], [x0 + t, y], 'dim', ' stroke-opacity=".45"'));
+          });
+        }
+
+        // Lettered marking points (angled pieces)
+        let pts = [];
+        if (!P.square) {
+          const seen = [];
+          allPts.forEach(p => { if (!seen.some(q => Math.abs(q[0] - p[0]) < 1 / 64 && Math.abs(q[1] - p[1]) < 1 / 64)) seen.push(p); });
+          seen.sort((a, b) => (a[1] - b[1]) || (a[0] - b[0]));
+          const cx = W / 2, cy = Hh / 2;
+          pts = seen.map((p, i) => ({ p, name: i < 26 ? String.fromCharCode(65 + i) : 'Z' + (i - 25) }));
+          pts.forEach(q => {
+            const d = sub2(q.p, [cx, cy]), L = len2(d) || 1;
+            parts.push(`<circle cx="${X(q.p[0])}" cy="${Y(q.p[1])}" r="${n3(fs * 0.16)}" class="pt"/>`);
+            top.push(svgText([q.p[0] + d[0] / L * fs * 0.8, q.p[1] + d[1] / L * fs * 0.8], q.name, 't-pt halo', fs * 0.8, 0));
+          });
+        }
+
+        const left = gap + fs * 1.6, bottom = gap + fs * 1.6;
+        const topM = chainX ? gap + fs * 1.3 + rowsX * row : fs * 1.4;
+        const right = chainY ? gap + fs * 1.3 + rowsY * row : fs * 1.4;
+        const vb = [-left, -(Hh + topM), W + left + right, Hh + topM + bottom].map(n3).join(' ');
+        const svg = `<svg class="pl-draw" viewBox="${vb}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${h(P.name)} flat pattern"` +
+          (opts.width ? ` style="width:${opts.width}"` : '') + `>${parts.join('')}${top.join('')}</svg>`;
+        return { svg, pts };
+      }
+
+      // ── 3D view ──
+      const view = { yaw: -0.62, pitch: 0.5 };
+      const hexRgb = hx => [1, 3, 5].map(i => parseInt(hx.slice(i, i + 2), 16));
+      const shade = (hx, k) => 'rgb(' + hexRgb(hx).map(v => Math.round(Math.min(255, v * k))).join(',') + ')';
+      function build3d(M) {
+        const groups = [];
+        const colorOf = {};
+        M.plan.forEach(s => s.faces.forEach(fi => { colorOf[fi] = Eng.COLORS[s.color]; }));
+        const ring = (o, n) => {
+          const g = o.geo, mk = (x, y) => [0, 1, 2].map(i => o.origin[i] + o.ex[i] * x + o.ey[i] * y + o.n[i] * 0.04);
+          if (g.round) return Array.from({ length: n }, (_, k) => { const a = 2 * Math.PI * k / n; return mk(g.ctr[0] + g.rx * Math.cos(a), g.ctr[1] + g.rx * Math.sin(a)); });
+          return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => mk(g.ctr[0] + sx * g.rx, g.ctr[1] + sy * g.ry));
+        };
+        M.faces.forEach(f => {
+          const polys = [{ pts: f.q, color: colorOf[f.i], n: f.n, kind: 'wall' }];
+          M.openingGeom3d.filter(o => o.face === f.key).forEach(o => polys.push({ pts: ring(o, 36), kind: 'hole', n: f.n }));
+          groups.push({ polys, label: f.i === 0 ? 'FRONT' : '' });
+        });
+        ['bottom', 'top'].forEach(end => {
+          const E = M.ends[end], R = end === 'bottom' ? M.B : M.T;
+          if (E.type === 'out' || E.type === 'in') {
+            for (let i = 0; i < 4; i++) {
+              const a = R[i], b = R[(i + 1) % 4], nh = M.faces[i].nh;
+              const dir = E.type === 'out' ? nh : nh.map(v => -v);
+              const e = [0, 1, 2].map(k => b[k] - a[k]), L = Math.hypot(e[0], e[1], e[2]);
+              const u = e.map(v => v / L), s = E.size, c = E.type === 'in' ? s : 0;
+              const pts = [a, b, [0, 1, 2].map(k => b[k] + dir[k] * s - u[k] * c), [0, 1, 2].map(k => a[k] + dir[k] * s + u[k] * c)];
+              groups.push({ polys: [{ pts, color: colorOf[i], n: [0, 0, 1], kind: 'flange', twoSided: true }] });
+            }
+          } else if (E.type === 'cap') {
+            const c = M.capClear / 2, z = end === 'top' ? M.H + 0.02 : -0.02;
+            const x0 = (end === 'top' ? M.ox : 0) - c, y0 = (end === 'top' ? M.oy : 0) - c;
+            const w = (end === 'top' ? M.W2 : M.W1) + 2 * c, d = (end === 'top' ? M.D2 : M.D1) + 2 * c;
+            const C4 = [[x0, y0, z], [x0 + w, y0, z], [x0 + w, y0 + d, z], [x0, y0 + d, z]];
+            const capPolys = [{ pts: C4, color: Eng.COLORS[end === 'top' ? 2 : 3], n: [0, 0, end === 'top' ? 1 : -1], kind: 'cap' }];
+            if (end === 'top') M.openingGeom3d.filter(o => o.face === 'cap').forEach(o => capPolys.push({ pts: ring(o, 36), kind: 'hole', n: [0, 0, 1] }));
+            groups.push({ polys: capPolys });
+            for (let i = 0; i < 4; i++) {
+              const a = C4[i], b = C4[(i + 1) % 4], f = M.faces[i];
+              const sgn = end === 'top' ? -1 : 1, off = f.n.map(v => v * 0.03);
+              const pts = [a, b, [0, 1, 2].map(k => b[k] + sgn * f.ey[k] * E.size + off[k]), [0, 1, 2].map(k => a[k] + sgn * f.ey[k] * E.size + off[k])];
+              groups.push({ polys: [{ pts, color: Eng.COLORS[end === 'top' ? 2 : 3], n: f.n, kind: 'capflange' }] });
+            }
+          }
+        });
+        return groups;
+      }
+      function render3d() {
+        const svg = $('pl3d');
+        if (!model) { svg.innerHTML = ''; return; }
+        const M = model;
+        const groups = M._g3 || (M._g3 = build3d(M));
+        const cx = (Math.min(0, M.ox) + Math.max(M.W1, M.ox + M.W2)) / 2, cyy = (Math.min(0, M.oy) + Math.max(M.D1, M.oy + M.D2)) / 2, cz = M.H / 2;
+        const ext = Math.max(M.ends.bottom.size, M.ends.top.size, 0);
+        const R = 0.5 * Math.hypot(Math.max(M.W1, M.ox + M.W2) - Math.min(0, M.ox) + 2 * ext,
+          Math.max(M.D1, M.oy + M.D2) - Math.min(0, M.oy) + 2 * ext, M.H + 2 * ext);
+        const cyw = Math.cos(view.yaw), syw = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
+        const rot = v => { const x1 = v[0] * cyw - v[1] * syw, y1 = v[0] * syw + v[1] * cyw; return [x1, y1 * cp - v[2] * sp, v[2] * cp + y1 * sp]; };
+        const pr = p => { const r = rot([p[0] - cx, p[1] - cyy, p[2] - cz]); return [r[0], -r[2], r[1]]; };
+        const L = [-0.45, -0.75, 0.55], Ll = Math.hypot(L[0], L[1], L[2]);
+        const items = groups.map(g => {
+          const pp = g.polys[0].pts.map(pr);
+          return { g, depth: pp.reduce((s, p) => s + p[2], 0) / pp.length };
+        }).sort((a, b) => b.depth - a.depth);
+        const out = [];
+        items.forEach(({ g }) => g.polys.forEach(pl => {
+          const pts = pl.pts.map(pr);
+          const nd = rot(pl.n)[1];   // < 0: faces the viewer
+          const facing = nd < 0;
+          let lit = (pl.n[0] * L[0] + pl.n[1] * L[1] + pl.n[2] * L[2]) / Ll;
+          if (!facing) lit = -lit;
+          const k = 0.62 + 0.45 * Math.max(0, lit);
+          const ptsAttr = pts.map(p => n3(p[0]) + ',' + n3(p[1])).join(' ');
+          if (pl.kind === 'hole') {
+            out.push(`<polygon points="${ptsAttr}" fill="#0b0f14" fill-opacity="${facing ? 0.85 : 0.55}" stroke="#0b0f14" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
+          } else {
+            const inside = !facing && !pl.twoSided && pl.kind === 'wall';
+            out.push(`<polygon points="${ptsAttr}" fill="${shade(pl.color, inside ? k * 0.62 : k)}" fill-opacity="${inside ? 1 : 0.94}" stroke="rgba(0,0,0,.55)" stroke-width="1" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`);
+          }
+          if (pl.kind === 'wall' && g.label && facing) {
+            const c = pl.pts.reduce((s, p) => [s[0] + p[0] / 4, s[1] + p[1] / 4, s[2] + p[2] / 4], [0, 0, 0]);
+            const q = pr(c);
+            out.push(`<text x="${n3(q[0])}" y="${n3(q[1])}" font-size="${n3(R * 0.075)}" text-anchor="middle" dominant-baseline="central" fill-opacity=".55">${g.label}</text>`);
+          }
+        }));
+        // Size labels on the edges nearest the viewer
+        const B = M.B, T = M.T, fsz = R * 0.085;
+        const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+        const lab = (a, b, push, text) => {
+          const m = mid(a, b), p = pr([m[0] + push[0], m[1] + push[1], m[2] + push[2]]);
+          out.push(`<text x="${n3(p[0])}" y="${n3(p[1])}" font-size="${n3(fsz)}" text-anchor="middle" dominant-baseline="central" class="halo">${h(text)}</text>`);
+        };
+        const nearer = (e1, e2) => (pr(mid(e1[0], e1[1]))[2] <= pr(mid(e2[0], e2[1]))[2] ? e1 : e2);
+        const off = R * 0.13;
+        const wE = nearer([B[0], B[1], 0], [B[3], B[2], 2]), dE = nearer([B[1], B[2], 1], [B[0], B[3], 3]);
+        const pushOf = (fi, zf) => { const nh = M.faces[fi].nh; return [nh[0] * off, nh[1] * off, zf * off * 0.5]; };
+        lab(wE[0], wE[1], pushOf(wE[2], -1), F(M.W1));
+        lab(dE[0], dE[1], pushOf(dE[2], -1), F(M.D1));
+        let vi = 0, best = Infinity;
+        for (let i = 0; i < 4; i++) { const d = pr(mid(B[i], T[i]))[2]; if (d < best) { best = d; vi = i; } }
+        const na = M.faces[vi].nh, nb = M.faces[(vi + 3) % 4].nh;
+        lab(B[vi], T[vi], [(na[0] + nb[0]) * off * 0.8, (na[1] + nb[1]) * off * 0.8, 0], F(M.H));
+        if (M.trans) {
+          const tw = nearer([T[0], T[1], 0], [T[3], T[2], 2]), td = nearer([T[1], T[2], 1], [T[0], T[3], 3]);
+          lab(tw[0], tw[1], pushOf(tw[2], 1), F(M.W2));
+          lab(td[0], td[1], pushOf(td[2], 1), F(M.D2));
+        }
+        svg.setAttribute('viewBox', [-1.28 * R, -1.12 * R, 2.56 * R, 2.24 * R].map(n3).join(' '));
+        svg.innerHTML = out.join('');
+      }
+      (function drag3d() {
+        const svg = $('pl3d');
+        let last = null;
+        svg.addEventListener('pointerdown', e => { last = [e.clientX, e.clientY]; try { svg.setPointerCapture(e.pointerId); } catch (_) {} });
+        svg.addEventListener('pointermove', e => {
+          if (!last) return;
+          view.yaw += (e.clientX - last[0]) * 0.012;
+          view.pitch = Math.max(-0.35, Math.min(1.45, view.pitch + (e.clientY - last[1]) * 0.01));
+          last = [e.clientX, e.clientY];
+          render3d();
+        });
+        const end = () => { last = null; };
+        svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+        $('pl3dReset').addEventListener('click', () => { view.yaw = -0.62; view.pitch = 0.5; render3d(); });
+      })();
+
+      // ── Results ──
+      const SHORT = { 'Front': 'Front', 'Back': 'Back', 'Right side': 'Side', 'Left side': 'Side', 'Front + right side': 'L-piece',
+        'Back + left side': 'L-piece', 'Top cap': 'Top cap', 'Bottom cap': 'Bottom cap' };
+      const shortOf = g => Array.from(new Set(g.names.map(n => SHORT[n] || 'Wrap'))).join(' / ');
+
+      function bendSummary(P) {
+        const by = {};
+        P.bends.forEach(b => {
+          if (!b.text) return;
+          const what = b.kind === 'corner' ? 'Corner folds' : b.kind === 'seam' ? 'Seam flanges' : b.kind === 'cap' ? 'Cap flanges'
+            : b.end === 'bottom' ? 'Bottom flange' : 'Top flange';
+          (by[what] = by[what] || new Set()).add(b.text);
+        });
+        const out = Object.keys(by).map(k => `<li><b>${k}:</b> ${Array.from(by[k]).join(', ')}</li>`);
+        if (P.circles.some(c => c.line === 'bend') || P.marks.some(m => /tabs/.test(m.label))) out.push('<li><b>Opening tabs:</b> OUT 90°</li>');
+        if (P.hasSlit) out.push('<li>Snip the slits at the corner folds down to the bend line before bending.</li>');
+        else if (P.hasNotch) out.push('<li>Cut the corner notches out before bending.</li>');
+        return out.join('');
+      }
+
+      function render() {
+        const msg = $('plMsg');
+        markBad();
+        const M = Eng.compute(cfg);
+        if (M.errs.length) {
+          model = null;
+          msg.className = 'pl-msg err';
+          msg.innerHTML = '<b>Fix these to see the layout:</b><ul>' + M.errs.map(e => '<li>' + h(e) + '</li>').join('') + '</ul>';
+          ['plSummary', 'plPieces', 'plSheets', 'plSteps'].forEach(id => { $(id).innerHTML = ''; });
+          $('pl3dCard').hidden = true;
+          return;
+        }
+        model = M;
+        $('pl3dCard').hidden = false;
+        msg.className = 'pl-msg';
+        msg.innerHTML = M.warns.length ? '<b>Check:</b><ul>' + M.warns.map(e => '<li>' + h(e) + '</li>').join('') + '</ul>' : '';
+        render3d();
+        $('pl3dLegend').innerHTML = M.groups.map(g => `<span><i class="pl-chip" style="background:${g.piece.color}"></i>${h(g.title)}${g.qty > 1 ? ' ×' + g.qty : ''}</span>`).join('');
+
+        // Sheets
+        const items = [];
+        M.groups.forEach((g, gi) => { for (let i = 0; i < g.qty; i++) items.push({ w: g.piece.bw, h: g.piece.bh, g, gi }); });
+        const pk = Eng.pack(items, M.sheetW, M.sheetL);
+        const totalPieces = items.length;
+        const used = items.reduce((s, it) => s + it.w * it.h, 0);
+        const pct = pk.sheets.length ? Math.round(100 * used / (pk.sheets.length * M.sheetW * M.sheetL)) : 0;
+
+        $('plSummary').innerHTML = `<div class="pl-card"><div class="pl-sum">
+            <div class="pl-stat"><b>${totalPieces} piece${totalPieces === 1 ? '' : 's'}</b><small>${h(M.groups.map(g => (g.qty > 1 ? g.qty + ' × ' : '') + shortOf(g).toLowerCase()).join(', '))}</small></div>
+            <div class="pl-stat"><b>${pk.sheets.length + pk.tooBig.length} sheet${pk.sheets.length + pk.tooBig.length === 1 ? '' : 's'}</b><small>${F(M.sheetW, false)} × ${F(M.sheetL, false)}${pk.sheets.length ? ', ' + pct + '% used' : ''}</small></div>
+            <div class="pl-stat"><b>≈ ${M.screws} screws</b><small>#8 × 1/2″, one every ${F(M.screwGap)}</small></div>
+            <div class="pl-stat"><b>≈ ${Math.ceil(M.sealLen / 12)} ft</b><small>of seams to tape or seal</small></div>
+          </div></div>`;
+
+        // Piece cards
+        const legend = `<div class="pl-legend"><span><i class="pl-key"></i>Cut</span><span><i class="pl-key bend"></i>Bend</span>
+          <span><b>IN</b> = toward the inside of the plenum</span><span>Drawn from the outside</span></div>`;
+        $('plPieces').innerHTML = M.groups.map((g, gi) => {
+          const P = g.piece, d = pieceSvg(P);
+          const table = d.pts.length ? `<details class="pl-pts"><summary>Marking points: across and up from the bottom-left corner of the blank</summary>
+              <table><thead><tr><th>Point</th><th>Across</th><th>Up</th></tr></thead><tbody>${d.pts.map(q => `<tr><td><b>${q.name}</b></td><td>${F(q.p[0])}</td><td>${F(q.p[1])}</td></tr>`).join('')}</tbody></table></details>` : '';
+          return `<div class="pl-card">
+              <div class="pl-card-h"><h4><i class="pl-chip" style="background:${P.color}"></i>${h(g.title)}</h4>
+                <span class="pl-qty">Make ${g.qty}</span>
+                <button type="button" class="mini-btn pl-ghost" data-zoom-piece="${gi}" aria-label="Enlarge ${h(g.title)}"><i class="fas fa-magnifying-glass-plus"></i>&nbsp;Zoom</button></div>
+              <div class="pl-blank">Cut a blank <b>${F(P.bw)} × ${F(P.bh)}</b></div>
+              <div data-zoom-piece="${gi}">${d.svg}</div>
+              ${legend}
+              <ul class="pl-bends">${bendSummary(P)}</ul>
+              ${table}
+            </div>`;
+        }).join('');
+
+        // Sheet layout
+        const sheetSvgs = pk.sheets.map((s, si) => {
+          const SL = M.sheetL, SW = M.sheetW, fs = SL * 0.022;
+          const parts = [`<rect x="0" y="${-SW}" width="${n3(SL)}" height="${n3(SW)}" fill="rgba(127,127,127,.12)" stroke="var(--mute)" stroke-width="1" vector-effect="non-scaling-stroke"/>`];
+          s.items.forEach(pl => {
+            const P = pl.it.g.piece, bh = P.bh;
+            const map = pl.rot ? (p => [pl.x + bh - p[1], pl.y + p[0]]) : (p => [pl.x + p[0], pl.y + p[1]]);
+            P.fills.forEach(f => parts.push(svgPoly(f.pts.map(map), `fill="${P.color}" fill-opacity="${f.kind === 'body' ? 0.55 : 0.35}" stroke="none"`)));
+            P.cuts.forEach(([a, b]) => parts.push(svgLine(map(a), map(b), 'cut')));
+            const c = [pl.x + pl.w / 2, pl.y + pl.h / 2], f2 = Math.min(fs, pl.w / 7, pl.h / 3.2);
+            parts.push(svgText([c[0], c[1] + f2 * 0.65], shortOf(pl.it.g), 'halo', f2, 0));
+            parts.push(svgText([c[0], c[1] - f2 * 0.65], F(P.bw, false) + ' × ' + F(P.bh, false), 'halo', f2 * 0.8, 0));
+          });
+          return `<div class="pl-mute">Sheet ${si + 1} of ${pk.sheets.length}: ${s.items.length} blank${s.items.length === 1 ? '' : 's'}</div>
+            <svg class="pl-sheet pl-draw" style="cursor:default;max-height:none" viewBox="${n3(-fs * 0.5)} ${n3(-SW - fs * 0.5)} ${n3(SL + fs)} ${n3(SW + fs)}" role="img" aria-label="Sheet ${si + 1} layout">${parts.join('')}</svg>`;
+        }).join('');
+        $('plSheets').innerHTML = `<div class="pl-card"><div class="pl-card-h"><h4>Sheet layout</h4><span class="pl-mute">${F(M.sheetW, false)} × ${F(M.sheetL, false)} sheets</span></div>
+          ${pk.tooBig.length ? `<div class="pl-msg err">${pk.tooBig.length} blank${pk.tooBig.length === 1 ? ' is' : 's are'} bigger than the sheet. Pick 4 panels or a bigger sheet in Shop settings.</div>` : ''}
+          ${sheetSvgs}
+          <p class="pl-hint" style="margin-bottom:0">Blanks are packed as rectangles, so there is offcut around angled pieces. Turn pieces to suit the grain or a factory edge.</p></div>`;
+
+        $('plSteps').innerHTML = `<div class="pl-card pl-steps"><div class="pl-card-h"><h4>How to make it with hand tools</h4></div>${stepsHtml(M)}</div>`;
+      }
+
+      function stepsHtml(M) {
+        const f = x => Eng.fmt(x, M.prec);
+        const ops = M.openings, longBends = M.build !== 'panels4';
+        const hasRound = ops.some(op => op.o.kind === 'round'), hasTabs = ops.some(op => op.o.tabs);
+        const anyNotch = M.pieces.some(P => P.hasNotch), anySlit = M.pieces.some(P => P.hasSlit);
+        const flanged = ['bottom', 'top'].filter(e => M.ends[e].type === 'out' || M.ends[e].type === 'in');
+        const caps = ['top', 'bottom'].filter(e => M.ends[e].type === 'cap');
+        const tools = [
+          'Tape measure, square, straight edge, and a marker or scribe',
+          'Aviation snips, left and right cut',
+          'Hand seamer',
+          longBends && 'Two straight 2×4s or lengths of angle iron and 2 clamps, for the long corner bends',
+          ops.length && 'Drill and a 1/2″ bit to start the opening cuts' + (hasRound ? '. Trace round holes with a compass or around the collar.' : ''),
+          'Drill/driver with a 1/4″ nut driver and about ' + M.screws + ' #8 × 1/2″ zip screws',
+          'Foil tape or duct mastic',
+          'Gloves and safety glasses'
+        ].filter(Boolean);
+        const steps = [];
+        steps.push('Mark the blanks on the sheet (see <b>Sheet layout</b>). Measure from a factory edge and square every corner. A blank that is out of square makes a twisted plenum.');
+        steps.push('Cut the blanks out with snips, keeping the cut on the waste side of the line.');
+        steps.push('Mark the bend lines (dashed) on each piece' + (M.pieces.some(P => !P.square) ? '. On the angled pieces, mark the lettered points from the table and join them with the straight edge' : '') + '. Mark on the outside face, the side the drawings show.');
+        if (anyNotch) steps.push('Cut out the corner notches' + (anySlit ? ' and snip the slits at the corner folds down to the bend line' : '') + '. Do this before you bend anything.');
+        if (ops.length) steps.push('Cut the openings while the piece is flat. Drill a starter hole inside the line, then cut with snips.' + (hasTabs ? ' For tabs, cut the inner line, then snip out to the dashed line: straight out on round holes, corner to corner on rectangles.' : ''));
+        if (flanged.length) steps.push('Bend the ' + flanged.join(' and ') + ' flanges with the hand seamer. Take small bites along the line: go to about 45° the whole way, then go back and finish the bend.' + (M.trans ? ' On a transition not every bend is 90°: each bend line shows its angle.' : ''));
+        steps.push(M.build === 'panels4' ? 'Bend the seam flanges on the front and back pieces IN 90°, toward the inside.' : 'Bend the seam flange at the end of each piece IN, toward the inside.');
+        if (longBends) steps.push('Fold the long corner bends. Clamp the piece between the 2×4s with the bend line right at their edge, fold it over by hand, then finish it with the hand seamer.' + (M.trans ? ' Bend each corner to the angle shown, not just to 90°.' : ''));
+        if (hasTabs) steps.push('Bend the tabs on the openings OUT 90°.');
+        caps.forEach(e => steps.push('Bend the ' + e + ' cap flanges ' + (e === 'top' ? 'down' : 'up') + (M.trans ? ' to the angles shown.' : ' 90°.')));
+        steps.push(M.build === 'panels4' ? 'Stand the front and back up and set the sides against the seam flanges, with the flanges inside and the edges flush.'
+          : M.build === 'l2' ? 'Fit the two L-pieces together so each seam flange tucks inside the other piece.'
+            : 'Close the wrap so the seam flange tucks inside the front.');
+        steps.push('Clamp each seam and check the plenum is square: the two diagonals across an open end should match. Then drive a screw every ' + f(M.screwGap) + ' or so, 1/2″ in from the edge, through the outside into the flange.');
+        caps.forEach(e => steps.push('Slip the ' + e + ' cap on, flanges outside the walls, and screw through the flanges into the walls.'));
+        if (ops.some(op => op.o.kind === 'round' && !op.o.tabs)) steps.push('Fit the start collars in the round holes and bend their tabs over inside.');
+        steps.push('Seal every seam' + (caps.length ? ' and the cap edges' : '') + ' with foil tape or mastic.');
+        const bot = M.ends.bottom.type;
+        if (bot === 'plain') steps.push('Set it over the furnace flanges and screw through the plenum into them.');
+        else if (bot === 'out') steps.push('Set it on the furnace and screw down through the bottom flange.');
+        else if (bot === 'in') steps.push('Set it in place and screw through the bottom flange into the furnace or frame.');
+        return `<h5>Tools</h5><ul>${tools.map(t => '<li>' + t + '</li>').join('')}</ul><h5>Steps</h5><ol>${steps.map(s => '<li>' + s + '</li>').join('')}</ol>`;
+      }
+
+      // ── Bigger view of one pattern ──
+      let zoomLevel = 1, zoomGroup = -1;
+      function drawZoom() {
+        if (!model || !model.groups[zoomGroup]) return;
+        const g = model.groups[zoomGroup];
+        $('plZoomTitle').textContent = g.title + ' (make ' + g.qty + ')';
+        $('plZoomBody').innerHTML = pieceSvg(g.piece, { width: (100 * zoomLevel) + '%' }).svg;
+      }
+      $('plPieces').addEventListener('click', e => {
+        const t = e.target.closest('[data-zoom-piece]'); if (!t) return;
+        zoomGroup = +t.dataset.zoomPiece; zoomLevel = 1;
+        drawZoom();
+        $('plZoom').hidden = false;
+      });
+      $('plZoom').addEventListener('click', e => {
+        const z = e.target.closest('[data-zoom]'); if (!z) return;
+        zoomLevel = Math.max(1, Math.min(4, zoomLevel + +z.dataset.zoom));
+        drawZoom();
+      });
+      $('plZoomClose').addEventListener('click', () => { $('plZoom').hidden = true; });
+
+      // ── Open / close ──
+      function open() {
+        syncForm();
+        modal.classList.add('show'); modal.setAttribute('aria-hidden', 'false');
+        render();
+      }
+      function close() {
+        $('plZoom').hidden = true;
+        modal.classList.remove('show'); modal.setAttribute('aria-hidden', 'true');
+        try { store.setItem(DRAFT, JSON.stringify({ cfg, loadedId })); } catch (e) {}
+      }
+      $('plCloseBtn').addEventListener('click', close);
+      modal.addEventListener('click', e => { if (e.target === modal) close(); });
+      document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape' || !modal.classList.contains('show')) return;
+        if (!$('plZoom').hidden) $('plZoom').hidden = true; else close();
+      });
+      window.openPlenum = open;
+    })();
+    </script>
+
     <!-- ═══ Layout: More sheet, colour scheme picker, keyboard handling ═══ -->
     <script type="text/x-after-store">
     (function () {
@@ -15714,6 +17131,10 @@
       $('moreRedTag').addEventListener('click', () => {
         closeMore();
         if (typeof window.openRedTags === 'function') window.openRedTags();
+      });
+      $('morePlenum').addEventListener('click', () => {
+        closeMore();
+        if (typeof window.openPlenum === 'function') window.openPlenum();
       });
 
       // Colour scheme picker
