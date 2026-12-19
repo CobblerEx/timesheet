@@ -2101,6 +2101,29 @@
       .pl-hint { font-size:.76rem; color:var(--mute); margin:.1rem 0 .7rem; line-height:1.35; }
       .pl-hint b { color:var(--ink2); font-weight:600; }
       .pl-hint-side { margin:1.35rem 0 .55rem; }
+      .pl-plan { background:var(--sf2); border:1px solid rgba(var(--hl-rgb),.08); border-radius:10px; padding:.5rem .6rem .6rem; margin:.1rem 0 .8rem; }
+      .pl-plan-h { font-size:.78rem; font-weight:700; color:var(--ink2); margin-bottom:.25rem; }
+      .pl-plan svg { width:100%; height:auto; max-height:240px; display:block; }
+      .pl-plan .p-bot { fill:rgba(var(--hl-rgb),.06); stroke:var(--ink2); stroke-width:1.5px; vector-effect:non-scaling-stroke; }
+      .pl-plan .p-top { fill:rgba(var(--acc-rgb),.22); stroke:var(--acc); stroke-width:1.5px; vector-effect:non-scaling-stroke; }
+      .pl-plan .p-ref-b { stroke:var(--ink); stroke-width:4px; stroke-linecap:round; vector-effect:non-scaling-stroke; }
+      .pl-plan .p-ref-t { stroke:var(--acc); stroke-width:4px; stroke-linecap:round; vector-effect:non-scaling-stroke; }
+      .pl-plan .p-sh { stroke:var(--info-tx); stroke-width:2px; vector-effect:non-scaling-stroke; }
+      .pl-plan .p-ext { stroke:var(--mute); stroke-width:1px; vector-effect:non-scaling-stroke; }
+      .pl-plan .p-head { fill:var(--info-tx); }
+      .pl-plan text { font-family:inherit; font-weight:700; }
+      .pl-plan .t-sh { fill:var(--info-tx); }
+      .pl-plan .t-lbl { fill:var(--mute); letter-spacing:.08em; }
+      .pl-plan .t-top { fill:var(--acc-hi); letter-spacing:.08em; }
+      .pl-plan .halo { paint-order:stroke; stroke:var(--sf2); stroke-width:.3em; stroke-linejoin:round; }
+      .pl-plan-key { display:flex; gap:.9rem; flex-wrap:wrap; font-size:.74rem; color:var(--mute); margin-top:.3rem; }
+      .pl-plan-key i { display:inline-block; width:16px; height:10px; border-radius:2px; margin-right:.3rem; vertical-align:-1px; }
+      .pl-plan-key .k-bot { border:2px solid var(--ink2); background:rgba(var(--hl-rgb),.06); }
+      .pl-plan-key .k-top { border:2px solid var(--acc); background:rgba(var(--acc-rgb),.22); }
+      .pl-plan-key .k-sh { height:0; border-top:2px solid var(--info-tx); border-radius:0; vertical-align:3px; }
+      .pl-plan-text { font-size:.8rem; color:var(--ink2); line-height:1.4; margin-top:.4rem; }
+      .pl-plan-text p { margin:.25rem 0 0; }
+      .pl-plan-text b { color:var(--info-tx); }
       .pl-ghost { background:var(--sf2); color:var(--ink); border:1px solid rgba(var(--hl-rgb),.14); }
       .pl-saved { display:flex; gap:.4rem; align-items:center; margin-bottom:.3rem; }
       .pl-saved select { flex:1; min-width:0; margin:0; }
@@ -2464,8 +2487,14 @@
                   </label>
                 </div>
                 <div class="form-row">
-                  <label id="plOXWrap" hidden>Top's left edge, in from the bottom's left edge <input type="text" id="plOX" data-k="ox" placeholder="0"></label>
-                  <label id="plOYWrap" hidden>Top's front edge, back from the bottom's front edge <input type="text" id="plOY" data-k="oy" placeholder="0"></label>
+                  <label id="plOXWrap" hidden>Left / right shift <input type="text" id="plOX" data-k="ox" placeholder="0"></label>
+                  <label id="plOYWrap" hidden>Front / back shift <input type="text" id="plOY" data-k="oy" placeholder="0"></label>
+                </div>
+                <div class="pl-plan">
+                  <div class="pl-plan-h">Where the top sits, looking down from above</div>
+                  <svg id="plPlan" role="img" aria-label="Top and bottom of the plenum seen from above"></svg>
+                  <div class="pl-plan-key"><span><i class="k-bot"></i>Bottom</span><span><i class="k-top"></i>Top</span><span><i class="k-sh"></i>Shift</span></div>
+                  <div id="plPlanText" class="pl-plan-text"></div>
                 </div>
               </div>
 
@@ -16937,9 +16966,72 @@
         return out.join('');
       }
 
+      // ── Transition: where the top sits, seen from above, with the two shifts drawn in ──
+      function renderTopPlan() {
+        const svg = $('plPlan'), txt = $('plPlanText');
+        if (cfg.shape !== 'transition') return;
+        const W1 = Eng.parseLen(cfg.w), D1 = Eng.parseLen(cfg.d), W2 = Eng.parseLen(cfg.tw), D2 = Eng.parseLen(cfg.td);
+        if (![W1, D1, W2, D2].every(v => v > 0)) {
+          svg.innerHTML = ''; svg.removeAttribute('viewBox');
+          txt.innerHTML = '<p>Enter the bottom and top sizes to see where the top sits.</p>';
+          return;
+        }
+        const shiftOf = (al, flushLo, flushHi, raw, big, small) =>
+          al === flushLo ? 0 : al === flushHi ? big - small : al === 'custom' ? Eng.parseLen(raw) : (big - small) / 2;
+        const ox = shiftOf(cfg.ax, 'left', 'right', cfg.ox, W1, W2), oy = shiftOf(cfg.ay, 'front', 'back', cfg.oy, D1, D2);
+        const sx = isFinite(ox) ? ox : (W1 - W2) / 2, sy = isFinite(oy) ? oy : (D1 - D2) / 2;   // drawn centred until it can be read
+        const x0 = Math.min(0, sx), x1 = Math.max(W1, sx + W2), y0 = Math.min(0, sy), y1 = Math.max(D1, sy + D2);
+        const fs = Math.max(x1 - x0, y1 - y0, 8) * 0.055, pad = fs * 1.2;
+        const flat = v => Math.abs(v) < 1 / 64;
+        const parts = [];
+        const rect = (x, y, w, d, cls) => svgPoly([[x, y], [x + w, y], [x + w, y + d], [x, y + d]], `class="${cls}"`);
+        const head = (p, dir) => {   // arrowhead at p pointing along dir
+          const l = Math.hypot(dir[0], dir[1]) || 1, u = [dir[0] / l, dir[1] / l], n = [-u[1], u[0]], a = fs * 0.5, b = fs * 0.28;
+          return svgPoly([p, [p[0] - u[0] * a + n[0] * b, p[1] - u[1] * a + n[1] * b], [p[0] - u[0] * a - n[0] * b, p[1] - u[1] * a - n[1] * b]], 'class="p-head"');
+        };
+        const dash = ` stroke-dasharray="${n3(fs * 0.25)} ${n3(fs * 0.2)}"`;
+        parts.push(rect(0, 0, W1, D1, 'p-bot'), rect(sx, sy, W2, D2, 'p-top'));
+        // The edges each shift is measured between
+        parts.push(svgLine([0, 0], [0, D1], 'p-ref-b'), svgLine([0, 0], [W1, 0], 'p-ref-b'));
+        parts.push(svgLine([sx, sy], [sx, sy + D2], 'p-ref-t'), svgLine([sx, sy], [sx + W2, sy], 'p-ref-t'));
+        parts.push(svgText([sx + W2 / 2, sy + D2 / 2], 'TOP', 't-top halo', Math.min(fs, W2 / 3.2, D2 / 1.4), 0));
+        parts.push(svgText([W1 / 2, y0 - fs * 1.1], 'FRONT', 't-lbl', fs * 0.85, 0));
+        // Left / right shift: bottom's left edge → top's left edge
+        let padL = pad;
+        if (!flat(sx)) {
+          const y = sy + D2 / 2, lab = F(Math.abs(sx), false), labW = lab.length * fs * 0.55;
+          if (y > D1 || y < 0) parts.push(svgLine([0, Math.max(0, Math.min(D1, y))], [0, y], 'p-ext', dash));
+          parts.push(svgLine([0, y], [sx, y], 'p-sh'), head([sx, y], [sx, 0]));
+          if (Math.abs(sx) > labW + fs * 0.6) parts.push(svgText([sx / 2, y + fs * 0.75], lab, 't-sh halo', fs * 0.9, 0));
+          else {   // too short to hold its number: put it outside, to the left
+            parts.push(svgText([Math.min(0, sx) - fs * 0.35, y], lab, 't-sh halo', fs * 0.9, 0, 'end'));
+            padL = pad + labW + fs * 0.4;
+          }
+        }
+        // Front / back shift: bottom's front edge → top's front edge
+        if (!flat(sy)) {
+          const x = sx + W2 / 2;
+          if (x > W1 || x < 0) parts.push(svgLine([Math.max(0, Math.min(W1, x)), 0], [x, 0], 'p-ext', dash));
+          parts.push(svgLine([x, 0], [x, sy], 'p-sh'), head([x, sy], [0, sy]));
+          parts.push(svgText([x + fs * 0.45, sy / 2], F(Math.abs(sy), false), 't-sh halo', fs * 0.9, 0, 'start'));
+        }
+        svg.setAttribute('viewBox', [x0 - padL, -(y1 + pad), x1 - x0 + padL + pad, y1 - y0 + pad * 2 + fs * 1.6].map(n3).join(' '));
+        svg.innerHTML = parts.join('');
+        const say = (v, edge, inWord, outWord) => !isFinite(v)
+          ? `Type how far the top's ${edge} edge sits ${inWord} from the bottom's ${edge} edge.`
+          : flat(v) ? `The top's ${edge} edge is flush with the bottom's ${edge} edge.`
+            : v > 0 ? `The top's ${edge} edge is ${F(v)} ${inWord} from the bottom's ${edge} edge.`
+              : `The top's ${edge} edge hangs ${F(-v)} ${outWord} the bottom's ${edge} edge.`;
+        txt.innerHTML =
+          `<p><b>Left / right shift ${isFinite(ox) ? F(ox) : '?'}:</b> ${say(ox, 'left', 'in', 'out past')}</p>` +
+          `<p><b>Front / back shift ${isFinite(oy) ? F(oy) : '?'}:</b> ${say(oy, 'front', 'back', 'out in front of')}</p>` +
+          `<p class="pl-mute">Pick <b style="color:inherit">Shift by…</b> to type these numbers yourself. A minus number moves the top out past the bottom.</p>`;
+      }
+
       function render() {
         const msg = $('plMsg');
         markBad();
+        renderTopPlan();
         const M = Eng.compute(cfg);
         if (M.errs.length) {
           model = null;
