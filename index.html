@@ -16727,7 +16727,7 @@
       const h = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       const DEFAULTS = {
         shape: 'straight', w: '21', d: '20', h: '24', tw: '20', td: '8', ax: 'center', ay: 'center', ox: '', oy: '',
-        build: 'panels4', seam: '1', botType: 'plain', botSize: '1', topType: 'cap', topSize: '1', openings: [],
+        build: 'panels4', seam: '1', botType: 'out', botSize: '1', topType: 'plain', topSize: '1', openings: [],
         sheet: '36x96', sheetW: '36', sheetL: '96', prec: '16', screwGap: '6', capClear: '1/8', tab: '1'
       };
       const clone = o => JSON.parse(JSON.stringify(o));
