@@ -496,6 +496,8 @@
       .jc-row button.jc-mini:hover, .jc-row button.jc-mini:active { color:var(--acc); border-color:var(--acc); box-shadow:none; transform:none; }
       .jc-add-row { display:flex; gap:.45rem; margin-top:.6rem; }
       .jc-field { position:relative; flex:1; min-width:0; }
+      .jc-bg-row { display:flex; align-items:center; gap:.45rem; margin:.5rem 0 0; font-size:.82rem; color:var(--mute); flex-wrap:wrap; }
+      .jc-bg-row select { margin:0; flex:1; min-width:150px; min-height:38px; font-size:.88rem; padding:.35rem .5rem; }
       .jc-field input { margin:0; width:100%; }
       .jc-add-row button { margin:0; min-height:40px; padding:.4rem .9rem; }
       #jcStatus { font-size:.85rem; margin-top:.5rem; min-height:1.1em; color:var(--mute); }
@@ -2972,6 +2974,9 @@
           <div class="tasks-panel-body" id="jcPanelBody" style="display:none;">
             <p class="jc-hint">Type the job, tick what you did, and AI writes a short description for you.</p>
             <div class="jc-field"><input type="text" id="jcJob" placeholder="e.g. Rooftop unit – install new heat exchanger" autocomplete="off"></div>
+            <label class="jc-bg-row"><span>Background from Tasks:</span>
+              <select id="jcEquip" aria-label="Equipment type to use as background"><option value="">Auto</option></select>
+            </label>
             <div class="jc-btn-row">
               <button type="button" id="jcSuggestBtn">✨ Suggest steps</button>
               <select id="jcSavedSel" aria-label="Saved checklists"><option value="">Saved checklists…</option></select>
@@ -7137,6 +7142,26 @@
       });
       tasksEquipSel.addEventListener('change', renderSavedCustomChips);
       tasksWorkSel.addEventListener('change', renderSavedCustomChips);
+
+      // Read-only view of the task library for other tools (Job Checklist uses
+      // it as background so AI writes the way you do).
+      window.AppTasks = {
+        data: TASK_DATA,
+        // Equipment chosen in the Tasks panel, or queued by the Job Type pick
+        current() {
+          const equip = tasksEquipSel.value || tasksEquipSel._pendingEquip || '';
+          return equip && TASK_DATA[tasksActiveCat] && TASK_DATA[tasksActiveCat].equipment[equip] ? { cat: tasksActiveCat, equip } : null;
+        },
+        // Your saved custom tasks for an equipment type (every work type)
+        saved(cat, equip) {
+          const all = getSavedCustomTasks(), out = [];
+          Object.keys(all).forEach(k => {
+            const [c, e] = k.split('||');
+            if (c === cat && e === equip) (all[k] || []).forEach(t => { if (!out.some(o => o.label === t.label)) out.push(t); });
+          });
+          return out;
+        }
+      };
       // ─────────────────────────────────────────────────────────────────────
 
       function parseDateFromMdy(mdy) {
@@ -19524,13 +19549,101 @@
       let rows = [];
       let lastWritten = '';
       const readJson = (k, d) => { try { return JSON.parse(store.getItem(k) || '') || d; } catch (e) { return d; } };
+      // ── Background from the Tasks Performed library ──
+      // The job's equipment type is picked (this box, else the Tasks panel /
+      // Job Type, else words in the job), and its tasks go to AI as background
+      // so steps and descriptions use your own wording and know-how.
+      const equipSel = $('jcEquip');
+      const BG_ALIASES = [
+        [/\brtus?\b|roof ?tops?/g, ' rooftop unit '], [/\ba\/c\b|\bac\b|air ?condition\w*/g, ' air conditioner '],
+        [/\bhwt\b|hot water (tank|heater)|tankless/g, ' water heater '], [/ductless|mini ?-?splits?/g, ' mini-split '],
+        [/walk ?-?ins?\b/g, ' walk-in '], [/reach ?-?ins?\b/g, ' reach-in '], [/\b636\b/g, ' furnace swap 636 '],
+        [/\bboilers?\b/g, ' furnace boiler '], [/\bhp\b|heat ?pumps?/g, ' heat pump '], [/barbe?cue|\bbbq\b/g, ' bbq '],
+        [/fryers?/g, ' fryer '], [/dish ?washers?/g, ' dishwasher '], [/ice ?machines?|ice ?makers?/g, ' ice machine '],
+        [/\bpanini\b|press grill/g, ' panini grill '], [/griddles?|flat ?tops?/g, ' flat top griddle ']
+      ];
+      const BG_GENERIC = new Set('and other small commercial unit units system equipment appliance station check test clean cleaning replace replaced replacement install installed installation service inspection inspect repair new old the for with job'.split(' '));
+      const words = t => String(t || '').toLowerCase().split(/[^a-z0-9-]+/).filter(w => w.length > 1 && !BG_GENERIC.has(w));
+      function bgData() { return (window.AppTasks && window.AppTasks.data) || null; }
+      function fillEquipSel() {
+        const data = bgData();
+        if (!data || equipSel.options.length > 1) return;
+        Object.keys(data).forEach(cat => {
+          const g = document.createElement('optgroup');
+          g.label = data[cat].label || cat;
+          Object.keys(data[cat].equipment).forEach(eq => g.appendChild(new Option(eq, cat + '||' + eq)));
+          equipSel.appendChild(g);
+        });
+      }
+      function guessEquip(text) {
+        const data = bgData();
+        if (!data) return null;
+        const norm = x => { let t = ' ' + String(x || '').toLowerCase() + ' '; BG_ALIASES.forEach(([re, rep]) => { t = t.replace(re, rep); }); return t; };
+        const jobWords = new Set(words(norm(text)));
+        if (!jobWords.size) return null;
+        let best = null;
+        Object.keys(data).forEach(cat => Object.keys(data[cat].equipment).forEach(eq => {
+          const nameWords = words(norm(eq));
+          const nameHits = nameWords.filter(w => jobWords.has(w)).length;
+          // Every word of the name present ("heat pump", "rooftop") beats a single shared word ("heat")
+          const fullName = nameHits && nameHits === nameWords.length ? 4 : 0;
+          const labelWords = new Set(data[cat].equipment[eq].flatMap(task => words(task.label)).filter(w => w.length > 3));
+          const labelHits = [...jobWords].filter(w => labelWords.has(w)).length;
+          const score = nameHits * 3 + fullName + labelHits;
+          if ((nameHits || labelHits >= 2) && (!best || score > best.score)) best = { cat, equip: eq, score };
+        }));
+        return best;
+      }
+      // { cat, equip, how } or null
+      function pickBackground() {
+        const data = bgData();
+        if (!data) return null;
+        if (equipSel.value) {
+          const [cat, equip] = equipSel.value.split('||');
+          if (data[cat] && data[cat].equipment[equip]) return { cat, equip, how: 'chosen' };
+        }
+        const cur = window.AppTasks.current();
+        if (cur) return { ...cur, how: 'tasks' };
+        const g = guessEquip(jobEl.value + ' ' + (($('jobName') && $('jobName').value) || ''));
+        return g ? { cat: g.cat, equip: g.equip, how: 'guess' } : null;
+      }
+      function showAutoChoice() {
+        fillEquipSel();
+        const auto = equipSel.options[0];
+        if (!auto) return;
+        if (equipSel.value) { auto.textContent = 'Auto'; return; }
+        const bg = pickBackground();
+        auto.textContent = bg ? 'Auto (' + bg.equip + ')' : 'Auto (none found)';
+      }
+      function bgTasks(bg) {
+        if (!bg) return [];
+        const saved = (window.AppTasks.saved(bg.cat, bg.equip) || []).map(t => ({ label: t.label, desc: t.desc, mine: true }));
+        const lib = bgData()[bg.cat].equipment[bg.equip] || [];
+        return saved.concat(lib).slice(0, 50);
+      }
+      function backgroundBlock(bg) {
+        const list = bgTasks(bg);
+        if (!list.length) return [];
+        return [
+          '',
+          'Background: this technician\'s own task list for "' + bg.equip + '" (label: how they write it up).' +
+            ' Use it to understand the equipment and how this tech words their work. It is reference only, not work that was done.',
+          ...list.map(t => '- ' + t.label + ': ' + String(t.desc).replace(/\s+/g, ' ').trim() + (t.mine ? ' (their own saved task)' : '')),
+          ''
+        ];
+      }
+      function bgNote(bg) { return bg ? ' Used your ' + bg.equip + ' tasks as background.' : ''; }
+
       (function loadDraft() {
         const d = readJson(DRAFT_KEY, null);
         if (d && Array.isArray(d.rows)) { rows = d.rows; jobEl.value = d.job || ''; lastWritten = d.lastWritten || ''; }
+        fillEquipSel();
+        if (d && d.bg && [...equipSel.options].some(o => o.value === d.bg)) equipSel.value = d.bg;
       })();
       function saveDraft() {
-        try { store.setItem(DRAFT_KEY, JSON.stringify({ job: jobEl.value, rows, lastWritten })); } catch (e) {}
+        try { store.setItem(DRAFT_KEY, JSON.stringify({ job: jobEl.value, rows, lastWritten, bg: equipSel.value })); } catch (e) {}
       }
+      equipSel.addEventListener('change', () => { saveDraft(); showAutoChoice(); });
       function status(msg, kind) { statusEl.textContent = msg || ''; statusEl.className = kind || ''; }
 
       function setOpen(open) {
@@ -19541,6 +19654,7 @@
           const jn = ($('jobName') && $('jobName').value.trim()) || '';
           if (jn) jobEl.value = jn;
         }
+        if (open) showAutoChoice();
       }
       header.addEventListener('click', () => setOpen(body.style.display === 'none'));
       header.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); header.click(); } });
@@ -19581,7 +19695,7 @@
       }
       $('jcAddBtn').addEventListener('click', addStep);
       addInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addStep(); } });
-      jobEl.addEventListener('input', saveDraft);
+      jobEl.addEventListener('input', () => { saveDraft(); showAutoChoice(); });
 
       // ── Saved checklists (steps only, no ticks) ──
       function getSaved() { return readJson(SAVED_KEY, {}); }
@@ -19622,8 +19736,8 @@
       });
       $('jcClearBtn').addEventListener('click', () => {
         if (rows.length && !confirm('Clear this checklist?')) return;
-        rows = []; jobEl.value = ''; lastWritten = '';
-        saveDraft(); render(); status('');
+        rows = []; jobEl.value = ''; lastWritten = ''; equipSel.value = '';
+        saveDraft(); render(); status(''); showAutoChoice();
       });
 
       // ── AI helpers ──
@@ -19650,12 +19764,18 @@
         if (!window.AppAI) { status('AI is not available.', 'err'); return; }
         if (rows.length && !confirm('Replace the current steps with suggested ones?')) return;
         status('Asking AI for the usual steps…');
+        const bg = pickBackground();
         await withBusy(e.currentTarget, '⏳ Thinking…', async () => {
           try {
             const prompt = [
               'You help an HVAC / gas / commercial kitchen service technician build a checklist of the work steps for a job.',
               'Job: ' + job,
               'List the steps a technician would normally do for this job, in the order they are done.',
+              ...backgroundBlock(bg),
+              ...(bg ? [
+                'When a background task fits a step of THIS job, use its label (or a close short version) as the step text, so the tech\'s own wording is used.',
+                'Only pick background tasks that belong to this job; skip ones for other kinds of work (e.g. maintenance items on an install). Add other usual steps the list is missing.'
+              ] : []),
               'Return ONLY JSON in this exact shape:',
               '{"steps":[{"text":"Remove old heat exchanger","sub":["Remove burner assembly"]}]}',
               'Rules:',
@@ -19678,7 +19798,7 @@
             });
             if (!out.length) throw new Error('AI did not suggest any steps.');
             rows = out; saveDraft(); render();
-            status('Tick the steps you did, then tap "Write description".', 'ok');
+            status('Tick the steps you did, then tap "Write description".' + bgNote(bg), 'ok');
           } catch (err) {
             status(aiFailMsg(err) + ' You can still add steps yourself.', 'err');
           }
@@ -19695,10 +19815,17 @@
           return w[0] === w[0].toUpperCase() ? p[0].toUpperCase() + p.slice(1) : p;
         });
       }
-      function basicDescription(job, done) {
-        const parts = done.map(r => pastTense(r.text));
+      function basicDescription(job, done, bg) {
+        // A step named exactly like one of your tasks uses that task's write-up.
+        const byLabel = {};
+        bgTasks(bg).forEach(t => { byLabel[t.label.trim().toLowerCase()] = String(t.desc).trim(); });
+        const full = [], parts = [];
+        done.forEach(r => {
+          const d = byLabel[r.text.trim().toLowerCase()];
+          if (d) full.push(/[.!?]$/.test(d) ? d : d + '.'); else parts.push(pastTense(r.text));
+        });
         const sentence = parts.map((p, i) => i ? p.charAt(0).toLowerCase() + p.slice(1) : p).join(', ');
-        return (job ? job.replace(/[.\s]+$/, '') + '. ' : '') + (sentence ? sentence + '.' : '');
+        return [(job ? job.replace(/[.\s]+$/, '') + '.' : ''), (sentence ? sentence + '.' : ''), ...full].filter(Boolean).join(' ');
       }
 
       function putInDescription(text) {
@@ -19714,8 +19841,9 @@
         const done = rows.filter(r => r.done);
         if (!done.length) { status('Tick at least one step you did.', 'err'); return; }
         const checklist = rows.map(r => (r.sub ? '    ' : '') + '- [' + (r.done ? 'x' : ' ') + '] ' + r.text).join('\n');
-        if (!window.AppAI) { putInDescription(basicDescription(job, done)); status('Wrote a basic description (AI not available).'); return; }
+        if (!window.AppAI) { putInDescription(basicDescription(job, done, pickBackground())); status('Wrote a basic description (AI not available).'); return; }
         status('AI is writing the description…');
+        const bg = pickBackground();
         await withBusy(e.currentTarget, '⏳ Writing…', async () => {
           try {
             const prompt = [
@@ -19723,12 +19851,16 @@
               'Job: ' + (job || '(not given)'),
               'Checklist ([x] = done, [ ] = NOT done; an indented step was done as part of the step above it):',
               checklist,
-              '',
+              ...backgroundBlock(bg),
               'Rules:',
               '- Describe ONLY the [x] steps. Never mention [ ] steps. Do not add work, parts, readings or model numbers that are not listed.',
               '- Past tense, plain trade wording, the way a tech would write it. "We" is fine. Common trade short forms are fine (RTU, A/C).',
               '- Keep the real order of work. An indented step is usually done first to get access for the step above it.',
               '- If a test step is done, say the unit was tested and ran normal.',
+              ...(bg ? [
+                '- When a [x] step is the same work as a background task, you may use that task\'s wording and details (materials, methods, code names like CSA 636) to describe it. Leave out "as needed", "or" choices and anything that does not fit this job.',
+                '- Never describe a background task that is not a [x] step.'
+              ] : []),
               '- 2 to 4 short sentences, under 70 words. No greeting, no headings, no bullet points.',
               '',
               'Example',
@@ -19749,9 +19881,9 @@
             const text = String(obj.description || '').replace(/\s+/g, ' ').trim();
             if (!text) throw new Error('AI returned an empty description.');
             putInDescription(text);
-            status('Description written. Edit it below if you need to.', 'ok');
+            status('Description written. Edit it below if you need to.' + bgNote(bg), 'ok');
           } catch (err) {
-            putInDescription(basicDescription(job, done));
+            putInDescription(basicDescription(job, done, bg));
             status(aiFailMsg(err) + ' Wrote a basic description instead.', 'err');
           }
         });
@@ -19761,12 +19893,13 @@
       const actionBtn = $('actionButton');
       if (actionBtn) actionBtn.addEventListener('click', () => setTimeout(() => {
         if (!descEl.value.trim() && (rows.length || jobEl.value)) {
-          rows = []; jobEl.value = ''; lastWritten = ''; saveDraft(); render(); status('');
+          rows = []; jobEl.value = ''; lastWritten = ''; equipSel.value = ''; saveDraft(); render(); status(''); showAutoChoice();
         }
       }, 0));
 
       renderSaved();
       render();
+      showAutoChoice();
     })();
     </script>
 
