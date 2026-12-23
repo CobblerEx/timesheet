@@ -978,6 +978,7 @@
       /* Shared button reset: the app's buttons grow and glow on hover, which sticks after a tap */
       .bi-b {margin:0;padding:0 .3rem;min-height:44px;background:var(--sf2);color:var(--ink);border:1px solid rgba(var(--acc-rgb),.4);border-radius:8px;font-size:.84rem;font-weight:600;line-height:1.15;transition:background .12s;}
       .bi-b:hover, .bi-b:active {transform:none;box-shadow:none;}
+      html[data-theme] #blackIronTab button:hover, html[data-theme] #blackIronTab button:active {box-shadow:none;}
       .bi-b:active {background:rgba(var(--acc-rgb),.45);}
       .bi-b:focus-visible {outline:2px solid var(--acc);outline-offset:1px;}
       .bi-b.on {background:var(--acc);border-color:var(--acc);color:#fff;}
@@ -1011,7 +1012,18 @@
       .bi-chips {display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;}
       .bi-chips .bi-b {font-size:1rem;}
       .bi-chips .bi-word {font-size:.82rem;}
-      .bi-chips.bi-ends {margin-bottom:.6rem;}
+      .bi-chips.bi-wide {grid-template-columns:repeat(auto-fill,minmax(92px,1fr));}
+      .bi-wide .bi-b {padding:0 1px;font-size:.88rem;white-space:nowrap;}
+      .bi-link {display:block;width:100%;margin:.5rem 0 0;padding:.3rem 0;min-height:40px;background:none;color:var(--acc-hi);font-size:.82rem;text-align:left;}
+      .bi-link:hover, .bi-link:active {transform:none;box-shadow:none;text-decoration:underline;}
+      .bi-tee {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);gap:0 .4rem;align-items:start;max-width:420px;margin:.2rem auto 0;scroll-margin-bottom:76px;}
+      .bi-tee label {margin:0;font-size:.78rem;text-align:center;}
+      .bi-tee select {margin:.15rem 0 0;padding:.3rem .4rem;font-weight:700;}
+      .bi-tee label:nth-of-type(3) {grid-column:2;}
+      .bi-tee svg {width:100%;margin-top:1.55rem;}
+      .bi-tee svg .p {stroke:var(--mute);stroke-width:12;fill:none;}
+      .bi-tee svg .e {stroke:var(--acc);stroke-width:5;stroke-linecap:round;}
+      .bi-tee .bi-b {grid-column:1/-1;margin-top:.6rem;background:var(--acc);border-color:var(--acc);color:#fff;font-size:.95rem;}
       .bi-picker-row {display:flex;gap:.5rem;align-items:flex-end;}
       .bi-chips + .bi-picker-row {margin-top:.6rem;}
       .bi-picker-row label {flex:1 1 0;min-width:0;margin:0;font-size:.78rem;}
@@ -14205,7 +14217,7 @@
       let state = { items: [], lastOd: '1/2', jobName: '', tab: 'fittings', picker: '' };
       let recognition = null, listening = false;
       let lastId = '';          // the part shown in the bottom bar
-      let teeEnd = '';          // Reducing Tee: size of the far end ('' = same as the pipe size)
+      let tee = { open: false, a: '', b: '', c: '' };   // Reducing Tee drawing: the two ends and the branch ('' = its usual size)
       let copperSize = '';      // last copper size used, highlighted in the capacity table
       const cut = { face: '12', takeout: '0.75' };
 
@@ -14416,13 +14428,20 @@
                 partBtn({ fittingType: 'Reducer', odSize: od, sizeDetail: `Reduced to ${s}"` }, pretty(s))).join(''))
             : head('Choose the larger pipe size above first.');
         } else if (kind === 'redtee') {
-          const end = teeEnd && sizeNum(teeEnd) < sizeNum(od) ? teeEnd : od;
-          html = head(`<b>${pretty(od)}" in</b>, out the other end:`) +
-            chips(SIZES.filter(s => sizeNum(s) <= sizeNum(od)).map(s =>
-              `<button type="button" class="bi-b ${s === end ? 'on' : ''}" data-end="${s}" aria-pressed="${s === end}">${pretty(s)}</button>`).join(''), 'bi-ends') +
-            head(`<b>${pretty(od)} x ${pretty(end)} x</b> branch, tap a size to add it`) +
-            chips(SIZES.filter(s => !(s === od && end === od)).map(s =>
-              partBtn({ fittingType: 'Tee', odSize: od, sizeDetail: teeDetail(od, end, s) }, pretty(s))).join(''));
+          const smaller = SIZES.filter(s => sizeNum(s) < sizeNum(od)).reverse();
+          const t = teeSizes();
+          const pick = (id, label, value) => `<label>${label}<select id="${id}">${SIZES.map(s => `<option value="${s}" ${s === value ? 'selected' : ''}>${pretty(s)}"</option>`).join('')}</select></label>`;
+          html = (smaller.length
+            ? head(`<b>${pretty(od)}" tee with a smaller branch</b>, tap one to add it`) + chips(smaller.map(s =>
+                partBtn({ fittingType: 'Tee', odSize: od, sizeDetail: teeDetail(od, od, s) }, `${pretty(od)} x ${pretty(od)} x ${pretty(s)}`)).join(''), 'bi-wide')
+            : head('No smaller branch for this pipe size. Pick a larger size above, or use other sizes.')) +
+            `<button type="button" class="bi-link" data-act="tee-more" aria-expanded="${tee.open}">Other sizes, like ends that don't match ${tee.open ? '▴' : '▾'}</button>` +
+            (tee.open ? `<div class="bi-tee">
+              ${pick('biTeeA', 'End', t.a)}
+              <svg viewBox="0 0 100 62" aria-hidden="true"><path d="M8 12H92M50 12V56" class="p"/><path d="M8 3V21M92 3V21M41 56H59" class="e"/></svg>
+              ${pick('biTeeB', 'Other end', t.b)}
+              ${pick('biTeeC', 'Branch', t.c)}
+              <button type="button" class="bi-b" data-act="tee-add" id="biTeeAdd"></button></div>` : '');
         } else if (kind === 'copper') {
           html = head('<b>Gas copper</b>, tap a size to add it') + chips(COPPER_SIZES.map(s =>
             partBtn({ fittingType: 'Gas Copper', odSize: '', sizeDetail: s + '"' }, pretty(s))).join(''));
@@ -14440,7 +14459,29 @@
         }
         els.picker.innerHTML = html;
         syncCut();
+        syncTee();
         syncCounts();
+      }
+      // Sizes on the drawing: ends start at the pipe size, the branch one size down
+      function teeSizes(){
+        const od = state.lastOd, i = SIZES.indexOf(od);
+        return { a: tee.a || od, b: tee.b || od, c: tee.c || SIZES[Math.max(0, i - 1)] };
+      }
+      function teePart(){
+        const t = teeSizes();
+        const [a, b] = [t.a, t.b].sort((x, y) => sizeNum(y) - sizeNum(x));   // larger end first, branch last
+        return { fittingType: 'Tee', odSize: a, sizeDetail: teeDetail(a, b, t.c), quantity: 1 };
+      }
+      function showTee(){
+        els.picker.querySelector('[data-act="tee-more"]').focus({ preventScroll: true });
+        const box = els.picker.querySelector('.bi-tee');
+        if (box) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });   // clear of the bottom bar, see scroll-margin
+      }
+      function syncTee(){
+        const btn = document.getElementById('biTeeAdd');
+        if (!btn) return;
+        const p = teePart();
+        btn.textContent = p.sizeDetail ? `Add ${pretty(p.sizeDetail.replace(/"/g, ''))} tee` : `Add plain ${pretty(p.odSize)}" tee`;
       }
       function cutLength(){ return (parseFloat(cut.face) || 0) - 2 * (parseFloat(cut.takeout) || 0); }
       function syncCut(){
@@ -14471,6 +14512,7 @@
       }
       function setSize(size){
         state.lastOd = size;
+        tee = { open: tee.open, a: '', b: '', c: '' };
         saveState();
         renderAdd();
         if (els.gasCapMaterial.value === 'blackIron' && els.gasCapLength.value && els.gasCapResults.innerHTML.trim()) renderGasCapacityResults();
@@ -15089,7 +15131,8 @@
         else if (d.size) setSize(d.size);
         else if (d.tabId) { state.tab = d.tabId; saveState(); renderAdd(); }
         else if (d.open) { state.picker = state.picker === d.open ? '' : d.open; saveState(); renderAdd(); }
-        else if (d.end) { teeEnd = d.end; renderPicker(); }
+        else if (d.act === 'tee-more') { tee.open = !tee.open; renderPicker(); showTee(); }
+        else if (d.act === 'tee-add') { showMsg(''); addParts([teePart()]); }
         else if (d.act === 'cut') addCut();
         else if (d.act === 'gastite') addGastite();
       });
@@ -15110,6 +15153,14 @@
         else if (e.target.id === 'biCutTakeout') cut.takeout = e.target.value;
         else return;
         syncCut();
+      });
+      els.picker.addEventListener('change', e => {
+        const end = { biTeeA: 'a', biTeeB: 'b', biTeeC: 'c' }[e.target.id];
+        if (!end) return;
+        tee[end] = e.target.value;
+        syncTee();
+        // On a phone a focused list hides the bottom bar; let it come back
+        if (window.matchMedia && matchMedia('(pointer: coarse)').matches) e.target.blur();
       });
       els.picker.addEventListener('focusin', e => { if (e.target.matches('input')) { try { e.target.select(); } catch(err) {} } });
       els.picker.addEventListener('keydown', e => {
