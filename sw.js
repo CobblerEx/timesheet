@@ -1,7 +1,7 @@
 // ── Timesheet PWA — Service Worker ──────────────────────────────────────────
 // Bump the cache name any time you deploy updated files so old caches are
 // cleared automatically on the next visit.
-const CACHE = 'timesheet-v69';
+const CACHE = 'timesheet-v78';
 
 // App shell + all CDN assets needed to run fully offline
 const FILES = [
@@ -20,13 +20,20 @@ const FILES = [
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css',
 ];
 
+// Cached too, but an install never fails because of them: 3D for the Pipe layout.
+const OPTIONAL_FILES = [
+  'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+];
+
 // ── Install: pre-cache everything ───────────────────────────────────────────
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE)
       // cache: 'reload' skips the browser's HTTP cache (GitHub Pages lets it keep
       // files ~10 min), so a new version never stores a stale copy of a file.
-      .then(cache => cache.addAll(FILES.map(url => new Request(url, { cache: 'reload' }))))
+      .then(cache => cache.addAll(FILES.map(url => new Request(url, { cache: 'reload' })))
+        .then(() => Promise.all(OPTIONAL_FILES.map(url =>
+          cache.add(new Request(url, { cache: 'reload' })).catch(() => {})))))
       .then(() => self.skipWaiting())
   );
 });
