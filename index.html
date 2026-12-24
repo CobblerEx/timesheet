@@ -14884,7 +14884,7 @@
         const rows = table.sizes.map(sz => {
           const fit = fittingTable ? fittingTable[sz] : null;
           let totalLen, fittingDataOk;
-          if (hasFittings && !fit) {
+          if (hasFittings && fittingTable && !fit) {
             // Fittings were entered but we have no equivalent-length data for this
             // size — don't guess; flag it instead of silently using straight length.
             totalLen = null;
@@ -14937,14 +14937,14 @@
           }
         }
 
-        const fittingNote = hasFittings
+        const fittingNote = hasFittings && fittingTable
           ? `<div class="bi-gascap-note">Fitting equivalent length added per size: ${elbow45Qty ? elbow45Qty + '&times; 45&deg; elbow, ' : ''}${elbow90Qty ? elbow90Qty + '&times; 90&deg; elbow, ' : ''}${teeQty ? teeQty + '&times; tee, ' : ''}on top of ${straightLen} ft straight run. Total equivalent length varies by size &mdash; see the table.</div>`
           : '';
         const missingFitNote = anyMissingFittingData
           ? `<div class="bi-gascap-note" style="color:var(--bad-tx);">Sizes marked N/A have no fitting equivalent-length data (only 3/8"&ndash;1-1/4" threaded fittings are covered) &mdash; add fitting length manually for those rows.</div>`
           : '';
         const copperFitNote = (hasFittings && materialKey === 'copper')
-          ? `<div class="bi-gascap-note" style="color:var(--bad-tx);">Fitting equivalent lengths are for threaded black iron fittings and don't apply to copper &mdash; straight length only is used below.</div>`
+          ? `<div class="bi-gascap-note" style="color:var(--bad-tx);">Fittings are not counted for copper (the fitting lengths here are for threaded black iron). Sizes below use the straight length only &mdash; add an allowance for your fittings to the length.</div>`
           : '';
 
         const csstNote = isCsst
