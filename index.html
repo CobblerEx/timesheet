@@ -3833,9 +3833,10 @@
             <select id="biGasCapMaterial">
               <option value="blackIron">Black Iron Pipe</option>
               <option value="copper">Copper Tubing</option>
+              <option value="csst">Gastite / CSST</option>
             </select>
           </label>
-          <label>Straight Pipe Length (ft):
+          <label><span id="biGasCapLengthLbl">Straight Pipe Length (ft):</span>
             <input type="number" id="biGasCapLength" min="1" step="1" inputmode="numeric" placeholder="e.g. 45" class="select-on-focus" style="font-size:16px;">
           </label>
           <label>Appliance Load (BTU/hr):
@@ -3844,21 +3845,27 @@
           <label>Gas Heating Value (BTU/cu ft):
             <input type="number" id="biGasCapBtuPerCf" min="1" step="10" inputmode="numeric" value="1000" class="select-on-focus" style="font-size:16px;">
           </label>
-          <label>45&deg; Elbows (qty):
+          <label data-gascap="threaded">45&deg; Elbows (qty):
             <input type="number" id="biGasCapElbow45" min="0" step="1" inputmode="numeric" value="0" class="select-on-focus" style="font-size:16px;">
           </label>
-          <label>90&deg; Elbows (qty):
+          <label data-gascap="threaded">90&deg; Elbows (qty):
             <input type="number" id="biGasCapElbow90" min="0" step="1" inputmode="numeric" value="0" class="select-on-focus" style="font-size:16px;">
           </label>
-          <label>Tees (qty):
+          <label data-gascap="threaded">Tees (qty):
             <input type="number" id="biGasCapTee" min="0" step="1" inputmode="numeric" value="0" class="select-on-focus" style="font-size:16px;">
+          </label>
+          <label data-gascap="csst" style="display:none;">90&deg; Bends (total, 4 already included):
+            <input type="number" id="biGasCapBends" min="0" step="1" inputmode="numeric" value="0" class="select-on-focus" style="font-size:16px;">
+          </label>
+          <label data-gascap="csst" style="display:none;">Extra Fittings / Manifold Ports (besides the 2 ends):
+            <input type="number" id="biGasCapCsstFit" min="0" step="1" inputmode="numeric" value="0" class="select-on-focus" style="font-size:16px;">
           </label>
         </div>
         <div class="bi-actions">
           <button type="button" id="biGasCapCheck">Check Capacity</button>
         </div>
         <div id="biGasCapResults" class="bi-gascap-results"></div>
-        <small class="bi-muted">Based on CSA B149.1 Table A.2a (Schedule 40 black iron pipe) and Table A.9a (Type L copper tubing) at 0.5" w.c. pressure drop, 0.60 specific gravity gas. Total equivalent length = straight pipe length + fitting equivalent lengths (threaded black iron fittings, 3/8"&ndash;1-1/4" only &mdash; larger sizes are flagged, not guessed). If a size's total length falls between table rows, the next longer tabulated length is used automatically &mdash; standard code practice, and always conservative. Heating value defaults to 1,000 BTU/cu ft; adjust to match your local utility's published value if it differs.</small>
+        <small class="bi-muted">Based on CSA B149.1 Table A.2a (Schedule 40 black iron pipe) and Table A.9a (Type L copper tubing), and Gastite's natural gas sizing Table 7-1 (Gastite / FlashShield CSST, 0.5 psi or less), all at 0.5" w.c. pressure drop, 0.60 specific gravity gas. Other CSST brands have their own tables. Total equivalent length = straight pipe length + fitting equivalent lengths (threaded black iron fittings, 3/8"&ndash;1-1/4" only &mdash; larger sizes are flagged, not guessed). The CSST table already includes four 90&deg; bends and two end fittings; each one past that adds 1.3 ft. If a size's total length falls between table rows, the next longer tabulated length is used automatically &mdash; standard code practice, and always conservative. Heating value defaults to 1,000 BTU/cu ft; adjust to match your local utility's published value if it differs.</small>
         </div><!-- /biGasCapBody -->
       </section>
 
@@ -14129,6 +14136,8 @@
       // Gas pipe capacity tables — CSA B149.1 Table A.2a (Sch. 40 black iron pipe) and
       // Table A.9a (Type L copper tubing). Capacity is cu ft/hr of gas, 0.5" w.c. pressure
       // drop, 0.60 specific gravity. Values transcribed from Gas_Capacity_Tables.xlsx.
+      // CSST: Gastite "Section 7: Sizing Tables" Table 7-1 (gastite_sizing_tables_natural_gas.pdf,
+      // Jan 2013; same values in the Jan 2019 FlashShield+ guide). Same pressure drop and gravity.
       const GAS_CAPACITY_TABLES = {
         blackIron: {
           label: 'Black Iron Pipe',
@@ -14160,6 +14169,23 @@
             '7/8"':   [364, 250, 201, 172, 152, 138, 127, 118, 111, 105, 93, 84, 77, 72, 64, 58, 53, 50, 46, 44, 40],
             '1-1/8"': [778, 535, 429, 368, 326, 295, 272, 253, 237, 224, 198, 180, 165, 154, 136, 124, 114, 106, 99, 94, 85],
             '1-3/8"': [1401, 963, 773, 662, 586, 531, 489, 455, 427, 403, 357, 324, 298, 277, 245, 222, 205, 190, 179, 169, 153],
+          }
+        },
+        csst: {
+          label: 'Gastite / CSST',
+          tableRef: 'Gastite Table 7-1: Gastite / FlashShield CSST, natural gas at 0.5 psi or less, 0.5" w.c. drop',
+          includedBends: 4,       // 90° bends (and two end fittings) already in the table
+          extraFittingFt: 1.3,    // added length per extra bend or fitting (L = 1.3n)
+          lengths: [5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 125, 150, 200, 250, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500],
+          sizes: ['3/8"', '1/2"', '3/4"', '1"', '1-1/4"', '1-1/2"', '2"'],
+          capacity: {
+            '3/8"':    [47, 32, 26, 22, 20, 18, 15, 14, 13, 12, 11, 10, 10, 8, 8, 7, 6, 5, 5, 4, 4, 3, 3, 3, 3, 3, 3, 2, 2, 2],
+            '1/2"':    [131, 93, 76, 66, 59, 54, 47, 42, 38, 36, 33, 32, 30, 27, 24, 21, 19, 17, 15, 14, 12, 11, 11, 10, 10, 9, 9, 8, 8, 8],
+            '3/4"':    [251, 183, 152, 133, 120, 110, 97, 87, 80, 75, 70, 67, 63, 57, 53, 46, 42, 38, 34, 30, 28, 26, 24, 23, 22, 21, 20, 20, 19, 18],
+            '1"':      [578, 415, 341, 297, 267, 244, 213, 191, 175, 163, 153, 144, 137, 123, 113, 98, 88, 81, 70, 63, 58, 54, 50, 48, 45, 43, 42, 40, 39, 37],
+            '1-1/4"':  [871, 620, 508, 441, 396, 362, 314, 282, 258, 239, 224, 211, 201, 180, 164, 143, 128, 117, 102, 91, 83, 77, 72, 68, 65, 62, 59, 57, 55, 53],
+            '1-1/2"':  [1834, 1304, 1068, 926, 830, 759, 658, 590, 539, 500, 468, 442, 419, 376, 343, 298, 267, 244, 212, 190, 173, 161, 150, 142, 135, 129, 123, 118, 114, 110],
+            '2"':      [3874, 2711, 2199, 1896, 1690, 1539, 1327, 1183, 1077, 994, 928, 874, 827, 737, 671, 579, 516, 470, 405, 361, 329, 304, 283, 267, 253, 240, 230, 221, 212, 205],
           }
         }
       };
@@ -14206,6 +14232,8 @@
         gasCapElbow45: document.getElementById('biGasCapElbow45'),
         gasCapElbow90: document.getElementById('biGasCapElbow90'),
         gasCapTee: document.getElementById('biGasCapTee'),
+        gasCapBends: document.getElementById('biGasCapBends'),
+        gasCapCsstFit: document.getElementById('biGasCapCsstFit'),
         gasCapCheck: document.getElementById('biGasCapCheck'),
         gasCapResults: document.getElementById('biGasCapResults'),
         list: document.getElementById('biList'),
@@ -14515,7 +14543,7 @@
         tee = { open: tee.open, a: '', b: '', c: '' };
         saveState();
         renderAdd();
-        if (els.gasCapMaterial.value === 'blackIron' && els.gasCapLength.value && els.gasCapResults.innerHTML.trim()) renderGasCapacityResults();
+        if (els.gasCapMaterial.value !== 'copper' && els.gasCapLength.value && els.gasCapResults.innerHTML.trim()) renderGasCapacityResults();
       }
 
       // Adds parts, joining any that are already on the list. Returns what was added.
@@ -14831,17 +14859,22 @@
         const elbow45Qty = Math.max(0, parseInt(els.gasCapElbow45.value || '0', 10) || 0);
         const elbow90Qty = Math.max(0, parseInt(els.gasCapElbow90.value || '0', 10) || 0);
         const teeQty = Math.max(0, parseInt(els.gasCapTee.value || '0', 10) || 0);
-        const hasFittings = (elbow45Qty + elbow90Qty + teeQty) > 0;
+        const isCsst = materialKey === 'csst';
+        const hasFittings = !isCsst && (elbow45Qty + elbow90Qty + teeQty) > 0;
+        const csstBends = Math.max(0, parseInt(els.gasCapBends.value || '0', 10) || 0);
+        const csstFit = Math.max(0, parseInt(els.gasCapCsstFit.value || '0', 10) || 0);
+        const csstExtra = isCsst ? Math.max(0, csstBends - table.includedBends) + csstFit : 0;
+        const csstExtraFt = csstExtra ? Math.round(csstExtra * table.extraFittingFt * 10) / 10 : 0;
         const fittingTable = FITTING_EQUIV_LENGTHS[materialKey] || null;
 
         if (!(straightLen > 0)) {
-          els.gasCapResults.innerHTML = '<div class="bi-muted">Enter a straight pipe length to check capacity.</div>';
+          els.gasCapResults.innerHTML = `<div class="bi-muted">Enter a ${isCsst ? 'tubing' : 'straight pipe'} length to check capacity.</div>`;
           return;
         }
 
         const requiredCf = loadBtu > 0 ? (loadBtu / btuPerCf) : null;
 
-        const selectedRaw = materialKey === 'blackIron' ? state.lastOd : copperSize;
+        const selectedRaw = materialKey === 'copper' ? copperSize : state.lastOd;   // Gastite uses the pipe size buttons too
         const selectedKey = normalizeSizeToTableKey(selectedRaw);
 
         let anyMissingFittingData = false;
@@ -14859,7 +14892,7 @@
             anyMissingFittingData = true;
           } else {
             const fittingLen = fit ? (elbow45Qty * fit.elbow45 + elbow90Qty * fit.elbow90 + teeQty * fit.tee) : 0;
-            totalLen = straightLen + fittingLen;
+            totalLen = straightLen + fittingLen + csstExtraFt;
             fittingDataOk = true;
           }
 
@@ -14914,6 +14947,12 @@
           ? `<div class="bi-gascap-note" style="color:var(--bad-tx);">Fitting equivalent lengths are for threaded black iron fittings and don't apply to copper &mdash; straight length only is used below.</div>`
           : '';
 
+        const csstNote = isCsst
+          ? `<div class="bi-gascap-note">${csstExtra
+              ? `${csstExtraFt} ft added for ${csstExtra} bend${csstExtra === 1 ? '' : 's'} / fitting${csstExtra === 1 ? '' : 's'} past what the table includes (1.3 ft each).`
+              : 'Four 90&deg; bends and two end fittings are already included in this table.'}</div>`
+          : '';
+
         const recNote = requiredCf !== null
           ? (recommendedSize
               ? `<div class="bi-gascap-note">Minimum size for ${Math.round(loadBtu).toLocaleString()} BTU/hr: <b style="color:var(--acc-pale);">${esc(recommendedSize)}</b></div>`
@@ -14946,14 +14985,16 @@
         }).join('');
 
         const anyExceeds = rows.some(r => r.exceeds);
+        const maxLen = table.lengths[table.lengths.length - 1];
         const exceedsNote = anyExceeds
-          ? `<div class="bi-gascap-note">* exceeds this table's max tabulated length (600 ft) &mdash; showing the 600 ft row. Longer runs need a full engineering sizing calc.</div>`
+          ? `<div class="bi-gascap-note">* exceeds this table's max tabulated length (${maxLen} ft) &mdash; showing the ${maxLen} ft row. Longer runs need a full engineering sizing calc.</div>`
           : '';
 
         els.gasCapResults.innerHTML = `
           ${badgeHtml}
           ${fittingNote}
           ${copperFitNote}
+          ${csstNote}
           ${missingFitNote}
           ${recNote}
           <div class="bi-gascap-table-wrap">
@@ -15182,8 +15223,15 @@
       els.export.addEventListener('click', exportCsv);
       els.clear.addEventListener('click', clearList);
       els.gasCapCheck.addEventListener('click', renderGasCapacityResults);
-      els.gasCapMaterial.addEventListener('change', () => { if (els.gasCapLength.value) renderGasCapacityResults(); });
-      [els.gasCapLength, els.gasCapLoad, els.gasCapBtuPerCf, els.gasCapElbow45, els.gasCapElbow90, els.gasCapTee].forEach(input => {
+      // CSST counts bends and fittings its own way, so it has its own boxes
+      function syncGasCapFields(){
+        const csst = els.gasCapMaterial.value === 'csst';
+        document.querySelectorAll('#biGasCapBody [data-gascap]').forEach(l => { l.style.display = (l.dataset.gascap === 'csst') === csst ? '' : 'none'; });
+        document.getElementById('biGasCapLengthLbl').textContent = csst ? 'Tubing Length (ft):' : 'Straight Pipe Length (ft):';
+      }
+      syncGasCapFields();
+      els.gasCapMaterial.addEventListener('change', () => { syncGasCapFields(); if (els.gasCapLength.value) renderGasCapacityResults(); });
+      [els.gasCapLength, els.gasCapLoad, els.gasCapBtuPerCf, els.gasCapElbow45, els.gasCapElbow90, els.gasCapTee, els.gasCapBends, els.gasCapCsstFit].forEach(input => {
         input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); renderGasCapacityResults(); } });
         input.addEventListener('change', () => { if (els.gasCapLength.value && els.gasCapResults.innerHTML.trim()) renderGasCapacityResults(); });
       });
