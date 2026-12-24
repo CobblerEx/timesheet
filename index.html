@@ -3845,13 +3845,13 @@
           <label>Gas Heating Value (BTU/cu ft):
             <input type="number" id="biGasCapBtuPerCf" min="1" step="10" inputmode="numeric" value="1000" class="select-on-focus" style="font-size:16px;">
           </label>
-          <label data-gascap="threaded">45&deg; Elbows (qty):
+          <label data-gascap="blackIron">45&deg; Elbows (qty):
             <input type="number" id="biGasCapElbow45" min="0" step="1" inputmode="numeric" value="0" class="select-on-focus" style="font-size:16px;">
           </label>
-          <label data-gascap="threaded">90&deg; Elbows (qty):
+          <label data-gascap="blackIron">90&deg; Elbows (qty):
             <input type="number" id="biGasCapElbow90" min="0" step="1" inputmode="numeric" value="0" class="select-on-focus" style="font-size:16px;">
           </label>
-          <label data-gascap="threaded">Tees (qty):
+          <label data-gascap="blackIron">Tees (qty):
             <input type="number" id="biGasCapTee" min="0" step="1" inputmode="numeric" value="0" class="select-on-focus" style="font-size:16px;">
           </label>
           <label data-gascap="csst" style="display:none;">90&deg; Bends (total, 4 already included):
@@ -14850,6 +14850,7 @@
         }
         return { index: lengths.length - 1, lengthUsed: lengths[lengths.length - 1], exceeds: true };
       }
+      let gasCapCleared = false;   // a material change wiped fitting counts for this line
       function renderGasCapacityResults(){
         const materialKey = els.gasCapMaterial.value;
         const table = GAS_CAPACITY_TABLES[materialKey];
@@ -14943,10 +14944,13 @@
         const missingFitNote = anyMissingFittingData
           ? `<div class="bi-gascap-note" style="color:var(--bad-tx);">Sizes marked N/A have no fitting equivalent-length data (only 3/8"&ndash;1-1/4" threaded fittings are covered) &mdash; add fitting length manually for those rows.</div>`
           : '';
-        const copperFitNote = (hasFittings && materialKey === 'copper')
-          ? `<div class="bi-gascap-note" style="color:var(--bad-tx);">Fittings are not counted for copper (the fitting lengths here are for threaded black iron). Sizes below use the straight length only &mdash; add an allowance for your fittings to the length.</div>`
+        const copperFitNote = materialKey === 'copper'
+          ? `<div class="bi-gascap-note" style="color:var(--bad-tx);">Fittings are not counted for copper. Sizes below use the straight length only &mdash; add an allowance for your fittings to the length.</div>`
           : '';
 
+        const clearedNote = gasCapCleared && !hasFittings && !csstBends && !csstFit
+          ? `<div class="bi-gascap-note" style="color:var(--bad-tx);">Fitting counts were cleared when you changed material.${materialKey === 'copper' ? '' : ' Enter them again if this line has any.'}</div>`
+          : '';
         const csstNote = isCsst
           ? `<div class="bi-gascap-note">${csstExtra
               ? `${csstExtraFt} ft added for ${csstExtra} bend${csstExtra === 1 ? '' : 's'} / fitting${csstExtra === 1 ? '' : 's'} past what the table includes (1.3 ft each).`
@@ -14992,6 +14996,7 @@
 
         els.gasCapResults.innerHTML = `
           ${badgeHtml}
+          ${clearedNote}
           ${fittingNote}
           ${copperFitNote}
           ${csstNote}
@@ -15223,14 +15228,23 @@
       els.export.addEventListener('click', exportCsv);
       els.clear.addEventListener('click', clearList);
       els.gasCapCheck.addEventListener('click', renderGasCapacityResults);
-      // CSST counts bends and fittings its own way, so it has its own boxes
+      // Each material shows only the fitting boxes it uses (copper has no fitting data)
       function syncGasCapFields(){
-        const csst = els.gasCapMaterial.value === 'csst';
-        document.querySelectorAll('#biGasCapBody [data-gascap]').forEach(l => { l.style.display = (l.dataset.gascap === 'csst') === csst ? '' : 'none'; });
-        document.getElementById('biGasCapLengthLbl').textContent = csst ? 'Tubing Length (ft):' : 'Straight Pipe Length (ft):';
+        const mat = els.gasCapMaterial.value;
+        document.querySelectorAll('#biGasCapBody [data-gascap]').forEach(l => { l.style.display = l.dataset.gascap === mat ? '' : 'none'; });
+        document.getElementById('biGasCapLengthLbl').textContent = mat === 'csst' ? 'Tubing Length (ft):' : 'Straight Pipe Length (ft):';
+      }
+      // Fittings belong to the line they were counted for, so a material change starts them over
+      function clearGasCapFittings(){
+        [els.gasCapElbow45, els.gasCapElbow90, els.gasCapTee, els.gasCapBends, els.gasCapCsstFit].forEach(i => {
+          if (parseInt(i.value, 10) > 0) gasCapCleared = true;
+          i.value = '0';
+        });
       }
       syncGasCapFields();
-      els.gasCapMaterial.addEventListener('change', () => { syncGasCapFields(); if (els.gasCapLength.value) renderGasCapacityResults(); });
+      els.gasCapMaterial.addEventListener('change', () => { clearGasCapFittings(); syncGasCapFields(); if (els.gasCapLength.value) renderGasCapacityResults(); });
+      // A new length or new counts means the user has moved on: drop the "cleared" warning
+      [els.gasCapLength, els.gasCapElbow45, els.gasCapElbow90, els.gasCapTee, els.gasCapBends, els.gasCapCsstFit].forEach(i => i.addEventListener('input', () => { gasCapCleared = false; }));
       [els.gasCapLength, els.gasCapLoad, els.gasCapBtuPerCf, els.gasCapElbow45, els.gasCapElbow90, els.gasCapTee, els.gasCapBends, els.gasCapCsstFit].forEach(input => {
         input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); renderGasCapacityResults(); } });
         input.addEventListener('change', () => { if (els.gasCapLength.value && els.gasCapResults.innerHTML.trim()) renderGasCapacityResults(); });
