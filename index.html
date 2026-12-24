@@ -3871,7 +3871,7 @@
           <button type="button" id="biGasCapCheck">Check Capacity</button>
         </div>
         <div id="biGasCapResults" class="bi-gascap-results"></div>
-        <small class="bi-muted">Black iron: CSA B149.1 Table A.2 a) (Schedule 40), 7" to 14" w.c. supply, 1" w.c. drop. Copper (by outside diameter): Table A.9 a) for 7" to 14" w.c. with a 1" drop, Table A.8 a) for under 7" w.c. with a 0.5" drop. These tables include a normal amount of fittings: black iron elbows and tees past the first 3 add their equivalent length (threaded fittings up to 1-1/4" only &mdash; larger sizes are flagged, not guessed). CSST: Gastite's natural gas tables (Gastite / FlashShield, 0.5 psi or less), Table 7-2 for 7" to 14" w.c. with a 1" drop and Table 7-1 for under 7" w.c. with a 0.5" drop, which include four 90&deg; bends and two end fittings; each one past that adds 1.3 ft. Other CSST brands have their own tables. If a size's total length falls between table rows, the next longer tabulated length is used automatically &mdash; standard code practice, and always conservative. Heating value defaults to 1,000 BTU/cu ft; adjust to match your local utility's published value if it differs.</small>
+        <small class="bi-muted">Black iron: CSA B149.1 Table A.2 a) (Schedule 40), 7" to 14" w.c. supply, 1" w.c. drop. Copper (by outside diameter): Table A.9 a) for 7" to 14" w.c. with a 1" drop, Table A.8 a) for under 7" w.c. with a 0.5" drop. These tables include a normal amount of fittings: black iron elbows and tees past the first 3 add their equivalent length (CSA B149.1 Table B.11 a), threaded fittings up to 3" &mdash; 4" is flagged, not guessed). CSST: Gastite's natural gas tables (Gastite / FlashShield, 0.5 psi or less), Table 7-2 for 7" to 14" w.c. with a 1" drop and Table 7-1 for under 7" w.c. with a 0.5" drop, which include four 90&deg; bends and two end fittings; each one past that adds 1.3 ft. Other CSST brands have their own tables. If a size's total length falls between table rows, the next longer tabulated length is used automatically &mdash; standard code practice, and always conservative. Heating value defaults to 1,000 BTU/cu ft; adjust to match your local utility's published value if it differs.</small>
         </div><!-- /biGasCapBody -->
       </section>
 
@@ -14239,9 +14239,9 @@
 
       // Equivalent length of threaded fittings, in feet of straight pipe — for the
       // Equivalent Length method of accounting for fitting resistance in a gas run.
-      // Applies to threaded black iron fittings only (no equivalent copper/flare data
-      // provided). Only covers 3/8" through 1-1/4"; larger sizes have no data here —
-      // those rows are flagged rather than guessed.
+      // CSA B149.1:20 Table B.11 a), threaded fittings on Schedule 40 pipe (not copper/flare).
+      // That page covers 3/8" through 3"; 4" is on the next one and has no data here, so
+      // it is flagged rather than guessed.
       const FITTING_EQUIV_LENGTHS = {
         blackIron: {
           '3/8"':   { elbow45: 0.58, elbow90: 1.23, tee: 2.46 },
@@ -14249,6 +14249,10 @@
           '3/4"':   { elbow45: 0.96, elbow90: 2.06, tee: 4.12 },
           '1"':     { elbow45: 1.22, elbow90: 2.62, tee: 5.24 },
           '1-1/4"': { elbow45: 1.61, elbow90: 3.45, tee: 6.90 },
+          '1-1/2"': { elbow45: 1.88, elbow90: 4.02, tee: 8.04 },
+          '2"':     { elbow45: 2.41, elbow90: 5.17, tee: 10.3 },
+          '2-1/2"': { elbow45: 2.88, elbow90: 6.16, tee: 12.3 },
+          '3"':     { elbow45: 3.58, elbow90: 7.67, tee: 15.3 },
         }
       };
 
@@ -15003,7 +15007,7 @@
               : `The first ${table.includedFittings} fittings are already covered by the table, so no length is added.`}</div>`
           : '';
         const missingFitNote = anyMissingFittingData
-          ? `<div class="bi-gascap-note" style="color:var(--bad-tx);">Sizes marked N/A have no fitting equivalent-length data (only 3/8"&ndash;1-1/4" threaded fittings are covered) &mdash; add fitting length manually for those rows.</div>`
+          ? `<div class="bi-gascap-note" style="color:var(--bad-tx);">Sizes marked N/A have no fitting equivalent-length data (threaded fittings are covered up to 3") &mdash; add fitting length manually for those rows.</div>`
           : '';
         const copperFitNote = materialKey === 'copper'
           ? `<div class="bi-gascap-note">A normal amount of fittings (about 3) is already included. If this line has more, add some length for them.</div>`
