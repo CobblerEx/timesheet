@@ -14456,33 +14456,38 @@
         //   Carrier, Bryant, Payne      4006A17330   week 40, 2006      (1980s: W4D14008 = letter M-Z month, 1984; Canada 4WD14008)
         //   Lennox                      5806K12345   plant 58, 2006, K = October (no I)
         //   KeepRite and ICP brands     L920671787   1992, week 6       (older: 9414B39332, 30512345, Z3Z12345)
-        //   Goodman, Amana              1306191764   2013, June
+        //   Goodman                     1306191764   2013, June         (Amana: the year only, its chart is unclear on the month)
         //   Rheem, Ruud                 7043 M3004 12984 or W291013412   week, year after the plant letter
         //                               RHLN 0205A20589 (water heaters)  month, year
+        // KeepRite Refrigeration (walk-ins) is another company from KeepRite furnaces. It publishes no format,
+        // so its serial numbers give no date here, only who to ask.
+        // Only formats a chart spells out belong here: a wrong age is worse than none.
         // Returns null for other makes, {} when the number fits none of the maker's formats,
-        // { date: 'YYYY-MM' or 'YYYY', week } or { week, choices: [date, date] } when it could be two years.
+        // { date: 'YYYY-MM' or 'YYYY', week }, { ask: message } or { week, choices: [date, date] } when it could be two years.
         function serialDate(make, serial, type) {
           make = String(make || ''); serial = String(serial || '').toUpperCase().trim();
           const s = serial.replace(/[\s-]/g, ''), now = localDateStr().slice(0, 7);
-          const year = yy => { const y = +yy; return y <= +now.slice(2, 4) ? 2000 + y : y >= 73 ? 1900 + y : 0; };
+          const year = (yy, since = 80) => { const y = +yy; return y <= +now.slice(2, 4) ? 2000 + y : y >= since ? 1900 + y : 0; };
           const inMonth = (y, m) => { const d = `${y}-${String(m).padStart(2, '0')}`; return y && m >= 1 && m <= 12 && d <= now ? { date: d } : {}; };
           const inWeek = (y, w) => { w = +w; if (!y || w < 1 || w > 53) return {}; const r = inMonth(y, new Date(y, 0, Math.min(365, w * 7 - 3)).getMonth() + 1); return r.date ? { ...r, week: w } : r; };
           let m;
           if (/carrier|bryant|payne|\bbdp\b/i.test(make)) {
             if ((m = /^(\d\d)(\d\d)[A-Z]\d{5}$/.exec(s))) return inWeek(year(m[2]), m[1]);
             const letters = 'MNPQRSTVWXYZ';
-            if ((m = /^([M-Z])(\d)[A-Z\d]\d{5}$/.exec(s))) return inMonth(1980 + +m[2], letters.indexOf(m[1]) + 1);
-            if ((m = /^(\d)([M-Z])[A-Z]\d{5}$/.exec(s))) return inMonth(1980 + +m[1], letters.indexOf(m[2]) + 1);
+            if ((m = /^([M-Z])([0-4])[A-Z\d]\d{5}$/.exec(s))) return inMonth(1980 + +m[2], letters.indexOf(m[1]) + 1);
+            if ((m = /^([0-4])([M-Z])[A-Z]\d{5}$/.exec(s))) return inMonth(1980 + +m[1], letters.indexOf(m[2]) + 1);
             if (!/carrier/i.test(make) && (m = /^(8\d)(\d\d)\d{5}$/.exec(s))) return inMonth(year(m[1]), +m[2]);
             return {};
           }
           if (/lennox/i.test(make)) {
             m = /^\d\d(\d\d)([A-HJ-M])\d{5}$/.exec(s);
-            return m ? inMonth(year(m[1]), 'ABCDEFGHJKLM'.indexOf(m[2]) + 1) : {};
+            return m ? inMonth(year(m[1], 73), 'ABCDEFGHJKLM'.indexOf(m[2]) + 1) : {};
+          }
+          if (/national refrigeration/i.test(make) || (/keep\s*-?rite/i.test(make) && (/refrig/i.test(make) || isRefrigeration(type)))) {
+            return { ask: 'KeepRite Refrigeration does not publish how to read the date in its serial numbers. Look for a date on the plate, or ask them: 1-844-893-3222.' };
           }
           if (/keep\s*-?rite|\bicp\b|international comfort|inter-?\s*city|tempstar|comfortmaker|\bheil\b/i.test(make)) {
-            // KeepRite Refrigeration (walk-in coolers and freezers) is another company with its own numbers
-            if (/refrig/i.test(make) || isRefrigeration(type) || /^(Commercial Kitchen|Other)$/.test(type || '')) return null;
+            if (/^(Commercial Kitchen|Other)$/.test(type || '') || isRefrigeration(type)) return null;   // could be either company, or neither
             if ((m = /^[A-Z](\d\d)(\d\d)\d{5}$/.exec(s))) return inWeek(year(m[1]), m[2]);
             if (/comfortmaker|\bheil\b/i.test(make)) return {};
             if ((m = /^([89]\d)(\d\d)[A-Z]\d{5}$/.exec(s))) return inWeek(year(m[1]), m[2]);
@@ -14498,7 +14503,8 @@
           }
           if (/goodman|amana/i.test(make)) {
             m = /^(\d\d)(\d\d)\d{6}$/.exec(s);
-            return m ? inMonth(year(m[1]), +m[2]) : {};
+            const r = m ? inMonth(year(m[1]), +m[2]) : {};
+            return r.date && /amana/i.test(make) ? { date: r.date.slice(0, 4) } : r;
           }
           if (/rheem|ruud/i.test(make)) {
             if ((m = /^(\d\d)\.(\d\d)-?\d{6}$/.exec(serial.replace(/\s/g, '')))) return inMonth(year(m[1]), +m[2]);   // older tankless
@@ -14541,13 +14547,14 @@
           const cur = mfg.value.trim(), have = readDate(cur);
           let msg = '', warn = false, use = [];
           if (date) {
-            const says = dateWords(date) + (r.week ? ` (week ${r.week})` : ''), d = readDate(date), age = ageWords(date);
+            const says = r.week ? `week ${r.week} of ${date.slice(0, 4)}, around ${dateWords(date).split(' ')[0]}` : dateWords(date), d = readDate(date), age = ageWords(date);
             const same = have && (have.m && d.m ? Math.abs((have.y - d.y) * 12 + have.m - d.m) <= 2 : have.y === d.y);
             if (same) msg = `✓ The serial number says ${says}${age ? ', ' + age : ''}.`;
             else {
               warn = !!cur; use = [date];
               msg = cur ? `⚠️ The serial number says ${says}, but Manufactured says ${cur}. Check both against the plate.` : `The serial number says ${says}.`;
             }
+          } else if (r && r.ask) { if (!cur) msg = r.ask;
           } else if (r && r.choices) {
             if (!cur) { use = r.choices; msg = `The serial number says week ${r.week} of ${r.choices.map(c => c.slice(0, 4)).join(' or ')}. Pick the one that fits.`; }
           } else if (r && finished) { warn = true; msg = 'Can’t tell the date from this serial number. Check it against the plate.'; }
