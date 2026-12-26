@@ -17,6 +17,20 @@
          ready. On first run it copies the old localStorage data into IndexedDB.
          If IndexedDB is not available, the app uses localStorage as before. -->
     <script>
+    // Which app version is this page? sw.js names its cache timesheet-vNN. Read it
+    // first thing: the oldest one is the version this page was opened from (a
+    // second one means an update is being installed right now).
+    window.readCacheVersions = function () {
+      return caches.keys().then(function (keys) {
+        return keys.filter(function (k) { return /^timesheet-v\d+$/.test(k); })
+          .map(function (k) { return +k.split('-v')[1]; }).sort(function (a, b) { return a - b; });
+      });
+    };
+    if (window.caches) {
+      window._cacheVersionAtStart = window.readCacheVersions().then(function (v) { return v[0] || null; }).catch(function () { return null; });
+    }
+    </script>
+    <script>
     (function () {
       'use strict';
       var DB_NAME = 'timesheet-app', DB_VERSION = 1;
@@ -151,6 +165,14 @@
         clear: function () {
           if (!db) return Promise.resolve();
           var tx = db.transaction(PHOTOS, 'readwrite'); tx.objectStore(PHOTOS).clear(); return txDone(tx);
+        },
+        // Restore Data: all or nothing, so a failed restore keeps the old photos.
+        replaceAll: function (list) {
+          if (!db) return Promise.reject(new Error('Photo storage not available'));
+          var tx = db.transaction(PHOTOS, 'readwrite'), st = tx.objectStore(PHOTOS);
+          st.clear();
+          list.forEach(function (p) { st.put(p); });
+          return txDone(tx);
         }
       };
 
@@ -2438,7 +2460,7 @@
     <header id="appHeader">
       <div class="ah-title">
         <span class="ah-name">Timesheet Creator</span>
-        <span id="appBuildTag">Build 18 · 2026-12-13</span>
+        <span id="appBuildTag">&nbsp;</span>
       </div>
       <button id="hamburgerBtn" type="button" title="Settings" aria-label="Settings"><i class="fas fa-gear"></i></button>
     </header>
@@ -2475,7 +2497,7 @@
           <span class="settings-btn-icon green"><i class="fas fa-download"></i></span>
           <span class="settings-btn-text">
             <span class="settings-btn-title">Backup Data</span>
-            <span class="settings-btn-desc">Download a full snapshot to your device</span>
+            <span class="settings-btn-desc">Everything in one file, photos included. Keep a copy off this phone.</span>
           </span>
           <span class="settings-btn-arrow">›</span>
         </button>
@@ -3135,7 +3157,7 @@
           Imports a file exported from this app (Job Name, Address, Time In/Out, Description). This will replace your current entries.
         </small>
         <small style="display:block;opacity:.85;margin-top:.6rem;">
-          Backup Data saves your timesheets, archive, invoices, clients, materials, and black iron data to a JSON file. Restore Data loads that backup back into the app.
+          Backup Data saves your timesheets, archive, invoices, clients, materials, job templates, checklists, job photos and black iron data to one file. Keep a copy off this phone (email or cloud drive). Restore Data loads that file back into the app.
         </small>
 
         <!-- ── Quick Text Import ── -->
@@ -5919,6 +5941,7 @@
       // click's user-gesture context is still alive. Plain anchor download is
       // the fallback and the normal path in a regular browser tab.
       async function deliverGeneratedFile(data, filename, mimeType) {
+        // Returns false only if the person closed the share sheet without saving.
         const downloadViaAnchor = () => {
           const blob = new Blob([data], { type: mimeType });
           const url  = URL.createObjectURL(blob);
@@ -5931,19 +5954,20 @@
           setTimeout(() => URL.revokeObjectURL(url), 2000);
         };
 
-        if (!isStandalonePwa()) { downloadViaAnchor(); return; }
+        if (!isStandalonePwa()) { downloadViaAnchor(); return true; }
 
         try {
           const file = new File([data], filename, { type: mimeType });
           if (navigator.canShare && navigator.canShare({ files: [file] })) {
             await navigator.share({ files: [file] });
-            return;
+            return true;
           }
         } catch (err) {
-          if (err?.name === 'AbortError') return; // person dismissed the sheet — done
+          if (err?.name === 'AbortError') return false; // person dismissed the sheet — done
           console.warn('File share failed, falling back to anchor download:', err);
         }
         downloadViaAnchor();
+        return true;
       }
 
       // ── Timesheet Excel (shared by Generate Excel and New Day) ──────────────
@@ -7664,7 +7688,7 @@
       }
 
       function updateInvoiceRunningTotal() {
-        const hstRate = parseFloat(document.getElementById('hstRate')?.value || '0.13') || 0;
+        const hstRate = readHstRate();
         let subtotal = 0;
         document.querySelectorAll('#itemsTableBody .item-row').forEach(row => {
           const qty = parseFloat(row.querySelector('.item-qty')?.value || '0') || 0;
@@ -7854,7 +7878,11 @@
         document.getElementById('clientAddress').value= document.getElementById('clientAddress').value.trim()|| existingDraft.clientAddress|| '';
         document.getElementById('hourlyRate').value   = document.getElementById('hourlyRate').value   || (existingDraft.hourlyRate   ?? 110);
         document.getElementById('overtimeRate').value = document.getElementById('overtimeRate').value || (existingDraft.overtimeRate ?? 175);
-        document.getElementById('hstRate').value      = document.getElementById('hstRate').value      || (existingDraft.hstRate      ?? 0.13);
+        // The box always holds a rate, so when this draft isn't the one open on
+        // screen, use the draft's own rate (it may be a 0% tax-exempt customer).
+        if (currentInvoiceUuid !== existingDraft.uuid) {
+          document.getElementById('hstRate').value = existingDraft.hstRate ?? DEFAULT_HST_RATE;
+        }
 
         renderInvoiceEntrySelector(mergedIds);
 
@@ -8499,6 +8527,14 @@
         refreshInvoiceDraftList(currentInvoiceId);
       }
 
+      // HST rate from the form. 0 is a real rate (tax-exempt customer); only an
+      // empty or unreadable box falls back to the normal 13%.
+      const DEFAULT_HST_RATE = 0.13;
+      function readHstRate() {
+        const v = parseFloat(document.getElementById('hstRate')?.value);
+        return Number.isFinite(v) && v >= 0 ? v : DEFAULT_HST_RATE;
+      }
+
       function clearInvoice(skipConfirm = false, finalizeInventory = false) {
         if (!skipConfirm && !confirm('Clear all invoice data? Any unsaved changes will be lost.')) return;
 
@@ -8521,6 +8557,7 @@
         document.getElementById('clientEmail').value = '';
         document.getElementById('clientAddress').value = '';
         document.getElementById('laborDescription').value = '';
+        document.getElementById('hstRate').value = DEFAULT_HST_RATE;   // don't carry a 0% rate to the next customer
         const depEl = document.getElementById('depositAmount');
         if (depEl) { depEl.value = '0'; }
         const balWrap = document.getElementById('rtBalanceWrap');
@@ -8532,6 +8569,7 @@
         ensureServiceChargeRow();
         renderInvoiceEntrySelector([]);
         updateInvoiceSummary();
+        updateInvoiceRunningTotal();
       }
 
       function collectInvoiceItems() {
@@ -8650,7 +8688,7 @@
           clientAddress: document.getElementById('clientAddress').value.trim(),
           hourlyRate: +document.getElementById('hourlyRate').value || 0,
           overtimeRate: +document.getElementById('overtimeRate').value || 0,
-          hstRate: +document.getElementById('hstRate').value || 0.13,
+          hstRate: readHstRate(),
           deposit: +document.getElementById('depositAmount')?.value || 0,
           laborDescription: document.getElementById('laborDescription').value.trim(),
           laborDescriptionDated: savedLaborDescriptionDated,
@@ -9277,7 +9315,7 @@
       const JOB_DRAFT_FIELDS = ['jobName', 'jobType', 'address', 'customerNameInput', 'description', 'timeIn', 'timeOut', 'editIndex'];
       let jobDraftReady = false;
       function saveJobDraft() {
-        if (!jobDraftReady) return;
+        if (!jobDraftReady || window._restoringBackup) return;
         const d = {};
         JOB_DRAFT_FIELDS.forEach(id => { const el = document.getElementById(id); if (el) d[id] = el.value; });
         try {
@@ -9542,6 +9580,7 @@
         document.getElementById('clientEmail').value = '';
         document.getElementById('clientAddress').value = '';
         document.getElementById('laborDescription').value = '';
+        document.getElementById('hstRate').value = DEFAULT_HST_RATE;   // don't carry a 0% rate to the next customer
         document.querySelector('#itemsTableBody').innerHTML = '';
         ensureServiceChargeRow();
         ensureRegularLaborRow();
@@ -9754,7 +9793,7 @@
               clientAddress: document.getElementById('clientAddress').value.trim(),
               hourlyRate: +document.getElementById('hourlyRate').value || 0,
               overtimeRate: +document.getElementById('overtimeRate').value || 0,
-              hstRate: +document.getElementById('hstRate').value || 0.13,
+              hstRate: readHstRate(),
               deposit: +document.getElementById('depositAmount')?.value || 0,
               laborDescription: document.getElementById('laborDescription').value.trim(),
               laborDescriptionDated: pdfLinkedEntries.length > 0
@@ -9775,7 +9814,7 @@
 
           updateInvoiceSummary();
 
-          const hstRate = parseFloat(document.getElementById('hstRate').value || '0.13');
+          const hstRate = readHstRate();
           const invoiceId = document.getElementById('invoiceId').value.trim();
           const clientName = document.getElementById('clientName').value.trim();
           const clientPhone = document.getElementById('clientPhone').value.trim();
@@ -14368,18 +14407,34 @@
         });
       }
 
-      function buildBackupPayload(){
-        const storage = {};
-        APP_STORAGE_KEYS.forEach(key => {
+      // Added in backup version 2. Kept apart from the list above: a version 1
+      // file doesn't have these, so restoring one must leave them alone.
+      const APP_STORAGE_KEYS_V2 = ['materialsTemplates_v1', 'jobChecklistsSaved', 'savedEmployeeName', 'defaultServiceCharge', 'pipeLayoutLabels',
+        'invoiceSession', 'jobFormDraft', 'jobChecklistDraft', 'plenumDraft', 'pipeLayoutDraft'];
+      // These live in plain localStorage, not in the app store.
+      const LOCAL_ONLY_KEYS_V2 = ['qaRecentMaterials_v1', 'appTheme'];
+      // Left out on purpose: qtiAiCfg (holds the private AI key) and jobTimer
+      // (an old running clock would come back and log wrong hours).
+
+      // photos: the job photos, or null if they could not be read.
+      function buildBackupPayload(photos){
+        const storage = {}, local = {};
+        APP_STORAGE_KEYS.concat(APP_STORAGE_KEYS_V2).forEach(key => {
           const value = _ls.getItem(key);
           if (value !== null) storage[key] = value;
         });
-        return {
+        LOCAL_ONLY_KEYS_V2.forEach(key => {
+          try { const value = localStorage.getItem(key); if (value !== null) local[key] = value; } catch (e) {}
+        });
+        const payload = {
           app: 'timesheet-blackiron-suite',
-          version: 1,
+          version: 2,
           exportedAt: new Date().toISOString(),
-          storage
+          storage,
+          local
         };
+        if (Array.isArray(photos)) payload.photos = photos;
+        return payload;
       }
 
       function setBackupReminderVisibility(show){
@@ -14400,21 +14455,22 @@
         setBackupReminderVisibility(!(diffDays >= 0 && diffDays <= 7));
       }
 
-      function downloadBackupData(){
+      async function downloadBackupData(){
         try {
-          const payload = buildBackupPayload();
+          // Photos are normally in memory already. Avoid waiting when they are:
+          // the phone's share sheet only opens straight from a tap.
+          let photos = window.getAllJobPhotos ? window.getAllJobPhotos() : null;
+          if (!photos) {
+            try { photos = await window.AppStore.photos.getAll(); }
+            catch (e) { console.error('[Backup] Photos not read:', e); photos = null; }
+          }
+          const payload = buildBackupPayload(photos);
           const stamp = new Date().toISOString().slice(0,10);
-          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `timesheet_blackiron_backup_${stamp}.json`;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
+          const saved = await deliverGeneratedFile(JSON.stringify(payload), `timesheet_blackiron_backup_${stamp}.json`, 'application/json');
+          if (!saved) return;   // share sheet closed: not backed up, keep the reminder
           _ls.setItem('lastBackupDate', new Date().toISOString());
           checkBackupReminder();
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          if (!photos) alert('Your data was backed up, but the job photos could not be read, so they are not in this backup.');
         } catch (err) {
           console.error(err);
           alert('Backup failed. Please try again.');
@@ -14428,24 +14484,53 @@
         input.click();
       }
 
+      function isBackupPhoto(p){
+        return !!p && (typeof p.id === 'number' || typeof p.id === 'string') && typeof p.dataUrl === 'string' &&
+          /^data:[\w.+\/-]*;base64,[A-Za-z0-9+\/=]*$/.test(p.dataUrl);
+      }
+
       function restoreBackupData(file){
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = function(evt){
+        reader.onload = async function(evt){
           try {
             const payload = JSON.parse(String(evt.target.result || '{}'));
             const storage = payload && payload.storage && typeof payload.storage === 'object' ? payload.storage : null;
             if (!storage) throw new Error('Invalid backup file.');
-            if (!confirm('Restore backup data now? This will replace the app data currently saved in this browser.')) return;
-            APP_STORAGE_KEYS.forEach(key => _ls.removeItem(key));
+            const isV2 = payload.version >= 2;
+            const local = isV2 && payload.local && typeof payload.local === 'object' ? payload.local : {};
+            const photos = isV2 && Array.isArray(payload.photos) ? payload.photos.filter(isBackupPhoto) : null;
+            const when = new Date(payload.exportedAt);
+            const from = isNaN(when) ? '' : ' from ' + when.toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' });
+            const about = photos ? `It has ${photos.length} job photo${photos.length === 1 ? '' : 's'}.`
+              : isV2 ? 'It has no job photos, so the photos on this phone stay as they are.'
+              : 'It is an older backup, so your job templates, saved checklists and job photos on this phone stay as they are.';
+            if (!confirm(`Restore the backup${from}? This will replace the app data currently saved on this phone.\n\n${about}`)) return;
+
+            // Photos first: they are the part most likely to run out of space.
+            let photosFailed = false;
+            if (photos && (photos.length || (window.AppStore && window.AppStore.photos.available()))) {
+              try { await window.AppStore.photos.replaceAll(photos); }
+              catch (e) { console.error('[Restore] Photos not restored:', e); photosFailed = true; }
+            }
+
+            window._restoringBackup = true;   // the form on screen must not overwrite the restored one
+            const keys = isV2 ? APP_STORAGE_KEYS.concat(APP_STORAGE_KEYS_V2) : APP_STORAGE_KEYS;
+            keys.forEach(key => _ls.removeItem(key));
             Object.entries(storage).forEach(([key, value]) => {
-              if (APP_STORAGE_KEYS.includes(key) && typeof value === 'string') {
+              if (keys.includes(key) && typeof value === 'string') {
                 _ls.setItem(key, value);
               }
             });
-            alert('Backup restored successfully. The app will now reload.');
+            LOCAL_ONLY_KEYS_V2.forEach(key => {
+              if (typeof local[key] === 'string') { try { localStorage.setItem(key, local[key]); } catch (e) {} }
+            });
+            alert(photosFailed
+              ? 'Your data was restored, but the job photos could not be saved on this phone. The app will now reload.'
+              : 'Backup restored successfully. The app will now reload.');
             Promise.resolve(_ls.flush && _ls.flush()).then(() => location.reload());
           } catch (err) {
+            window._restoringBackup = false;
             console.error(err);
             alert('Restore failed. Please choose a valid backup JSON file from this app.');
           }
@@ -15791,10 +15876,18 @@
         return jobPhotos.filter(p => p.include && p.dataUrl);
       };
 
+      // Every photo, for Backup Data. null until the saved ones have loaded.
+      let photosLoaded = false;
+      window.getAllJobPhotos = function() {
+        return photosLoaded ? jobPhotos.slice() : null;
+      };
+
       // Initial render, then load photos saved on the phone
       renderPhotos();
-      if (photoStore && photoStore.available()) {
+      if (!(photoStore && photoStore.available())) photosLoaded = true;
+      else {
         photoStore.getAll().then(saved => {
+          photosLoaded = true;
           if (!saved.length) return;
           const have = new Set(jobPhotos.map(p => p.id));
           jobPhotos = saved.filter(p => !have.has(p.id)).concat(jobPhotos);
@@ -15817,15 +15910,34 @@
         const hadController = !!navigator.serviceWorker.controller;   // false on first install
         let updateReady = false, asked = false, reloading = false, regRef = null;
 
+        // The version this page is really running: the cache it was opened from
+        // (noted in <head>, before an update could swap it). On a first install
+        // there was none, so use the one just stored.
+        let running = null;   // { v, date }
+        async function findRunning() {
+          if (running) return running;
+          let v = hadController ? await (window._cacheVersionAtStart || null) : null;
+          if (!v) v = (await window.readCacheVersions()).pop() || null;
+          if (!v) return null;
+          let date = '';
+          try {
+            const page = await (await caches.open('timesheet-v' + v)).match('./index.html');
+            const d = new Date((page && page.headers.get('last-modified')) || NaN);
+            if (!isNaN(d)) date = d.toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' });
+          } catch (e) {}
+          return (running = { v, date });
+        }
+
         function showVersion() {
-          const el = document.getElementById('appVersionLabel');
-          if (!el || !window.caches) return;
-          caches.keys().then(keys => {
-            const vs = keys.filter(k => /^timesheet-v\d+$/.test(k)).map(k => +k.split('-v')[1]).sort((a, b) => b - a);
-            el.textContent = (vs[0] ? 'App version: v' + vs[0] : 'App version: —') + (updateReady ? ' · reload the app to finish updating' : '');
+          if (!window.caches || !window.readCacheVersions) return;
+          findRunning().then(r => {
+            const label = document.getElementById('appVersionLabel'), tag = document.getElementById('appBuildTag');
+            if (label) label.textContent = (r ? 'App version: v' + r.v : 'App version: —') + (updateReady ? ' · reload the app to finish updating' : '');
+            if (tag && r) tag.textContent = 'Version ' + r.v + (updateReady ? ' · new version ready' : r.date ? ' · ' + r.date : '');
           }).catch(() => {});
         }
         window.showAppVersion = showVersion;
+        showVersion();
 
         function reloadNow() {
           if (reloading) return;
@@ -15847,7 +15959,7 @@
         }
 
         navigator.serviceWorker.addEventListener('controllerchange', () => {
-          if (!hadController) return;          // first install: nothing old is running
+          if (!hadController) { showVersion(); return; }   // first install: nothing old is running
           updateReady = true;
           showVersion();
           if (asked && !reloading) reloadNow(); // said yes to a waiting version
