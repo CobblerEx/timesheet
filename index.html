@@ -2093,6 +2093,19 @@
       .rt-card-btns { display:flex; gap:.4rem; flex-wrap:wrap; margin-top:.55rem; }
       .rt-card-btns button { margin:0; padding:.35rem .75rem; min-height:38px; font-size:.84rem; }
       .rt-card.cool { border-left-color:#0b7285; }
+      .rl-pick-top, .rl-addr { display:flex; gap:.5rem; align-items:flex-end; margin-bottom:.6rem; }
+      .rl-pick-top input, .rl-addr label { flex:1; min-width:0; margin:0; }
+      .rl-pick-top button, .rl-addr button { flex:none; margin:0; min-height:44px; }
+      .rl-addr input { margin-bottom:0; }
+      .rl-pick { display:flex; gap:.65rem; align-items:center; width:100%; margin:0 0 .4rem; padding:.45rem .55rem; min-height:56px; text-align:left; background:var(--sf2); color:var(--ink); border:1px solid rgba(var(--acc-rgb),.22); border-radius:10px; font-weight:400; box-shadow:none; }
+      .rl-pick img, .rl-unit-info img { width:48px; height:48px; object-fit:cover; border-radius:6px; flex:none; }
+      .rl-pick-icon { width:48px; text-align:center; flex:none; color:var(--acc-hi); font-size:1.1rem; }
+      .rl-pick-text { flex:1; min-width:0; overflow-wrap:anywhere; line-height:1.35; }
+      .rl-pick-text b, .rl-pick-text small { display:block; }
+      .rl-pick-text small { color:var(--ink2); font-size:.78rem; }
+      .rl-pick-head { margin:.8rem 0 .4rem; font-size:.78rem; font-weight:700; color:var(--acc-hi); }
+      .rl-unit-info { display:flex; gap:.65rem; align-items:flex-start; margin:0 0 .6rem; padding:.5rem .6rem; background:var(--sf2); border-radius:8px; font-size:.8rem; line-height:1.45; color:var(--ink2); overflow-wrap:anywhere; }
+      .rl-unit-info div { flex:1; min-width:0; }
       .rt-card.good { border-left-color:#28a745; }
       .rt-badge.good { background:rgba(40,167,69,.16); color:var(--ok-tx); }
       .mo-tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:.35rem; margin-bottom:.7rem; }
@@ -2738,11 +2751,25 @@
             <button type="button" id="rlAllPdfBtn" class="mini-btn" style="margin:.8rem 0 0;">PDF of this list</button>
             <small class="muted-note" style="display:block;margin-top:.6rem;">Ontario requires these records to be kept for 2 years (O. Reg. 463/10, s. 23).</small>
           </div>
+          <div id="rlPick" hidden>
+            <div class="rl-pick-top">
+              <input type="search" id="rlPickSearch" placeholder="Search units, addresses" autocomplete="off" aria-label="Search units and addresses">
+              <button type="button" id="rlPickBack" style="background:#555;">Back</button>
+            </div>
+            <button type="button" id="rlPickNew" class="rl-pick"><span class="rl-pick-icon"><i class="fas fa-plus"></i></span><span class="rl-pick-text"><b>New unit or address</b><small>Type it in, or take a photo of the plate</small></span></button>
+            <div id="rlPickList"></div>
+          </div>
           <form id="rlForm" hidden novalidate>
             <div class="form-section-divider">Where &amp; when</div>
-            <label>Address <input type="text" id="rlAddress" list="equipAddressList" autocomplete="off"></label>
+            <div class="rl-addr">
+              <label>Address <input type="text" id="rlAddress" list="equipAddressList" autocomplete="off"></label>
+              <button type="button" id="rlChooseBtn" style="background:#0b7285;">Choose</button>
+            </div>
             <label id="rlUnitWrap">Unit at this address <select id="rlUnit"></select></label>
             <label id="rlUnitTextWrap">Unit <input type="text" id="rlUnitText" placeholder="Make, type, model, serial" autocomplete="off"></label>
+            <div id="rlUnitInfo" class="rl-unit-info" hidden></div>
+            <button type="button" id="rlPhotoBtn" class="mini-btn" style="background:#5b3fd0;">📷 Add a unit from its plate photo</button>
+            <input type="file" id="rlPlateInput" accept="image/*" style="display:none;">
             <div class="form-row">
               <label>Date <input type="date" id="rlDate"></label>
               <label>Your name <input type="text" id="rlTech" autocomplete="off"></label>
@@ -13986,6 +14013,9 @@
         const h = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const keyOf = a => String(a || '').trim().toLowerCase().replace(/\s+/g, ' ');
         let editingId = null, platePhoto = null, openedFrom = null;
+        // Set while the refrigerant log is waiting for a unit: { done(unitId, address), under }
+        // under = this screen was already open behind the log, so leave it open.
+        let handBack = null;
 
         function loadAll() { try { return JSON.parse(_ls.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
         function saveAll(all) { _ls.setItem(KEY, JSON.stringify(all)); }
@@ -14000,8 +14030,21 @@
           render();
           modal.classList.add('show'); modal.setAttribute('aria-hidden', 'false');
         }
-        function close() { modal.classList.remove('show'); modal.setAttribute('aria-hidden', 'true'); }
+        function close() {
+          const under = handBack && handBack.under;
+          handBack = null; modal.style.zIndex = '';
+          if (under) { closeForm(); setStatus(''); return; }
+          modal.classList.remove('show'); modal.setAttribute('aria-hidden', 'true');
+        }
         window.openEquipmentModal = openModal;
+        // Refrigerant log: read a plate photo here, on top of the log, then give it the saved unit
+        window.addUnitFromPhoto = function (addr, file, done) {
+          const under = modal.classList.contains('show');
+          openModal(addr);
+          handBack = { done, under }; modal.style.zIndex = '2200';
+          readPlate(file);
+        };
+        function giveBack(id, addr) { const done = handBack.done; close(); done(id, addr); }
 
         // ── Service due list (More → Service due) ──
         const svc = $('serviceModal');
@@ -14068,13 +14111,31 @@
           $('moreServiceSub').textContent = n ? `${n} address${n === 1 ? '' : 'es'} due now` : 'Customers to call for a tune-up';
         });
 
+        // Every address in the app: equipment, saved job locations and customers,
+        // timesheets (open and archived), typed addresses, past log records and red tags. [{ address, name, units }]
+        window.knownPlaces = function () {
+          const map = new Map();
+          const add = (address, name, units) => {
+            const a = String(address || '').trim().replace(/\s+/g, ' '), k = keyOf(a); if (!k) return;
+            const p = map.get(k) || { address: a, name: '', units: [] };
+            if (!p.name && name) p.name = String(name).trim();
+            if (units) p.units = units;
+            map.set(k, p);
+          };
+          const from = fn => { try { fn(); } catch (e) {} };
+          from(() => Object.values(loadAll()).forEach(r => r && add(r.address, '', Array.isArray(r.units) ? r.units : [])));
+          from(() => Object.values(getLocationProfiles()).forEach(p => p && add(p.address, p.name)));
+          from(() => Object.values(getClientProfiles()).forEach(p => p && add(p.address, p.name)));
+          from(() => entries.forEach(e => add(e.address, e.customerName)));
+          from(() => getArchivedDays().forEach(d => (d.entries || []).forEach(e => add(e.address, e.customerName))));
+          from(() => addressHistory.forEach(a => add(a)));
+          ['refrigerantLog', 'redTagRecords'].forEach(k => from(() => JSON.parse(_ls.getItem(k) || '[]').forEach(r => add(r.address))));
+          return [...map.values()].sort((a, b) => a.address.localeCompare(b.address, undefined, { numeric: true }));
+        };
         function fillAddressList() {
-          const dl = $('equipAddressList'); dl.innerHTML = '';
-          const seen = new Set();
-          const add = a => { const k = keyOf(a); if (!k || seen.has(k)) return; seen.add(k); const o = document.createElement('option'); o.value = a; dl.appendChild(o); };
-          Object.values(loadAll()).forEach(r => add(r.address));
-          try { (typeof addressHistory !== 'undefined' ? addressHistory : []).forEach(add); } catch (e) {}
+          $('equipAddressList').innerHTML = window.knownPlaces().map(p => `<option value="${h(p.address)}">${h(p.name)}</option>`).join('');
         }
+        window.fillAddressList = fillAddressList;
 
         // ── Service reminders ──
         // unit.serviceEvery (months), unit.nextService, unit.lastService, unit.contacted (all dates YYYY-MM-DD)
@@ -14103,6 +14164,7 @@
           return bits.length ? `<div class="eq-meta">${bits.join(' · ')}</div>` : '';
         }
         const usesRefrigerant = u => !!u.refrigerant || /^(Air Conditioner|Heat Pump|Mini-Split|Rooftop Unit|Ice Machine|Commercial Kitchen|Other)$/.test(u.type || '');
+        window.usesRefrigerant = usesRefrigerant;
 
         function summary(u) {
           return [u.make, u.type, u.model && 'Model ' + u.model, u.serial && 'S/N ' + u.serial].filter(Boolean).join(' · ');
@@ -14178,7 +14240,7 @@
               const done = updateUnit(addr, u.id, x => { x.serviceEvery = '12'; x.nextService = addMonths(x.lastService || localDateStr(), 12); }); render();
               if (done) setStatus(`Reminder set for ${niceDay(done.nextService)}, then every year.`, 'ok');
             });
-            act('refrig', () => { if (window.openRefrigerantLog) window.openRefrigerantLog({ address: addr, unitId: u.id }); });
+            act('refrig', () => { if (handBack) giveBack(u.id, addr); else if (window.openRefrigerantLog) window.openRefrigerantLog({ address: addr, unitId: u.id }); });
             card.querySelector('[data-act="labor"]').onclick = () => {
               const ta = $('laborDescription'); if (!ta) return;
               const line = `Unit: ${summary(u)}`;
@@ -14353,14 +14415,16 @@
           const all = loadAll(), k = keyOf(addr);
           const rec = all[k] || (all[k] = { address: addr, units: [] });
           const now = new Date().toISOString();
+          const id = editingId || 'eq_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
           if (editingId) {
             const i = rec.units.findIndex(x => x.id === editingId);
             if (i >= 0) rec.units[i] = { ...rec.units[i], ...u, plate: platePhoto, updatedAt: now };
           } else {
-            rec.units.push({ id: 'eq_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...u, plate: platePhoto, createdAt: now, updatedAt: now });
+            rec.units.push({ id, ...u, plate: platePhoto, createdAt: now, updatedAt: now });
           }
           try { saveAll(all); } catch (e) { setStatus('Could not save (storage full?).', 'err'); return; }
           closeForm(); render(); setStatus('✓ Unit saved.', 'ok');
+          if (handBack) giveBack(id, addr);
         }
 
         function resizeToJpeg(file, maxPx, q) {
@@ -20379,6 +20443,8 @@
         bought: 'rlBought', supplier: 'rlSupplier', released: 'rlReleased', reason: 'rlReason', leak: 'rlLeak', cert: 'rlCert', certExp: 'rlCertExp' };
       const AMOUNTS = ['added', 'recovered', 'bought', 'released'];
       let editing = null, only = null, dirty = false;   // only: { address, unitId } when opened from a unit
+      let autoType = null;     // refrigerant type filled in from the unit; null once you choose one yourself
+      let pickFor = 'new', pickAll = false;   // picker: 'new' starts a record, 'change' goes back to the open form
 
       function readJson(k, d) { try { return JSON.parse(_ls.getItem(k) || '') || d; } catch (e) { return d; } }
       const loadAll = () => { const a = readJson(KEY, []); return Array.isArray(a) ? a : []; };
@@ -20408,9 +20474,13 @@
           (!q || [r.address, r.unit, r.type, r.recType, r.work, r.tech, r.date].join(' ').toLowerCase().includes(q)))
           .sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at);
       }
-      function renderList() {
-        const list = shown(), u = only && unitsAt(only.address).find(x => x.id === only.unitId);
+      function setTitle() {
+        const u = only && unitsAt(only.address).find(x => x.id === only.unitId);
         $('rlTitle').textContent = only ? '❄️ ' + (u ? [u.make, u.type].filter(Boolean).join(' ') : only.address) : '❄️ Refrigerant log';
+      }
+      function renderList() {
+        const list = shown();
+        setTitle();
         $('rlAllPdfBtn').hidden = !list.length;
         $('rlList').innerHTML = list.map(r => `<div class="rt-card ${r.leak === 'leak' ? '' : 'cool'}" data-id="${h(r.id)}">
             <div class="rt-card-top"><span class="rt-card-title">${h(r.address)}</span>${r.leak ? `<span class="rt-badge ${r.leak === 'none' ? 'good' : ''}">${leakText(r)}</span>` : ''}</div>
@@ -20418,9 +20488,65 @@
               ${[r.type && h(r.type), r.added && 'added ' + h(amt(r, 'added')), r.recovered && 'recovered ' + h(amt(r, 'recovered')) + (r.recType ? ' of ' + h(r.recType) : ''), r.released && 'released ' + h(amt(r, 'released'))].filter(Boolean).length ? '<br><b>' + [r.type && h(r.type), r.added && 'added ' + h(amt(r, 'added')), r.recovered && 'recovered ' + h(amt(r, 'recovered')) + (r.recType ? ' of ' + h(r.recType) : ''), r.released && 'released ' + h(amt(r, 'released'))].filter(Boolean).join(' · ') + '</b>' : ''}</div>
             <div class="rt-card-btns"><button type="button" data-act="pdf">PDF</button>${r.leak ? '<button type="button" data-act="notice" style="background:#0b7285;">Leak test notice</button>' : ''}
               <button type="button" data-act="edit" style="background:#2d4a7a;">Edit</button><button type="button" data-act="del" style="background:#dc3545;" aria-label="Delete record"><i class="fas fa-trash"></i></button></div></div>`).join('')
-          || `<div class="rt-empty">${$('rlSearch').value.trim() ? 'Nothing matches that search.' : 'No refrigerant records yet.<br>Tap <b>New record</b> after you add, recover or leak test.'}</div>`;
+          || `<div class="rt-empty">${$('rlSearch').value.trim() ? 'Nothing matches that search.' : 'No refrigerant records yet.<br>Tap <b>New record</b> and pick the unit after you add, recover or leak test.'}</div>`;
       }
-      function showList() { $('rlForm').hidden = true; $('rlListView').hidden = false; dirty = false; renderList(); }
+      function view(id) {
+        ['rlListView', 'rlPick', 'rlForm'].forEach(v => { $(v).hidden = v !== id; });
+        modal.querySelector('.saved-materials-body').scrollTop = 0;
+      }
+      function showList() { view('rlListView'); dirty = false; renderList(); }
+
+      // ── Which unit? Every saved unit and address ──
+      const jobAddress = () => ($('address') && $('address').value.trim()) || '';
+      function openPicker(why) {
+        const places = window.knownPlaces();
+        if (why === 'new' && !places.length) { openForm(null); return; }
+        pickFor = why; pickAll = false; $('rlPickSearch').value = '';
+        $('rlTitle').textContent = '❄️ Which unit?';
+        renderPicker(places); view('rlPick');
+      }
+      function renderPicker(places) {
+        places = places || window.knownPlaces();
+        const words = $('rlPickSearch').value.trim().toLowerCase().split(/\s+/).filter(Boolean), here = keyOf(jobAddress());
+        const hit = (...t) => { const all = t.join(' ').toLowerCase(); return words.every(w => all.includes(w)); };
+        const atJob = p => keyOf(p.address) === here ? 0 : 1;
+        // Units at the job you have open, then units that hold refrigerant, then the newest
+        const units = places.flatMap(p => p.units.map(u => ({ p, u }))).filter(({ p, u }) => hit(p.address, p.name, unitText(u), u.refrigerant))
+          .sort((a, b) => atJob(a.p) - atJob(b.p) || !window.usesRefrigerant(a.u) - !window.usesRefrigerant(b.u) || String(b.u.updatedAt || '').localeCompare(String(a.u.updatedAt || '')));
+        const empty = places.filter(p => !p.units.length && hit(p.address, p.name)).sort((a, b) => atJob(a) - atJob(b));
+        const cap = pickAll ? Infinity : 25, more = Math.max(0, units.length - cap) + Math.max(0, empty.length - cap);
+        const where = p => [p.address, p.name].filter(Boolean).map(h).join(' · ');
+        $('rlPickList').innerHTML =
+          (units.length ? '<div class="rl-pick-head">Your units</div>' : '') + units.slice(0, cap).map(({ p, u }) => `<button type="button" class="rl-pick" data-addr="${h(p.address)}" data-unit="${h(u.id)}">
+            ${u.plate ? `<img src="${h(u.plate)}" alt="" decoding="async">` : '<span class="rl-pick-icon"><i class="fas fa-snowflake"></i></span>'}
+            <span class="rl-pick-text"><b>${h([u.make, u.type].filter(Boolean).join(' ') || 'Unit')}</b><small>${where(p)}</small><small>${h([u.model && 'Model ' + u.model, u.serial && 'S/N ' + u.serial, u.refrigerant, u.location].filter(Boolean).join(' · '))}</small></span></button>`).join('') +
+          (empty.length ? '<div class="rl-pick-head">Addresses with no unit saved</div>' : '') + empty.slice(0, cap).map(p => `<button type="button" class="rl-pick" data-addr="${h(p.address)}">
+            <span class="rl-pick-icon"><i class="fas fa-location-dot"></i></span><span class="rl-pick-text"><b>${h(p.address)}</b>${p.name ? `<small>${h(p.name)}</small>` : ''}</span></button>`).join('') +
+          (more ? `<button type="button" class="mini-btn" data-more style="background:#555;">Show ${more} more</button>` : '') +
+          (!units.length && !empty.length ? '<div class="rt-empty">Nothing matches that search.</div>' : '');
+      }
+      function choose(address, unitId) {
+        if (pickFor === 'new') { openForm(null, { address, unitId }); return; }
+        setPlace(address, unitId); dirty = true;
+        setTitle(); view('rlForm');
+      }
+      // Put a saved address and unit into the open form
+      function setPlace(address, unitId) {
+        $('rlAddress').value = address;
+        if (unitId) $('rlUnitText').value = '';
+        syncForm(true);
+        if (unitId) $('rlUnit').value = unitId;
+        fillFromUnit();
+      }
+      $('rlPickList').addEventListener('click', e => {
+        if (e.target.closest('[data-more]')) { pickAll = true; renderPicker(); return; }
+        const b = e.target.closest('.rl-pick'); if (b) choose(b.dataset.addr, b.dataset.unit || '');
+      });
+      $('rlPickSearch').addEventListener('input', () => { pickAll = false; renderPicker(); });
+      $('rlPickSearch').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+      $('rlPickNew').addEventListener('click', () => { if (pickFor === 'new') openForm(null); else { setTitle(); view('rlForm'); $('rlAddress').focus(); } });
+      $('rlPickBack').addEventListener('click', () => { if (pickFor === 'new') showList(); else { setTitle(); view('rlForm'); } });
+      $('rlChooseBtn').addEventListener('click', () => openPicker('change'));
 
       // ── Form ──
       function setType(sel, v) {
@@ -20432,46 +20558,72 @@
         const m = /R?[-\s]?(\d{2,3}[a-z]?)/i.exec(t || ''); if (!m) return t || '';
         return Object.keys(TYPES).find(k => k.toLowerCase() === 'r-' + m[1].toLowerCase()) || t;
       }
-      function syncForm() {
-        const list = unitsAt($('rlAddress').value), pick = $('rlUnit'), cur = pick.value;
-        pick.innerHTML = list.map(u => `<option value="${h(u.id)}">${h(unitText(u))}</option>`).join('') + '<option value="">Not listed: type it below</option>';
-        pick.value = [...pick.options].some(o => o.value === cur) ? cur : list.length ? list[0].id : '';
-        $('rlUnitWrap').hidden = !list.length;
+      // fresh: the address just changed, so pick its unit again: the only one, or make you choose
+      function syncForm(fresh) {
+        const addr = $('rlAddress').value, list = unitsAt(addr), pick = $('rlUnit'), cur = fresh && !$('rlUnitText').value.trim() ? null : pick.value;
+        // A record keeps its unit even if that unit was deleted from Equipment since
+        const gone = editing && editing.unitId && keyOf(addr) === keyOf(editing.address) && !list.some(u => u.id === editing.unitId);
+        pick.innerHTML = (gone ? `<option value="${h(editing.unitId)}">${h(editing.unit)}</option>` : '') + (list.length > 1 ? '<option value="?">Choose the unit…</option>' : '') +
+          list.map(u => `<option value="${h(u.id)}">${h(unitText(u))}</option>`).join('') + '<option value="">Not listed: type it below</option>';
+        pick.value = cur !== null && [...pick.options].some(o => o.value === cur) ? cur : list.length > 1 ? '?' : list.length ? list[0].id : '';
+        $('rlUnitWrap').hidden = !list.length && !gone;
         $('rlUnitTextWrap').hidden = !!pick.value;
         $('rlOtherWrap').hidden = $('rlType').value !== 'other';
         $('rlRecTypeWrap').hidden = !(+$('rlRecovered').value > 0);
+        showUnitInfo(list.find(u => u.id === pick.value));
+      }
+      // This unit's other records, newest first
+      const historyOf = id => loadAll().filter(r => r.unitId === id && !(editing && r.id === editing.id)).sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at);
+      // What is known about the chosen unit: plate photo, details, last leak test and last top-up
+      function showUnitInfo(u) {
+        const box = $('rlUnitInfo'); box.hidden = !u; if (!u) { box.innerHTML = ''; return; }
+        const past = historyOf(u.id), test = past.find(r => r.leak), top = past.find(r => r.added);
+        const lines = [[u.refrigerant, u.input, u.electrical, u.location].filter(Boolean).join(' · '), u.notes,
+          'Last leak test: ' + (test ? `${nice(test.date)}, ${leakText(test).toLowerCase()}` : 'none in this log'), top && `Last added: ${amt(top, 'added')} on ${nice(top.date)}`];
+        box.innerHTML = (u.plate ? `<img src="${h(u.plate)}" alt="Data plate">` : '') + '<div>' + lines.filter(Boolean).map(h).join('<br>') + '</div>';
       }
       function fillFromUnit() {
-        const u = unitsAt($('rlAddress').value).find(x => x.id === $('rlUnit').value);
-        if (u && u.refrigerant && !$('rlType').value) setType('rlType', guessType(u.refrigerant));
         syncForm();
+        const u = unitsAt($('rlAddress').value).find(x => x.id === $('rlUnit').value);
+        // The unit's refrigerant, or what this unit's last record used. Follows the unit
+        // when you switch units, but never replaces a type you chose yourself.
+        const now = $('rlType').value === 'other' ? $('rlOther').value.trim() : $('rlType').value;
+        if (!now || now === autoType) {
+          autoType = u ? guessType(u.refrigerant) || (historyOf(u.id).find(r => r.type) || {}).type || '' : '';
+          setType('rlType', autoType);
+          syncForm();
+        }
       }
-      function openForm(r) {
-        editing = r || null;
+      function openForm(r, place) {
+        editing = r || null; autoType = null;
+        place = place || only || { address: jobAddress() };
+        window.fillAddressList();
         const p = readJson(PREFS, {}), blank = { date: localDateStr(), tech: _ls.getItem('savedEmployeeName') || '', measure: p.measure || 'lb', cert: p.cert || '', certExp: p.certExp || '',
-          address: (only && only.address) || ($('address') && $('address').value.trim()) || '' };
+          address: place.address || '' };
         const v = r || blank;
         Object.entries(F).forEach(([k, id]) => { $(id).value = v[k] == null ? '' : v[k]; });
         setType('rlType', r ? r.type : ''); $('rlRecType').value = (r && r.recType) || '';
         $('rlUnitText').value = r && !r.unitId ? r.unit || '' : '';
-        syncForm();
         if (r) {
-          const pick = $('rlUnit');
-          if (r.unitId && ![...pick.options].some(o => o.value === r.unitId)) pick.insertAdjacentHTML('afterbegin', `<option value="${h(r.unitId)}">${h(r.unit)}</option>`);
-          pick.value = r.unitId || ''; $('rlUnitWrap').hidden = pick.options.length < 2; $('rlUnitTextWrap').hidden = !!r.unitId;
-        } else {
-          if (only && only.unitId) $('rlUnit').value = only.unitId;
-          fillFromUnit();
-        }
+          $('rlUnit').innerHTML = `<option value="${h(r.unitId || '')}"></option>`;   // syncForm keeps this choice
+          syncForm();
+        } else setPlace(v.address, place.unitId);
         $('rlStatus').textContent = '';
-        $('rlListView').hidden = true; $('rlForm').hidden = false; dirty = false;
-        modal.querySelector('.saved-materials-body').scrollTop = 0;
+        setTitle(); view('rlForm'); dirty = false;
       }
       ['input', 'change'].forEach(t => $('rlForm').addEventListener(t, () => { dirty = true; $('rlStatus').textContent = ''; }));
-      $('rlAddress').addEventListener('change', fillFromUnit);
+      $('rlAddress').addEventListener('change', () => { syncForm(true); fillFromUnit(); });
       $('rlUnit').addEventListener('change', fillFromUnit);
-      $('rlType').addEventListener('change', syncForm);
-      $('rlRecovered').addEventListener('input', syncForm);
+      $('rlType').addEventListener('change', () => { autoType = null; syncForm(); });
+      $('rlPhotoBtn').addEventListener('click', () => {
+        if (!$('rlAddress').value.trim()) { $('rlStatus').textContent = 'Enter the address first, so the unit is saved there.'; $('rlAddress').focus(); return; }
+        $('rlPlateInput').click();
+      });
+      $('rlPlateInput').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0]; e.target.value = '';
+        if (file) window.addUnitFromPhoto($('rlAddress').value.trim(), file, (unitId, address) => { setPlace(address, unitId); dirty = true; });
+      });
+      $('rlRecovered').addEventListener('input', () => syncForm());
       $('rlForm').addEventListener('submit', e => {
         e.preventDefault();
         const r = { id: editing ? editing.id : generateEntryId(), at: editing ? editing.at : Date.now() };
@@ -20482,7 +20634,7 @@
         r.unitId = $('rlUnit').value;
         const u = unitsAt(r.address).find(x => x.id === r.unitId);
         r.unit = u ? unitText(u) : r.unitId && editing ? editing.unit : $('rlUnitText').value.trim();
-        const bad = !r.address ? ['Enter the address.', 'rlAddress'] : !r.unit ? ['Say which unit it was.', 'rlUnitText'] : !r.date ? ['Enter the date.', 'rlDate'] : !r.tech ? ['Enter your name.', 'rlTech']
+        const bad = !r.address ? ['Enter the address.', 'rlAddress'] : r.unitId === '?' ? ['Choose which unit it was.', 'rlUnit'] : !r.unit ? ['Say which unit it was.', 'rlUnitText'] : !r.date ? ['Enter the date.', 'rlDate'] : !r.tech ? ['Enter your name.', 'rlTech']
           : !r.work ? ['Say what work was done.', 'rlWork'] : AMOUNTS.some(k => r[k]) && !r.type ? ['Choose the refrigerant type.', 'rlType']
           : r.bought && !r.supplier ? ['Enter who you bought the refrigerant from.', 'rlSupplier'] : r.released && !r.reason ? ['Say why refrigerant was released.', 'rlReason'] : null;
         if (bad) { $('rlStatus').textContent = bad[0]; $(bad[1]).focus(); return; }
@@ -20561,13 +20713,13 @@
       });
       $('rlAllPdfBtn').addEventListener('click', () => run(listPdf));
       $('rlSearch').addEventListener('input', renderList);
-      $('rlNewBtn').addEventListener('click', () => openForm(null));
-      const leave = () => !dirty || $('rlForm').hidden || confirm('Discard the changes to this record?');
+      $('rlNewBtn').addEventListener('click', () => { if (only) openForm(null); else openPicker('new'); });
+      const leave = () => !dirty || confirm('Discard the changes to this record?');
       $('rlCancelBtn').addEventListener('click', () => { if (leave()) showList(); });
       function close() { if (!leave()) return; dirty = false; modal.classList.remove('show'); modal.setAttribute('aria-hidden', 'true'); }
       $('rlCloseBtn').addEventListener('click', close);
       modal.addEventListener('click', e => { if (e.target === modal) close(); });
-      document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('show')) close(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('show') && !$('equipmentModal').style.zIndex) close(); });
       window.openRefrigerantLog = function (opts) {
         only = opts || null; $('rlSearch').value = '';
         showList();
