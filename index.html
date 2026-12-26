@@ -2106,6 +2106,12 @@
       .rl-pick-head { margin:.8rem 0 .4rem; font-size:.78rem; font-weight:700; color:var(--acc-hi); }
       .rl-unit-info { display:flex; gap:.65rem; align-items:flex-start; margin:0 0 .6rem; padding:.5rem .6rem; background:var(--sf2); border-radius:8px; font-size:.8rem; line-height:1.45; color:var(--ink2); overflow-wrap:anywhere; }
       .rl-unit-info div { flex:1; min-width:0; }
+      .rl-cert, .rl-cert-form { margin:0 0 .7rem; padding:.5rem .7rem; background:var(--sf2); border:1px solid rgba(var(--acc-rgb),.22); border-radius:10px; font-size:.84rem; line-height:1.4; }
+      .rl-cert { display:flex; gap:.6rem; align-items:center; }
+      .rl-cert > div { flex:1; min-width:0; overflow-wrap:anywhere; }
+      .rl-cert small { display:block; color:var(--ink2); }
+      .rl-cert small.warn { color:var(--bad-tx); font-weight:700; }
+      .rl-cert button { flex:none; margin:0; }
       .rt-card.good { border-left-color:#28a745; }
       .rt-badge.good { background:rgba(40,167,69,.16); color:var(--ok-tx); }
       .mo-tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:.35rem; margin-bottom:.7rem; }
@@ -2747,6 +2753,16 @@
               <button type="button" id="rlNewBtn" style="background:#0b7285;"><i class="fas fa-plus"></i>&nbsp;New record</button>
               <input type="search" id="rlSearch" placeholder="Search address, unit, refrigerant" autocomplete="off" aria-label="Search refrigerant records">
             </div>
+            <div id="rlCertRow" class="rl-cert"><div id="rlCertText"></div><button type="button" id="rlCertEdit" class="mini-btn" style="background:#2d4a7a;"></button></div>
+            <form id="rlCertForm" class="rl-cert-form" hidden novalidate>
+              <div class="form-row">
+                <label>ODP certificate # <input type="text" id="rlMyCert" autocomplete="off" autocapitalize="characters"></label>
+                <label>Expires <input type="date" id="rlMyCertExp"></label>
+              </div>
+              <button type="submit" class="mini-btn" style="background:#17803d;">Save</button>
+              <button type="button" id="rlCertCancel" class="mini-btn" style="background:#555;">Cancel</button>
+              <div id="rlCertStatus" class="rt-status" role="alert"></div>
+            </form>
             <div id="rlList" class="rt-list"></div>
             <button type="button" id="rlAllPdfBtn" class="mini-btn" style="margin:.8rem 0 0;">PDF of this list</button>
             <small class="muted-note" style="display:block;margin-top:.6rem;">Ontario requires these records to be kept for 2 years (O. Reg. 463/10, s. 23).</small>
@@ -20494,7 +20510,29 @@
         ['rlListView', 'rlPick', 'rlForm'].forEach(v => { $(v).hidden = v !== id; });
         modal.querySelector('.saved-materials-body').scrollTop = 0;
       }
-      function showList() { view('rlListView'); dirty = false; renderList(); }
+      function showList() { view('rlListView'); dirty = false; showCert(); renderList(); }
+
+      // ── Your ODP certificate: kept on this phone, filled in on every new record ──
+      function showCert(edit) {
+        const p = readJson(PREFS, {}), today = localDateStr();
+        $('rlCertRow').hidden = !!edit; $('rlCertForm').hidden = !edit;
+        if (edit) { $('rlMyCert').value = p.cert || ''; $('rlMyCertExp').value = p.certExp || ''; $('rlCertStatus').textContent = ''; $('rlMyCert').focus(); return; }
+        const soon = p.certExp && p.certExp <= localDateStr(new Date(Date.now() + 60 * 86400000));
+        const note = !p.cert ? 'Not added yet. It goes on your records and leak test notices.' : !p.certExp ? 'Add the expiry date. Leak test notices need it.'
+          : `${p.certExp < today ? 'Expired' : soon ? 'Expires soon:' : 'Expires'} ${nice(p.certExp)}`;
+        $('rlCertText').innerHTML = `<b>Your ODP certificate${p.cert ? ': ' + h(p.cert) : ''}</b><small${!p.cert || !p.certExp || soon ? ' class="warn"' : ''}>${h(note)}</small>`;
+        $('rlCertEdit').textContent = p.cert ? 'Change' : 'Add';
+      }
+      $('rlCertEdit').addEventListener('click', () => showCert(true));
+      $('rlCertCancel').addEventListener('click', () => showCert());
+      $('rlCertForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const cert = $('rlMyCert').value.trim(), certExp = $('rlMyCertExp').value;
+        if (certExp && !cert) { $('rlCertStatus').textContent = 'Enter the certificate number too.'; $('rlMyCert').focus(); return; }
+        _ls.setItem(PREFS, JSON.stringify({ ...readJson(PREFS, {}), cert, certExp }));
+        document.activeElement && document.activeElement.blur();
+        showCert();
+      });
 
       // ── Which unit? Every saved unit and address ──
       const jobAddress = () => ($('address') && $('address').value.trim()) || '';
@@ -20642,7 +20680,9 @@
         const all = loadAll(), i = all.findIndex(x => x.id === r.id);
         if (i >= 0) all[i] = r; else all.push(r);
         saveAll(all);
-        _ls.setItem(PREFS, JSON.stringify({ measure: r.measure, cert: r.cert, certExp: r.certExp }));
+        // Remember a certificate typed on a new record. Editing an old record must not bring an old number back.
+        const mine = readJson(PREFS, {}), learn = r.cert && (!mine.cert || (!editing && r.certExp >= (mine.certExp || '')));
+        _ls.setItem(PREFS, JSON.stringify({ ...mine, measure: r.measure, ...(learn ? { cert: r.cert, certExp: r.certExp } : {}) }));
         showList();
       });
 
