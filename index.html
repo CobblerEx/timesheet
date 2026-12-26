@@ -2030,6 +2030,10 @@
       .equip-card img { width:72px; height:72px; object-fit:cover; border-radius:6px; cursor:zoom-in; flex-shrink:0; }
       .equip-card .eq-main { flex:1; min-width:0; }
       .equip-card .eq-title { font-weight:700; color:var(--acc-pale); }
+      #eqSerialDate { grid-column:1/-1; font-size:.85rem; line-height:1.45; color:var(--ink2); padding:.5rem .7rem; border-radius:8px; border:1px solid var(--line); border-left:3px solid #17803d; }
+      #eqSerialDate[hidden] { display:none; }
+      #eqSerialDate.warn { border-left-color:#e0a100; }
+      #eqSerialDate button { display:block; margin:.45rem 0 0; min-height:44px; background:#2d4a7a; }
       .equip-card .eq-meta { font-size:.8rem; color:var(--ink2); line-height:1.5; word-break:break-word; }
       .equip-card .eq-btns { display:flex; gap:.35rem; flex-wrap:wrap; margin-top:.4rem; }
       .equip-card .eq-btns button { padding:.25rem .6rem; font-size:.78rem; min-height:auto; margin:0; }
@@ -4065,6 +4069,7 @@
               <label>Make: <input type="text" id="eqMake" autocomplete="off"></label>
               <label>Model #: <input type="text" id="eqModel" autocomplete="off" autocapitalize="characters"></label>
               <label>Serial #: <input type="text" id="eqSerial" autocomplete="off" autocapitalize="characters"></label>
+              <div id="eqSerialDate" role="status" hidden></div>
               <label>Manufactured: <input type="text" id="eqMfg" placeholder="e.g. 2018-04" autocomplete="off"></label>
               <label>Installed: <input type="text" id="eqInstalled" placeholder="e.g. 2019" autocomplete="off"></label>
               <label>Fuel:
@@ -14241,7 +14246,7 @@
           units.forEach(u => {
             const card = document.createElement('div'); card.className = 'equip-card';
             const meta = [
-              u.mfg && 'Made ' + u.mfg, u.installed && 'Installed ' + u.installed, u.fuel, u.input, u.refrigerant, u.electrical,
+              madeText(u), u.installed && 'Installed ' + u.installed, u.fuel, u.input, u.refrigerant, u.electrical,
               u.filter && 'Filter ' + u.filter, u.location
             ].filter(Boolean).map(h).join(' · ');
             card.innerHTML = `${u.plate ? `<img src="${u.plate}" alt="Data plate">` : ''}
@@ -14443,10 +14448,126 @@
             : '<p class="muted-note">No timesheet entries at this address yet.</p>';
         }
 
+        // ── Date made, from the serial number ──
+        // Formats checked against building-center.org's charts and real plates that print the date.
+        //   Carrier, Bryant, Payne      4006A17330   week 40, 2006      (1980s: W4D14008 = letter M-Z month, 1984; Canada 4WD14008)
+        //   Lennox                      5806K12345   plant 58, 2006, K = October (no I)
+        //   KeepRite and ICP brands     L920671787   1992, week 6       (older: 9414B39332, 30512345, Z3Z12345)
+        //   Goodman, Amana              1306191764   2013, June
+        //   Rheem, Ruud                 7043 M3004 12984 or W291013412   week, year after the plant letter
+        //                               RHLN 0205A20589 (water heaters)  month, year
+        // Returns null for other makes, {} when the number fits none of the maker's formats,
+        // { date: 'YYYY-MM' or 'YYYY', week } or { week, choices: [date, date] } when it could be two years.
+        function serialDate(make, serial, type) {
+          make = String(make || ''); serial = String(serial || '').toUpperCase().trim();
+          const s = serial.replace(/[\s-]/g, ''), now = localDateStr().slice(0, 7);
+          const year = yy => { const y = +yy; return y <= +now.slice(2, 4) ? 2000 + y : y >= 73 ? 1900 + y : 0; };
+          const inMonth = (y, m) => { const d = `${y}-${String(m).padStart(2, '0')}`; return y && m >= 1 && m <= 12 && d <= now ? { date: d } : {}; };
+          const inWeek = (y, w) => { w = +w; if (!y || w < 1 || w > 53) return {}; const r = inMonth(y, new Date(y, 0, Math.min(365, w * 7 - 3)).getMonth() + 1); return r.date ? { ...r, week: w } : r; };
+          let m;
+          if (/carrier|bryant|payne|\bbdp\b/i.test(make)) {
+            if ((m = /^(\d\d)(\d\d)[A-Z]\d{5}$/.exec(s))) return inWeek(year(m[2]), m[1]);
+            const letters = 'MNPQRSTVWXYZ';
+            if ((m = /^([M-Z])(\d)[A-Z\d]\d{5}$/.exec(s))) return inMonth(1980 + +m[2], letters.indexOf(m[1]) + 1);
+            if ((m = /^(\d)([M-Z])[A-Z]\d{5}$/.exec(s))) return inMonth(1980 + +m[1], letters.indexOf(m[2]) + 1);
+            if (!/carrier/i.test(make) && (m = /^(8\d)(\d\d)\d{5}$/.exec(s))) return inMonth(year(m[1]), +m[2]);
+            return {};
+          }
+          if (/lennox/i.test(make)) {
+            m = /^\d\d(\d\d)([A-HJ-M])\d{5}$/.exec(s);
+            return m ? inMonth(year(m[1]), 'ABCDEFGHJKLM'.indexOf(m[2]) + 1) : {};
+          }
+          if (/keep\s*-?rite|\bicp\b|international comfort|inter-?\s*city|tempstar|comfortmaker|\bheil\b/i.test(make)) {
+            // KeepRite Refrigeration (walk-in coolers and freezers) is another company with its own numbers
+            if (/refrig/i.test(make) || /^(Commercial Kitchen|Ice Machine|Other)$/.test(type || '')) return null;
+            if ((m = /^[A-Z](\d\d)(\d\d)\d{5}$/.exec(s))) return inWeek(year(m[1]), m[2]);
+            if (/comfortmaker|\bheil\b/i.test(make)) return {};
+            if ((m = /^([89]\d)(\d\d)[A-Z]\d{5}$/.exec(s))) return inWeek(year(m[1]), m[2]);
+            if ((m = /^(\d)(\d\d)\d{5}$/.exec(s))) {
+              const a = inWeek(1980 + +m[1], m[2]);
+              return a.date && +m[1] < 4 ? { week: a.week, choices: [a.date, inWeek(1990 + +m[1], m[2]).date] } : a;
+            }
+            if ((m = /^[A-Z]\d([A-HJ-Z])\d{5}$/.exec(s))) {
+              const i = 'ABCDEFGHJKLMNOPQRSTUVWXYZ'.indexOf(m[1]);
+              return { date: String(i < 17 ? 1978 + i : 1953 + i) };
+            }
+            return {};
+          }
+          if (/goodman|amana/i.test(make)) {
+            m = /^(\d\d)(\d\d)\d{6}$/.exec(s);
+            return m ? inMonth(year(m[1]), +m[2]) : {};
+          }
+          if (/rheem|ruud/i.test(make)) {
+            if ((m = /^(\d\d)\.(\d\d)-?\d{6}$/.exec(serial.replace(/\s/g, '')))) return inMonth(year(m[1]), +m[2]);   // older tankless
+            if ((m = /^(?:[A-Z]|[A-Z\d]{2,}[FMGWN])(\d\d)(\d\d)\d{5}$/.exec(s))) return inWeek(year(m[2]), m[1]);
+            if ((m = /^[A-Z]{0,5}(\d\d)(\d\d)(?:[A-Z]\d{5,6}|[A-Z]\d{9}[A-Z]|\d{6})$/.exec(s))) return inMonth(year(m[2]), +m[1]);
+            return {};
+          }
+          return null;
+        }
+        window.serialDate = serialDate;
+
+        // "2006-10", "2006", "10/2006" → { y, m }
+        function readDate(v) {
+          v = String(v || '');
+          const a = /\b((?:19|20)\d\d)(?:[-\/.](\d{1,2}))?/.exec(v), b = /\b(\d{1,2})[-\/.]((?:19|20)\d\d)\b/.exec(v);
+          return b ? { y: +b[2], m: +b[1] } : a ? { y: +a[1], m: +a[2] || 0 } : null;
+        }
+        const dateWords = v => { const d = readDate(v); return !d ? v : d.m ? new Date(d.y, d.m - 1, 1).toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }) : String(d.y); };
+        function ageWords(v) {
+          const d = readDate(v); if (!d) return '';
+          const t = new Date(), n = d.m ? Math.floor(((t.getFullYear() - d.y) * 12 + t.getMonth() + 1 - d.m) / 12) : t.getFullYear() - d.y;
+          return n < 0 ? '' : n < 1 ? 'under a year old' : `${d.m ? '' : 'about '}${n} year${n === 1 ? '' : 's'} old`;
+        }
+        // For the unit's card: what was typed or read, else what the serial number says
+        function madeText(u) {
+          const r = u.mfg ? null : serialDate(u.make, u.serial, u.type), v = u.mfg || (r && r.date);
+          if (!v) return r && r.choices ? `Made ${r.choices.map(c => c.slice(0, 4)).join(' or ')} (from the serial number)` : '';
+          const age = ageWords(v);
+          return `Made ${v}${u.mfg ? '' : ' (from the serial number)'}${age ? ', ' + age : ''}`;
+        }
+
+        // In the form: fill Manufactured from the serial number, or point out that they disagree
+        let filledMfg = '';   // what we put there ourselves, so it can follow a corrected serial number
+        let serialMsg = '';
+        function checkSerial(fill, finished) {
+          const box = $('eqSerialDate'), mfg = $('eqMfg'), serial = $('eqSerial').value.trim();
+          const r = serial ? serialDate($('eqMake').value, serial, $('eqType').value) : null;
+          const date = r && r.date, ours = !!filledMfg && mfg.value.trim() === filledMfg;
+          if (fill && (ours || !mfg.value.trim())) mfg.value = filledMfg = date || '';
+          const cur = mfg.value.trim(), have = readDate(cur);
+          let msg = '', warn = false, use = [];
+          if (date) {
+            const says = dateWords(date) + (r.week ? ` (week ${r.week})` : ''), d = readDate(date), age = ageWords(date);
+            const same = have && (have.m && d.m ? Math.abs((have.y - d.y) * 12 + have.m - d.m) <= 2 : have.y === d.y);
+            if (same) msg = `✓ The serial number says ${says}${age ? ', ' + age : ''}.`;
+            else {
+              warn = !!cur; use = [date];
+              msg = cur ? `⚠️ The serial number says ${says}, but Manufactured says ${cur}. Check both against the plate.` : `The serial number says ${says}.`;
+            }
+          } else if (r && r.choices) {
+            if (!cur) { use = r.choices; msg = `The serial number says week ${r.week} of ${r.choices.map(c => c.slice(0, 4)).join(' or ')}. Pick the one that fits.`; }
+          } else if (r && finished) { warn = true; msg = 'Can’t tell the date from this serial number. Check it against the plate.'; }
+          box.className = warn ? 'warn' : ''; box.hidden = !msg;
+          const html = h(msg) + use.map(v => `<button type="button" data-use="${h(v)}">Use ${h(dateWords(v))}</button>`).join('');
+          // Leaving the serial box runs this again: redrawing the same button then would swallow the tap on it
+          if (html !== serialMsg) box.innerHTML = serialMsg = html;
+        }
+        ['eqMake', 'eqSerial', 'eqType'].forEach(id => {
+          $(id).addEventListener('input', () => checkSerial(true, false));
+          $(id).addEventListener('change', () => checkSerial(true, true));
+        });
+        $('eqMfg').addEventListener('input', () => checkSerial(false, true));
+        $('eqSerialDate').addEventListener('click', e => {
+          const b = e.target.closest('button[data-use]'); if (!b) return;
+          $('eqMfg').value = filledMfg = b.dataset.use; checkSerial(false, true);
+        });
+
         function openForm(u) {
           editingId = u && u.id || null;
           platePhoto = u && u.plate || null;
           Object.entries(FIELDS).forEach(([k, id]) => { $(id).value = (u && u[k]) || (k === 'type' ? 'Furnace' : ''); });
+          filledMfg = ''; checkSerial(true, true);
           const pv = $('equipPlatePreview');
           pv.style.display = platePhoto ? 'block' : 'none'; if (platePhoto) pv.src = platePhoto;
           $('equipForm').classList.add('open');
