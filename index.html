@@ -3638,7 +3638,7 @@
           <!-- Exports sub-panel -->
           <div class="iag-sub-panel" id="iagExportsPanel">
             <button id="generateBossCopy" type="button" class="mini-btn">Boss Copy PDF</button>
-            <button id="emailDraftBtn" type="button" class="mini-btn" style="background:#17a2b8;">📧 Email Draft</button>
+            <button id="emailDraftBtn" type="button" class="mini-btn" style="background:#17a2b8;">📧 Email Copy</button>
             <button id="generateBossQuote" type="button" class="mini-btn iag-full" style="background:#e67e00;">📋 Boss Quote Info PDF</button>
           </div>
           <!-- Destructive -->
@@ -10126,7 +10126,7 @@
         return !!document.getElementById('groupMaterialsToggle')?.checked;
       }
 
-      async function generateInvoicePdf(copyType = 'customer', { returnBlob = false } = {}) {
+      async function generateInvoicePdf(copyType = 'customer', { returnBlob = false, emailCopy = false } = {}) {
         const loading = document.getElementById('loading');
         const isQuote = copyType === 'quote';
         loading.innerHTML = '<div class="spinner"></div><br>' + (copyType === 'boss' ? 'Generating Boss Copy...' : isQuote ? 'Generating Quote...' : 'Generating Invoice...');
@@ -10284,6 +10284,7 @@
           } else {
             doc.setFontSize(20);
             doc.text(isQuote ? 'QUOTE' : 'INVOICE', 128, 34);
+            if (emailCopy) { doc.setFontSize(13); doc.text('EMAIL COPY', 200, 34, { align: 'right' }); }
           }
 
           doc.setDrawColor(180);
@@ -10536,7 +10537,7 @@
 
           const serviceDateForFile = (selectedEntries.length ? getServiceDateForEntries(selectedEntries) : null) || invoices[invoiceId]?.serviceDate || new Date().toISOString().split('T')[0];
           const safeClientName = (clientName || 'Client').replace(/[^a-z0-9]/gi, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
-          const pdfFilename = `${safeClientName || 'Client'}_${serviceDateForFile}_${copyType === 'boss' ? 'Boss_Copy' : isQuote ? 'Quote' : 'Invoice'}.pdf`;
+          const pdfFilename = `${safeClientName || 'Client'}_${serviceDateForFile}_${copyType === 'boss' ? 'Boss_Copy' : isQuote ? 'Quote' : emailCopy ? 'Invoice_Email_Copy' : 'Invoice'}.pdf`;
 
           if (isQuote) {
             restoreInventoryForCurrentInvoice();   // quoted parts are still on the truck
@@ -10857,7 +10858,7 @@
       // Deposit field — live update running total
       document.getElementById('depositAmount').addEventListener('input', () => { updateInvoiceRunningTotal(); saveInvoiceSession(); });
 
-      // Email Draft button — opens mailto first (preserves user-gesture), then generates & downloads PDF
+      // Email Copy button — opens mailto first (preserves user-gesture), then generates & downloads PDF
       document.getElementById('emailDraftBtn').addEventListener('click', async function() {
         const to      = (document.getElementById('clientEmail').value || '').trim();
         const name    = (document.getElementById('clientName').value  || 'there').trim();
@@ -10868,11 +10869,12 @@
 
         const quote = openQuoteOnScreen();   // email it as a quote until the customer says yes
         const word = quote ? 'Quote' : 'Invoice';
+        const copy = quote ? '' : ' (Email Copy)';
         const subject = invId
-          ? `${word} ${invId} — Archer's Equipment Repair`
-          : `${word} from Archer's Equipment Repair`;
+          ? `${word} ${invId}${copy} — Archer's Equipment Repair`
+          : `${word}${copy} from Archer's Equipment Repair`;
 
-        let body = `Hi ${name},\n\nPlease find your ${word.toLowerCase()} attached to this email.\n\n`;
+        let body = `Hi ${name},\n\n${quote ? 'Please find your quote attached to this email.' : 'This is the email copy of your invoice. The PDF is attached.'}\n\n`;
         body += `${word} Total: ${total}\n`;
         if (quote) body += `Prices are good until ${formatDate(addDays(localDateStr(), QUOTE_DAYS))}. Reply to this email to go ahead.\n\n`;
         else if (deposit > 0) {
@@ -10881,7 +10883,7 @@
         }
         if (!quote) body += `\ne-Transfer accepted at Jason@archerser.ca\n\n`;
         body += `Thank you for choosing Archer's Equipment Repair!\n\nArcher's Equipment Repair Ltd.\nPhone: 519-383-9654`;
-        body += `\n\n[PDF ${word.toLowerCase()} attached]`;
+        body += `\n\n[PDF ${quote ? 'quote' : 'invoice email copy'} attached]`;
 
         // ── Open mail client FIRST while the user gesture is still fresh ──
         // (any await before this can cause iOS/PWA to silently drop the navigation)
@@ -10892,7 +10894,7 @@
 
         // ── Generate & auto-download the PDF after the mail client is triggered ──
         try {
-          const result = await generateInvoicePdf(quote ? 'quote' : 'customer', { returnBlob: true });
+          const result = await generateInvoicePdf(quote ? 'quote' : 'customer', { returnBlob: true, emailCopy: !quote });
           if (quote) renderQuoteBanner();
           if (result?.blob) {
             const url = URL.createObjectURL(result.blob);
