@@ -637,6 +637,32 @@
         #totalTime {font-size:1.1rem;}
       }
 
+      /* Timesheet and archive on a phone: each job is a card. As an 8-column
+         table it was wider than the screen, so the phone zoomed the whole page
+         out and left a blank strip down the right side. */
+      @media (max-width:640px) {
+        .jobs-table, .jobs-table tbody {display:block;}
+        .jobs-table thead {display:none;}
+        .jobs-table tr {
+          display:grid; grid-template-columns:auto auto 1fr auto; align-items:center; gap:.4rem .45rem; padding:.7rem;
+          grid-template-areas:"job job job status" "date in out hours" "desc desc desc desc" "act act act act";
+        }
+        .jobs-table tr + tr {border-top:1px solid rgba(var(--acc-rgb),.3);}
+        .jobs-table td {display:block;min-width:0;border:0;padding:0;font-size:.82rem;overflow-wrap:anywhere;}
+        .jobs-table td:nth-child(1) {grid-area:date;color:var(--mute);}
+        .jobs-table td:nth-child(2) {grid-area:job;font-size:.92rem;}
+        .jobs-table td:nth-child(3) {grid-area:in;}
+        .jobs-table td:nth-child(4) {grid-area:out;}
+        .jobs-table td:nth-child(4)::before {content:"to ";color:var(--mute);}
+        .jobs-table td:nth-child(5) {grid-area:hours;text-align:right;font-weight:700;}
+        .jobs-table td:nth-child(6) {grid-area:desc;}
+        .jobs-table td:nth-child(6):empty {display:none;}
+        .jobs-table td:nth-child(7) {grid-area:status;align-self:start;}
+        .jobs-table td:nth-child(8) {grid-area:act;display:flex;align-items:center;gap:.5rem;}
+        .jobs-table td:nth-child(8) .action-select {flex:1;width:auto;margin:0;}
+        .jobs-table td[colspan] {grid-area:auto;grid-column:1 / -1;}
+      }
+
       @media (max-width:360px) {
         h1,h2 {font-size:1rem;}
         button {padding:0.5rem 0.8rem;font-size:0.8rem;min-height:40px;}
@@ -1159,9 +1185,9 @@
         flex-direction: column;
         transform: translateX(100%);
         transition: transform .28s ease;
-        box-shadow: -8px 0 32px rgba(0,0,0,.65);
       }
-      #settingsDrawer.show { transform: translateX(0); }
+      /* Shadow only while open; when closed it showed as a dark edge on the page */
+      #settingsDrawer.show { transform: translateX(0); box-shadow: -8px 0 32px rgba(0,0,0,.65); }
       .settings-header {
         display: flex;
         align-items: center;
@@ -1907,18 +1933,18 @@
       #qtiStatus { font-size:.8rem; margin:.5rem 0 0; min-height:1.2em; }
       #qtiStatus.ok  { color:var(--ok-tx); }
       #qtiStatus.err { color:var(--bad-tx); }
-      #qtiPreviewWrap { display:none; margin-top:1rem; overflow-x:auto; }
-      #qtiPreviewWrap table { font-size:.78rem; }
-      #qtiPreviewWrap th { font-size:.68rem; }
-      #qtiPreviewWrap td { padding:.4rem .6rem; }
-      .qti-edit-input { background:var(--sf); border:1px solid rgba(var(--acc-rgb),.3); color:var(--ink); border-radius:5px; padding:.25rem .45rem; font-size:.76rem; width:100%; min-width:90px; font-family:monospace; }
-      .qti-edit-input:focus { outline:none; border-color:var(--acc); background:rgba(var(--acc-rgb),.06); }
-      .qti-time-input { min-width:60px; max-width:72px; text-align:center; }
-      .qti-date-input { min-width:100px; max-width:115px; }
-      .qti-date-cell { color:var(--mute); font-size:.72rem; white-space:nowrap; }
-      .qti-time-cell { color:var(--warn-tx); white-space:nowrap; font-family:monospace; font-size:.75rem; }
-      .qti-dur-cell  { color:var(--ok-tx); font-size:.72rem; white-space:nowrap; }
-      .qti-day-divider td { background:rgba(var(--acc-rgb),.07); color:var(--acc-hi); font-size:.68rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; padding:.3rem .6rem; border-top:1px solid rgba(var(--acc-rgb),.18); }
+      #qtiPreviewWrap { display:none; margin-top:1rem; }
+      .qti-day-divider { color:var(--acc-hi); font-size:.75rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; margin:.6rem 0 .35rem; }
+      .qti-card { border:1px solid rgba(var(--acc-rgb),.3); border-radius:10px; padding:.7rem; margin-bottom:.7rem; background:rgba(var(--acc-rgb),.04); }
+      .qti-card label { display:block; min-width:0; margin:0 0 .5rem; font-size:.75rem; color:var(--mute); }
+      .qti-card-top { display:flex; align-items:flex-end; gap:.6rem; margin-bottom:.5rem; }
+      .qti-card-top label { flex:1; margin:0; }
+      .qti-card-two { display:grid; grid-template-columns:1fr 1fr; gap:.6rem; }
+      .qti-card .qti-edit-input { display:block; width:100%; min-width:0; box-sizing:border-box; margin:.15rem 0 0; padding:.45rem .55rem; font-size:16px; background:var(--sf); border:1px solid rgba(var(--acc-rgb),.3); color:var(--ink); border-radius:6px; }
+      .qti-card textarea.qti-edit-input { resize:vertical; font-family:inherit; line-height:1.4; }
+      .qti-card .qti-edit-input:focus { outline:none; border-color:var(--acc); }
+      .qti-dur-cell { color:var(--ok-tx); font-size:.9rem; font-weight:700; white-space:nowrap; padding-bottom:.7rem; }
+      .qti-del { background:#dc3545; margin:0; padding:0; width:44px; height:44px; min-height:44px; flex:none; }
       #qtiBtnRow { margin-top:.75rem; gap:.5rem; flex-wrap:wrap; align-items:center; }
 
       /* ── Job Photos Panel ── */
@@ -3299,7 +3325,7 @@
       </div>
 
 
-      <table id="entriesTable">
+      <table id="entriesTable" class="jobs-table">
         <thead>
           <tr>
             <th>Date</th>
@@ -3343,7 +3369,7 @@
           <input type="file" id="importExcelInput" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
         </label>
         <small style="display:block;opacity:.85;margin-top:.4rem;">
-          Imports a file exported from this app (Job Name, Address, Time In/Out, Description). This will replace your current entries.
+          Imports a file exported from this app (Job Name, Address, Time In/Out, Description, Customer). This will replace your current entries.
         </small>
         <small style="display:block;opacity:.85;margin-top:.6rem;">
           Backup Data saves your timesheets, archive, invoices, clients, materials, job templates, checklists, job photos, refrigerant log and black iron data to one file. Keep a copy off this phone (email or cloud drive). Restore Data loads that file back into the app.
@@ -3362,7 +3388,8 @@
               Paste freeform job notes and they'll be parsed into timesheet entries.<br>
               Supported formats: <code>8:30-12 Job Name Address - May 11</code> &nbsp;·&nbsp;
               <code>All May 20</code> to date a group &nbsp;·&nbsp;
-              <code>May 22 Friday 9-11 Job</code> for date-then-entries blocks.
+              <code>May 22 Friday 9-11 Job</code> for date-then-entries blocks.<br>
+              ✨ AI Parse also reads plain or voice-typed notes, and fills in the customer and description.
             </p>
             <label>Paste notes:
               <textarea id="qtiInput" placeholder="e.g.&#10;8:30-12 Julie Ductless 1940 London Rd Unit 23 - May 11&#10;9-3 4082 Petrolia Line AC - May 12&#10;8:30-9 Pool Heater Esser&#10;9:30-10:30 Corunna Willow&#10;11-2 Chudleigh&#10;All May 20"></textarea>
@@ -3397,20 +3424,7 @@
               </div>
             </div>
             <div id="qtiPreviewWrap">
-              <table id="qtiPreviewTable">
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Time In</th>
-                    <th>Time Out</th>
-                    <th>Hrs</th>
-                    <th>Job Name</th>
-                    <th>Address</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody id="qtiPreviewBody"></tbody>
-              </table>
+              <div id="qtiPreviewBody"></div>
               <div id="qtiBtnRow" style="display:none;margin-top:.75rem;gap:.5rem;flex-wrap:wrap;align-items:center;">
                 <button type="button" id="qtiImportBtn">✅ Add to Timesheet</button>
                 <button type="button" id="qtiClearBtn">✕ Clear</button>
@@ -3441,7 +3455,7 @@
             <button type="button" id="downloadAllArchivesButton" class="mini-btn" style="background:#6f42c1;" title="Download all archived timesheets as a ZIP of CSV files"><i class="fas fa-file-archive"></i> Download All (ZIP)</button>
           </div>
           <div id="archiveMeta" class="muted-note" style="margin-bottom:1rem;">No archived day selected.</div>
-          <table id="archiveTable">
+          <table id="archiveTable" class="jobs-table">
             <thead>
               <tr>
                 <th>Date</th>
@@ -4459,8 +4473,11 @@
       // ─────────────────────────────────────────────────────────────────────
 
       function to12hr(time24) {
-        const opt = timeOptions.find(o => o.mil === time24);
-        return opt ? opt.display : time24;
+        // Any minute, not only the half hours in the Time In / Out lists
+        const m = /^(\d{1,2}):(\d{2})$/.exec(time24 || '');
+        if (!m) return time24;
+        const h = +m[1];
+        return `${h % 12 || 12}:${m[2]} ${h % 24 < 12 ? 'AM' : 'PM'}`;
       }
 
       function timeToDecimal(t) {
@@ -5885,7 +5902,7 @@
           const tr = document.createElement('tr');
           tr.innerHTML = `
             <td>${esc(formatDate(entry.dateStr || day.date || ''))}</td>
-            <td><strong>${esc(entry.jobName || '')}</strong><br><small>${esc(entry.address || '')}</small></td>
+            <td><strong>${esc(entry.jobName || '')}</strong>${jobSubHtml(entry)}</td>
             <td>${esc(entry.timeIn ? to12hr(entry.timeIn) : '')}</td>
             <td>${esc(entry.timeOut ? to12hr(entry.timeOut) : '')}</td>
             <td>${esc(Number.isFinite(duration) ? formatHours(duration) : '')}</td>
@@ -5983,7 +6000,7 @@
       // ── Archive CSV / ZIP download helpers ──────────────────────────────────
 
       function archiveDayToCSV(day) {
-        const header = ['Date','Job Name','Address','Time In','Time Out','Hours','Description','Status']
+        const header = ['Date','Job Name','Address','Time In','Time Out','Hours','Description','Status','Customer']
           .map(h => '"' + h + '"').join(',');
         const rows = (day.entries || []).map(entry => {
           let duration = '';
@@ -6001,7 +6018,8 @@
             entry.timeOut ? to12hr(entry.timeOut) : '',
             duration,
             entry.description || '',
-            entry.billingStatus || 'unbilled'
+            entry.billingStatus || 'unbilled',
+            entry.customerName || ''
           ].map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',');
         });
         return [header, ...rows].join('\r\n');
@@ -6203,7 +6221,7 @@
         const data = [
           [`Timesheet - ${employee || ''}`, `Date: ${formatDate(dateStr)}`],
           [],
-          ['Job Name', 'Address', 'Time In', 'Time Out', 'Hours', 'Description', 'Status', 'Invoice ID']
+          ['Job Name', 'Address', 'Time In', 'Time Out', 'Hours', 'Description', 'Status', 'Invoice ID', 'Customer']
         ];
 
         let totalDec = 0;
@@ -6220,16 +6238,17 @@
             formatHours(dur),
             e.description || '',
             e.billingStatus || 'unbilled',
-            e.invoiceId || ''
+            e.invoiceId || '',
+            e.customerName || ''
           ]);
         });
 
         const { h, m } = decimalToHM(totalDec);
         data.push([]);
-        data.push(['TOTAL', '', '', '', `${h}:${m.toString().padStart(2,'0')}`, '', '', '']);
+        data.push(['TOTAL', '', '', '', `${h}:${m.toString().padStart(2,'0')}`, '', '', '', '']);
 
         const ws = XLSX.utils.aoa_to_sheet(data);
-        ws['!cols'] = [{wch:20},{wch:30},{wch:14},{wch:14},{wch:10},{wch:40},{wch:14},{wch:18}];
+        ws['!cols'] = [{wch:20},{wch:30},{wch:14},{wch:14},{wch:10},{wch:40},{wch:14},{wch:18},{wch:24}];
         XLSX.utils.book_append_sheet(wb, ws, 'Timesheet');
         return wb;
       }
@@ -6309,7 +6328,7 @@
                 to12hr(e.timeOut),
                 regular.toFixed(2),
                 overtime.toFixed(2),
-                e.jobName || '',
+                jobWithCustomer(e),
                 e.address  || '',
               ];
             });
@@ -7447,6 +7466,7 @@
         const cIn = col('time in');
         const cOut = col('time out');
         const cDesc = col('description');
+        const cCust = col('customer');
 
         if (cJob === -1 || cIn === -1 || cOut === -1) {
           alert('Missing required columns (Job Name / Time In / Time Out).');
@@ -7473,6 +7493,7 @@
             dateStr: date,
             jobName,
             address,
+            customerName: String((cCust >= 0 ? row[cCust] : '') || '').trim(),
             timeIn: timeInVal,
             timeOut: timeOutVal,
             description,
@@ -9271,6 +9292,17 @@
         document.getElementById('form').scrollIntoView({ behavior: ('scrollBehavior' in document.documentElement.style) ? 'smooth' : 'auto' });
       }
 
+      /* Customer and address lines under the job name (live and archive tables). */
+      function jobSubHtml(e) {
+        return [e.customerName, e.address].map(v => (v || '').trim()).filter(Boolean).map(v => `<br><small>${esc(v)}</small>`).join('');
+      }
+
+      /* "Job - Customer" for the day PDF; the customer is not repeated if the job name has it. */
+      function jobWithCustomer(e) {
+        const job = (e.jobName || '').trim(), cust = (e.customerName || '').trim();
+        return !cust || job.toLowerCase().includes(cust.toLowerCase()) ? job : (job ? `${job} - ${cust}` : cust);
+      }
+
       /* Builds the safe HTML for description cells in both the live and archive tables. */
       function buildDescCell(description) {
         const d = (description || '').trim();
@@ -9323,7 +9355,7 @@
 
           tr.innerHTML = `
             <td>${esc(formatDate(e.dateStr))}</td>
-            <td><strong>${esc(e.jobName)}</strong><br><small>${esc(e.address || '')}</small>${gpsLinkHtml(e)}</td>
+            <td><strong>${esc(e.jobName)}</strong>${jobSubHtml(e)}${gpsLinkHtml(e)}</td>
             <td>${esc(to12hr(e.timeIn))}</td>
             <td>${esc(to12hr(e.timeOut))}</td>
             <td>${esc(formatHours(duration))}</td>
@@ -13018,57 +13050,48 @@
           row.style.display = visible ? 'flex' : 'none';
         }
 
-        // ── Render preview table ──────────────────────────────────────────────
+        // ── Render preview: one card per job, every field on screen ───────────
         function renderPreview() {
-          const tbody = document.getElementById('qtiPreviewBody');
-          tbody.innerHTML = '';
+          const list = document.getElementById('qtiPreviewBody');
+          list.innerHTML = '';
           let lastDate = null;
 
           _parsed.forEach((e, i) => {
-            // Day-group divider (purely cosmetic, updates on date change)
+            // Day heading (purely cosmetic, updates on date change)
             if (e.dateStr !== lastDate) {
               lastDate = e.dateStr;
-              const div = document.createElement('tr');
+              const div = document.createElement('div');
               div.className = 'qti-day-divider';
-              div.setAttribute('data-divider', e.dateStr);
-              div.innerHTML = `<td colspan="7">── ${fmtDay(e.dateStr)}, ${fmtDate(e.dateStr)} ──</td>`;
-              tbody.appendChild(div);
+              div.textContent = `${fmtDay(e.dateStr)}, ${fmtDate(e.dateStr)}`;
+              list.appendChild(div);
             }
 
-            const tr = document.createElement('tr');
-            tr.setAttribute('data-row', i);
-            tr.innerHTML = `
-              <td>
-                <input class="qti-edit-input qti-date-input" type="date"
-                  data-i="${i}" data-f="dateStr" value="${esc(e.dateStr)}"/>
-              </td>
-              <td>
-                <input class="qti-edit-input qti-time-input" type="time"
-                  data-i="${i}" data-f="timeIn" value="${esc(e.timeIn)}"/>
-              </td>
-              <td>
-                <input class="qti-edit-input qti-time-input" type="time"
-                  data-i="${i}" data-f="timeOut" value="${esc(e.timeOut)}"/>
-              </td>
-              <td class="qti-dur-cell" data-dur="${i}">${hrsLabel(e.timeIn, e.timeOut)}</td>
-              <td>
-                <input class="qti-edit-input" style="min-width:110px"
-                  data-i="${i}" data-f="jobName" value="${esc(e.jobName)}" placeholder="Job name"/>
-              </td>
-              <td>
-                <input class="qti-edit-input" style="min-width:110px"
-                  data-i="${i}" data-f="address" value="${esc(e.address)}" placeholder="Address"/>
-              </td>
-              <td>
-                <button type="button" data-del="${i}"
-                  style="background:#dc3545;padding:.2rem .5rem;font-size:.72rem;min-height:unset;line-height:1;">✕</button>
-              </td>
+            const card = document.createElement('div');
+            card.className = 'qti-card';
+            card.innerHTML = `
+              <div class="qti-card-top">
+                <label>Date<input class="qti-edit-input" type="date" data-i="${i}" data-f="dateStr" value="${esc(e.dateStr)}"/></label>
+                <span class="qti-dur-cell" data-dur="${i}">${hrsLabel(e.timeIn, e.timeOut)}</span>
+                <button type="button" class="qti-del" data-del="${i}" aria-label="Remove this job">✕</button>
+              </div>
+              <div class="qti-card-two">
+                <label>Time in<input class="qti-edit-input" type="time" data-i="${i}" data-f="timeIn" value="${esc(e.timeIn)}"/></label>
+                <label>Time out<input class="qti-edit-input" type="time" data-i="${i}" data-f="timeOut" value="${esc(e.timeOut)}"/></label>
+              </div>
+              <label>Customer<input class="qti-edit-input" type="text" data-i="${i}" data-f="customerName" value="${esc(e.customerName)}" placeholder="Customer name"/></label>
+              <label>Job name<input class="qti-edit-input" type="text" data-i="${i}" data-f="jobName" value="${esc(e.jobName)}" placeholder="Job name"/></label>
+              <label>Address<input class="qti-edit-input" type="text" data-i="${i}" data-f="address" value="${esc(e.address)}" placeholder="Address"/></label>
+              <label>Description<textarea class="qti-edit-input" rows="4" data-i="${i}" data-f="description" placeholder="What was found and done">${esc(e.description)}</textarea></label>
             `;
-            tbody.appendChild(tr);
+            list.appendChild(card);
           });
 
+          // Description boxes grow to show all of their text
+          const fit = t => { t.style.height = 'auto'; if (t.scrollHeight) t.style.height = (t.scrollHeight + 2) + 'px'; };
+          list.querySelectorAll('textarea').forEach(t => { fit(t); t.addEventListener('input', () => fit(t)); });
+
           // Wire all inputs
-          tbody.querySelectorAll('.qti-edit-input').forEach(inp => {
+          list.querySelectorAll('.qti-edit-input').forEach(inp => {
             inp.addEventListener('change', function () {
               const idx = +this.dataset.i;
               const field = this.dataset.f;
@@ -13076,7 +13099,7 @@
 
               // Live-update duration cell when times change
               if (field === 'timeIn' || field === 'timeOut') {
-                const durCell = tbody.querySelector(`[data-dur="${idx}"]`);
+                const durCell = list.querySelector(`[data-dur="${idx}"]`);
                 if (durCell) durCell.textContent = hrsLabel(_parsed[idx].timeIn, _parsed[idx].timeOut);
               }
 
@@ -13086,7 +13109,7 @@
           });
 
           // Wire delete buttons
-          tbody.querySelectorAll('[data-del]').forEach(btn => {
+          list.querySelectorAll('[data-del]').forEach(btn => {
             btn.addEventListener('click', function () {
               const idx = +this.dataset.del;
               _parsed.splice(idx, 1);
@@ -13120,8 +13143,8 @@
             showBtnRow(false);
             return;
           }
-          renderPreview();
           document.getElementById('qtiPreviewWrap').style.display = 'block';
+          renderPreview();
           showBtnRow(true);
           setStatus(`✓ ${_parsed.length} entr${_parsed.length===1?'y':'ies'} parsed — edit any cell, then click "Add to Timesheet".`, 'ok');
         });
@@ -13170,15 +13193,22 @@
             'You convert an HVAC / gas technician\'s freeform job notes into timesheet entries.',
             `Today is ${dow} ${today}.`,
             'Return ONLY JSON in this exact shape:',
-            '{"entries":[{"dateStr":"YYYY-MM-DD","timeIn":"HH:MM","timeOut":"HH:MM","jobName":"","address":""}]}',
+            '{"entries":[{"dateStr":"YYYY-MM-DD","timeIn":"HH:MM","timeOut":"HH:MM","customerName":"","jobName":"","address":"","description":""}]}',
+            'The notes are often dictated by voice. Fix clear speech-to-text and spelling mistakes using HVAC, gas and refrigeration sense (e.g. "two" for "to", "cycle van" for "cycle fan").',
             'Rules:',
-            '- One entry per time range. Times are 24-hour HH:MM.',
+            '- One entry per time range. Times are 24-hour HH:MM. "At 9 o\'clock till 9:30" is a time range.',
             '- Work day is about 6:00 to 20:00. A bare hour 1-6 with no am/pm means PM (e.g. "11-2" is 11:00-14:00; "9-3" is 09:00-15:00).',
             '- Dates with no year use the current year. "All May 20" applies to the undated entries before it.',
             '- An entry with no date uses the date of the entry before it; if none, use today.',
-            '- jobName is a short job description or customer name in Title Case (e.g. "Ductless Service", "Pool Heater - Esser"). If unknown use "Service".',
-            '- address is the street address only (e.g. "1940 London Rd Unit 23"), or "" if none.',
-            '- Do not invent entries. Ignore lines with no time range.',
+            '- customerName is the person or business the visit was for, in Title Case. Keep the word that tells which location it is (e.g. "Mario\'s Pizza Maple"). "" if the notes do not say.',
+            '- jobName is a short name for the work, 2 to 5 words in Title Case, from the equipment and the work (e.g. "Ductless Service", "Pool Heater Repair"). Do not put the customer in it. If unknown use "Service".',
+            '- address is the street address only (e.g. "1940 London Rd Unit 23"), or "" if none. Never guess an address.',
+            '- description is what was found, what was done and what is still to do, in the order of the notes. Short full sentences, past tense, plain trade wording, Canadian spelling. Leave out the date, times, customer and address. "" if the notes give no details about the work.',
+            '- Keep every finding, part, model number, reading and return visit from the notes. Do NOT add causes, work, parts or readings that are not in the notes.',
+            '- Do not invent entries. Text with no time range belongs to the entry it is written with; ignore it if there is none.',
+            '',
+            'Example notes: went to marios pizza maple at 1 o\'clock till 2:15. found walk in cooler not cooling condenser fan mode or seized. replaced motor and checked amp draw 1.2 amps. will come back too clean coil',
+            `Example answer: {"entries":[{"dateStr":"${today}","timeIn":"13:00","timeOut":"14:15","customerName":"Mario's Pizza Maple","jobName":"Walk-In Cooler Repair","address":"","description":"Found walk-in cooler not cooling and condenser fan motor seized. Replaced motor and checked amp draw: 1.2 amps. Will return to clean coil."}]}`,
             '',
             'Notes:',
             notes
@@ -13240,10 +13270,27 @@
             const dateStr = DATE_OK.test(String(e.dateStr || '')) && !isNaN(new Date(e.dateStr + 'T00:00:00')) ? e.dateStr : today;
             return {
               dateStr, timeIn, timeOut,
+              customerName: String(e.customerName || '').trim().slice(0, 120),
               jobName: String(e.jobName || '').trim().slice(0, 120) || 'Service',
-              address: String(e.address || '').trim().slice(0, 160)
+              address: String(e.address || '').trim().slice(0, 160),
+              description: String(e.description || '').trim().slice(0, 2000)
             };
-          }).filter(Boolean);
+          }).filter(Boolean).map(useSavedCustomer);
+        }
+
+        // Same customer as a saved one (ignoring capitals and punctuation): use
+        // the saved spelling, and the saved address if the notes gave none.
+        // Done on the phone, so saved customers are never sent to the AI.
+        function useSavedCustomer(row) {
+          const norm = v => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+          const want = norm(row.customerName);
+          if (!want) return row;
+          let profiles = {};
+          try { profiles = JSON.parse(_ls.getItem('clientProfiles') || '{}') || {}; } catch (e) {}
+          const saved = [...customerNameHistory, ...Object.values(profiles).map(p => (p && p.name) || '')].find(n => norm(n) === want);
+          if (saved) row.customerName = saved.trim();
+          if (!row.address) row.address = lookupAddressForCustomer(row.customerName);
+          return row;
         }
 
         function aiErrorHint(msg) {
@@ -13387,8 +13434,8 @@
               }
               rows.sort((a, b) => (a.dateStr + a.timeIn).localeCompare(b.dateStr + b.timeIn));
               _parsed = rows;
-              renderPreview();
               document.getElementById('qtiPreviewWrap').style.display = 'block';
+              renderPreview();
               showBtnRow(true);
               setStatus(`✨ ${rows.length} entr${rows.length===1?'y':'ies'} from AI — check every row, then click "Add to Timesheet".`, 'ok');
             } catch (err) {
@@ -13407,36 +13454,47 @@
         document.getElementById('qtiImportBtn').addEventListener('click', function () {
           if (!_parsed.length) return;
 
-          const existingKeys = new Set(
-            entries.map(e => `${e.dateStr}|${e.timeIn}|${(e.jobName||'').toLowerCase()}`)
-          );
+          const keyOf = e => `${e.dateStr}|${e.timeIn}|${(e.jobName||'').trim().toLowerCase()}`;
+          const existing = new Map(entries.map(e => [keyOf(e), e]));
 
-          let added = 0, skipped = 0;
+          let added = 0, skipped = 0, filled = 0;
           _parsed.forEach(p => {
-            const key = `${p.dateStr}|${p.timeIn}|${(p.jobName||'').toLowerCase()}`;
-            if (existingKeys.has(key)) { skipped++; return; }
-            existingKeys.add(key);
-            entries.push({
+            const vals = {};
+            ['customerName', 'address', 'description'].forEach(f => { vals[f] = (p[f] || '').trim(); });
+            const twin = existing.get(keyOf(p));
+            if (twin) {
+              // Already on the timesheet: only fill in what it is missing
+              const gaps = twin.billingStatus === 'invoiced' ? [] : Object.keys(vals).filter(f => vals[f] && !(twin[f] || '').trim());
+              gaps.forEach(f => { twin[f] = vals[f]; });
+              if (gaps.length) filled++; else skipped++;
+              return;
+            }
+            const entry = {
               id:            generateEntryId(),
               dateStr:       p.dateStr,
               jobName:       (p.jobName || '').trim(),
-              address:       (p.address || '').trim(),
-              customerName:  '',
+              ...vals,
               timeIn:        p.timeIn,
               timeOut:       p.timeOut,
-              description:   '',
               billingStatus: 'unbilled',
               invoiceId:     ''
-            });
+            };
+            entries.push(entry);
+            existing.set(keyOf(entry), entry);
+            if (vals.customerName) addCustomerNameToHistory(vals.customerName);
+            if (vals.address && !addressHistory.includes(vals.address)) addressHistory.unshift(vals.address);
             added++;
           });
 
           saveData();
           renderTable();
 
-          if (added > 0) {
+          if (added > 0 || filled > 0) {
             const skipMsg = skipped > 0 ? ` (${skipped} duplicate${skipped>1?'s':''} skipped)` : '';
-            setStatus(`✅ ${added} entr${added===1?'y':'ies'} added to your timesheet!${skipMsg}`, 'ok');
+            const bits = [];
+            if (added)  bits.push(`${added} entr${added===1?'y':'ies'} added to your timesheet`);
+            if (filled) bits.push(`missing details filled in on ${filled} entr${filled===1?'y':'ies'} already there`);
+            setStatus(`✅ ${bits.join(', ')}!${skipMsg}`, 'ok');
             // Jump to Timesheet tab
             const tsTab = document.querySelector('.tab-btn[data-tab="timesheetTab"]');
             if (tsTab) tsTab.click();
