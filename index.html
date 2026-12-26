@@ -146,13 +146,26 @@
         flush: flush
       };
 
-      // Photo store: { id, dataUrl, caption, include, order }
+      // Photo store: { id, dataUrl, caption, include, order, inv }  inv = uuid of the invoice it belongs to
       var photos = {
         available: function () { return !!db; },
         getAll: async function () {
           if (!db) return [];
           var all = await req(db.transaction(PHOTOS, 'readonly').objectStore(PHOTOS).getAll());
           return all.sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+        },
+        get: function (id) {
+          if (!db) return Promise.resolve(undefined);
+          return req(db.transaction(PHOTOS, 'readonly').objectStore(PHOTOS).get(id));
+        },
+        // One at a time, so a lot of photos never sit in memory together.
+        each: function (fn) {
+          if (!db) return Promise.resolve();
+          return new Promise(function (res, rej) {
+            var r = db.transaction(PHOTOS, 'readonly').objectStore(PHOTOS).openCursor();
+            r.onsuccess = function () { var c = r.result; if (!c) return res(); try { fn(c.value); } catch (e) { return rej(e); } c.continue(); };
+            r.onerror = function () { rej(r.error); };
+          });
         },
         put: function (p) {
           if (!db) return Promise.resolve();
@@ -3463,9 +3476,14 @@
             <span class="photos-panel-title">📷 Job Photos <span class="photos-badge" id="jobPhotosBadge">0</span></span>
             <span id="jobPhotosArrow">▼</span>
           </div>
+          <div id="jobPhotosLoose" style="display:none;padding:.65rem 1rem .8rem;border-top:1px solid rgba(var(--acc-rgb),.2);font-size:.88rem;">
+            <div id="jobPhotosLooseText" style="margin-bottom:.5rem;"></div>
+            <button type="button" id="jobPhotosLooseAdd" style="padding:.4rem .7rem;font-size:.82rem;">Add to this invoice</button>
+            <button type="button" id="jobPhotosLooseDel" style="padding:.4rem .7rem;font-size:.82rem;background:#555;">Delete them</button>
+          </div>
           <div id="jobPhotosBody">
             <small style="display:block;color:var(--ink2);margin:.7rem 0 .85rem;font-size:.82rem;line-height:1.5;">
-              Upload site or job photos to include in the <b>Invoice PDF</b>, <b>Boss Copy</b>, and <b>Boss Quote Info</b> PDFs. Add a caption to each photo to give your boss context.
+              Photos stay with the invoice that is open. Upload site or job photos to include in the <b>Invoice PDF</b>, <b>Boss Copy</b>, and <b>Boss Quote Info</b> PDFs. Add a caption to each photo to give your boss context.
             </small>
             <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
               <input type="file" id="jobPhotoInput" accept="image/*" multiple style="display:none;">
@@ -4283,6 +4301,13 @@
         if (!d) return '';
         const [y, m, day] = d.split('-');
         return `${m}/${day}/${y}`;
+      }
+
+      // YYYY-MM-DD in local time (toISOString gives tomorrow's date in the evening)
+      function localDateStr(when) {
+        const d = when ? new Date(when) : new Date();
+        const ok = isNaN(d) ? new Date() : d;
+        return `${ok.getFullYear()}-${String(ok.getMonth() + 1).padStart(2, '0')}-${String(ok.getDate()).padStart(2, '0')}`;
       }
 
       function formatMoney(value) {
@@ -5168,6 +5193,8 @@
 
         if (document.getElementById('invoiceId').value.trim() === invoiceId) {
           clearInvoice(true);
+        } else {
+          refreshJobPhotos();
         }
 
         alert(`Invoice draft "${invoiceId}" deleted.`);
@@ -5195,6 +5222,7 @@
           hourlyRate:       document.getElementById('hourlyRate').value,
           overtimeRate:     document.getElementById('overtimeRate').value,
           hstRate:          document.getElementById('hstRate').value,
+          deposit:          document.getElementById('depositAmount').value,
           laborDescription: document.getElementById('laborDescription').value,
           selectedEntryIds: getSelectedInvoiceEntryIds(),
           groupMaterials: !!document.getElementById('groupMaterialsToggle')?.checked,
@@ -5227,6 +5255,7 @@
           if (s.hourlyRate)       document.getElementById('hourlyRate').value       = s.hourlyRate;
           if (s.overtimeRate)     document.getElementById('overtimeRate').value     = s.overtimeRate;
           if (s.hstRate)          document.getElementById('hstRate').value          = s.hstRate;
+          if (s.deposit)          document.getElementById('depositAmount').value    = s.deposit;
           if (s.laborDescription) document.getElementById('laborDescription').value = s.laborDescription;
           const gmt = document.getElementById('groupMaterialsToggle');
           if (gmt && s.groupMaterials !== undefined) gmt.checked = !!s.groupMaterials;
@@ -5943,7 +5972,7 @@
       async function deliverGeneratedFile(data, filename, mimeType) {
         // Returns false only if the person closed the share sheet without saving.
         const downloadViaAnchor = () => {
-          const blob = new Blob([data], { type: mimeType });
+          const blob = new Blob(Array.isArray(data) ? data : [data], { type: mimeType });
           const url  = URL.createObjectURL(blob);
           const a    = document.createElement('a');
           a.href = url;
@@ -5957,7 +5986,7 @@
         if (!isStandalonePwa()) { downloadViaAnchor(); return true; }
 
         try {
-          const file = new File([data], filename, { type: mimeType });
+          const file = new File(Array.isArray(data) ? data : [data], filename, { type: mimeType });
           if (navigator.canShare && navigator.canShare({ files: [file] })) {
             await navigator.share({ files: [file] });
             return true;
@@ -8570,6 +8599,17 @@
         renderInvoiceEntrySelector([]);
         updateInvoiceSummary();
         updateInvoiceRunningTotal();
+        refreshJobPhotos();
+      }
+
+      // Job photos follow the invoice that is open. Call after its uuid changes.
+      function refreshJobPhotos() { if (window.JobPhotos) window.JobPhotos.refresh(); }
+      function isSavedInvoiceUuid(uuid) { return !!uuid && Object.values(invoices).some(i => i && i.uuid === uuid); }
+      // An unsaved invoice was just saved over a draft that has its own uuid: take its photos along.
+      function moveJobPhotosToCurrent(fromUuid) {
+        if (!window.JobPhotos) return Promise.resolve();
+        if (fromUuid && fromUuid !== currentInvoiceUuid && !isSavedInvoiceUuid(fromUuid)) return window.JobPhotos.move(fromUuid, currentInvoiceUuid);
+        return window.JobPhotos.refresh();
       }
 
       function collectInvoiceItems() {
@@ -8702,10 +8742,13 @@
           serviceDateLabel,
           status: existingDraft?.status === 'invoiced' ? 'invoiced' : 'draft',
           inventoryFinalized: !!invoices[invoiceId]?.inventoryFinalized,
+          ...(existingDraft?.invoiceDate ? { invoiceDate: existingDraft.invoiceDate } : {}),
           createdAt: invoices[invoiceId]?.createdAt || new Date().toISOString(),
           updatedAt: new Date().toISOString()
         };
+        const uuidBeforeSave = currentInvoiceUuid;
         currentInvoiceUuid = invoices[invoiceId].uuid;
+        moveJobPhotosToCurrent(uuidBeforeSave);
 
         saveInvoicesToStorage();
         syncEntryStatusesFromInvoices();
@@ -8748,8 +8791,9 @@
         // *before* rows are rebuilt below, so reopening a draft doesn't
         // re-trigger deductions for materials already accounted for.
         currentInvoiceUuid = inv.uuid || generateEntryId();
-        inv.uuid = currentInvoiceUuid;
+        if (inv.uuid !== currentInvoiceUuid) { inv.uuid = currentInvoiceUuid; saveInvoicesToStorage(); }
         currentInvoiceInventoryLocked = !!inv.inventoryFinalized;
+        refreshJobPhotos();
 
         document.getElementById('invoiceId').value = inv.id || '';
         if (window.InvoiceSignature) window.InvoiceSignature.set(inv.signature || null, { silent: true });
@@ -8821,6 +8865,7 @@
 
         updateInvoiceSummary();
         updateInvoiceRunningTotal();
+        saveInvoiceSession();
       }
 
       function getStatusMarkup(entry) {
@@ -9581,12 +9626,14 @@
         document.getElementById('clientAddress').value = '';
         document.getElementById('laborDescription').value = '';
         document.getElementById('hstRate').value = DEFAULT_HST_RATE;   // don't carry a 0% rate to the next customer
+        document.getElementById('depositAmount').value = '0';
         document.querySelector('#itemsTableBody').innerHTML = '';
         ensureServiceChargeRow();
         ensureRegularLaborRow();
         renderInvoiceEntrySelector([]);
         updateInvoiceSummary();
         updateInvoiceRunningTotal();
+        refreshJobPhotos();
       };
 
       document.getElementById('hstRate').addEventListener('input', () => { updateInvoiceRunningTotal(); saveInvoiceSession(); });
@@ -9780,6 +9827,9 @@
           const invoiceIdForSave = document.getElementById('invoiceId').value.trim();
           if (invoiceIdForSave) {
             const selectedIds = getSelectedInvoiceEntryIds();
+            const before = invoices[invoiceIdForSave];
+            // Invoiced before dates were kept: its last change is the closest there is.
+            if (before && before.status === 'invoiced' && !before.invoiceDate) before.invoiceDate = localDateStr(before.updatedAt);
             const rRow = document.querySelector('#itemsTableBody .item-row[data-type="regular-labor"]');
             const oRow = document.querySelector('#itemsTableBody .item-row[data-type="overtime-labor"]');
             const pdfLinkedEntries = getAllEntriesForInvoicing().filter(e => selectedIds.includes(e.id));
@@ -9808,7 +9858,9 @@
               createdAt: invoices[invoiceIdForSave]?.createdAt || new Date().toISOString(),
               updatedAt: new Date().toISOString()
             };
+            const uuidBeforeSave = currentInvoiceUuid;
             currentInvoiceUuid = invoices[invoiceIdForSave].uuid;
+            await moveJobPhotosToCurrent(uuidBeforeSave);
             saveInvoicesToStorage();
           }
 
@@ -9902,6 +9954,9 @@
           doc.setFontSize(12);
           const dateRangeText = selectedEntries.length ? getSelectedDateRange(selectedEntries) : (invoices[invoiceId]?.serviceDateLabel || '—');
           doc.text("DATE RANGE: " + dateRangeText, 10, 48);
+          // The day it was first invoiced; printing it again keeps that date.
+          const invoiceDate = invoices[invoiceId]?.invoiceDate || localDateStr();
+          if (copyType !== 'boss') doc.text("INVOICE DATE: " + formatDate(invoiceDate), 200, 48, { align: 'right' });
           if (invoiceId) doc.text("INVOICE ID: " + invoiceId, 10, 58);
           doc.text("NAME: " + (clientName || '-'), 10, 68);
           doc.text("PHONE: " + (clientPhone || '-'), 10, 78);
@@ -10033,6 +10088,7 @@
           }
 
           // ── Append job photos (if any) ────────────────────────────────────
+          if (window.JobPhotos) await window.JobPhotos.ready();
           const photosForPdf = (typeof window.getJobPhotosForPdf === 'function') ? window.getJobPhotosForPdf() : [];
           if (photosForPdf.length > 0) {
             // 2 photos per row, each ~90mm wide with a small gutter
@@ -10150,6 +10206,7 @@
             // the draft must stay open so the customer invoice can still be generated.
             if (copyType !== 'boss') {
               invoices[invoiceId].status = 'invoiced';
+              invoices[invoiceId].invoiceDate = invoiceDate;
             }
             invoices[invoiceId].updatedAt = new Date().toISOString();
             saveInvoicesToStorage();
@@ -10195,6 +10252,7 @@
 
       async function generateBossQuotePdf() {
         commitNewMaterialsFromInvoice();
+        if (window.JobPhotos) await window.JobPhotos.ready();
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF();
         const PAGE_W = 210, PAGE_H = 297, MARGIN = 12;
@@ -10427,7 +10485,7 @@
       // ── End Boss Quote Info ───────────────────────────────────────────────
 
       // Deposit field — live update running total
-      document.getElementById('depositAmount').addEventListener('input', updateInvoiceRunningTotal);
+      document.getElementById('depositAmount').addEventListener('input', () => { updateInvoiceRunningTotal(); saveInvoiceSession(); });
 
       // Email Draft button — opens mailto first (preserves user-gesture), then generates & downloads PDF
       document.getElementById('emailDraftBtn').addEventListener('click', async function() {
@@ -14416,8 +14474,9 @@
       // Left out on purpose: qtiAiCfg (holds the private AI key) and jobTimer
       // (an old running clock would come back and log wrong hours).
 
-      // photos: the job photos, or null if they could not be read.
-      function buildBackupPayload(photos){
+      // Returns the file as a list of pieces (all photos as one text can be too
+      // big for a phone). photoParts: each photo as JSON, or null if unreadable.
+      function buildBackupParts(photoParts){
         const storage = {}, local = {};
         APP_STORAGE_KEYS.concat(APP_STORAGE_KEYS_V2).forEach(key => {
           const value = _ls.getItem(key);
@@ -14426,15 +14485,18 @@
         LOCAL_ONLY_KEYS_V2.forEach(key => {
           try { const value = localStorage.getItem(key); if (value !== null) local[key] = value; } catch (e) {}
         });
-        const payload = {
+        const head = JSON.stringify({
           app: 'timesheet-blackiron-suite',
           version: 2,
           exportedAt: new Date().toISOString(),
           storage,
           local
-        };
-        if (Array.isArray(photos)) payload.photos = photos;
-        return payload;
+        });
+        if (!Array.isArray(photoParts)) return [head];
+        const parts = [head.slice(0, -1), ',"photos":['];
+        photoParts.forEach((p, i) => { if (i) parts.push(','); parts.push(p); });
+        parts.push(']}');
+        return parts;
       }
 
       function setBackupReminderVisibility(show){
@@ -14455,22 +14517,33 @@
         setBackupReminderVisibility(!(diffDays >= 0 && diffDays <= 7));
       }
 
+      let backupReady = null;   // { parts, photosMissing, at }: built, waiting for a second tap
       async function downloadBackupData(){
         try {
-          // Photos are normally in memory already. Avoid waiting when they are:
-          // the phone's share sheet only opens straight from a tap.
-          let photos = window.getAllJobPhotos ? window.getAllJobPhotos() : null;
-          if (!photos) {
-            try { photos = await window.AppStore.photos.getAll(); }
-            catch (e) { console.error('[Backup] Photos not read:', e); photos = null; }
+          let ready = backupReady && Date.now() - backupReady.at < 120000 ? backupReady : null;
+          backupReady = null;
+          if (!ready) {
+            // Avoid waiting when the photos are already in memory: the phone's
+            // share sheet only opens straight from a tap.
+            let photos = window.JobPhotos ? window.JobPhotos.forBackup() : null;
+            if (!photos) {
+              try { photos = await window.JobPhotos.readForBackup(); }
+              catch (e) { console.error('[Backup] Photos not read:', e); photos = null; }
+            }
+            ready = { parts: buildBackupParts(photos), photosMissing: !photos, at: Date.now() };
+            // Reading a lot of photos took too long and the tap no longer counts.
+            if (isStandalonePwa() && navigator.userActivation && !navigator.userActivation.isActive) {
+              backupReady = ready;
+              alert('Your backup is ready. Tap Backup once more to save it.');
+              return;
+            }
           }
-          const payload = buildBackupPayload(photos);
-          const stamp = new Date().toISOString().slice(0,10);
-          const saved = await deliverGeneratedFile(JSON.stringify(payload), `timesheet_blackiron_backup_${stamp}.json`, 'application/json');
+          const stamp = localDateStr();
+          const saved = await deliverGeneratedFile(ready.parts, `timesheet_blackiron_backup_${stamp}.json`, 'application/json');
           if (!saved) return;   // share sheet closed: not backed up, keep the reminder
           _ls.setItem('lastBackupDate', new Date().toISOString());
           checkBackupReminder();
-          if (!photos) alert('Your data was backed up, but the job photos could not be read, so they are not in this backup.');
+          if (ready.photosMissing) alert('Your data was backed up, but the job photos could not be read, so they are not in this backup.');
         } catch (err) {
           console.error(err);
           alert('Backup failed. Please try again.');
@@ -15706,19 +15779,43 @@
     //  JOB PHOTOS  — upload, preview, caption, include in PDF
     // ═══════════════════════════════════════════════════════════════
     (function() {
-      let jobPhotos = []; // { id, dataUrl, caption, include, order }
+      // Each photo belongs to one invoice: photo.inv is that invoice's uuid.
+      // Only the open invoice's photos are shown, printed and kept in memory.
+      // A photo whose invoice was cleared or deleted before it was saved is
+      // "loose": it prints nowhere, and the panel offers to add or delete it.
+      let jobPhotos = [];          // the open invoice's: { id, dataUrl, caption, include, order, inv }
+      let shownFor = null;         // uuid jobPhotos belongs to
+      const index = new Map();     // every photo: id -> inv
+      const kept = new Map();      // photos that are only in memory (no storage, or it was full)
+      const captionTimers = {};
+      let loading = Promise.resolve();
+      let saving = Promise.resolve();
 
       // Photos are saved on the phone (IndexedDB) so they survive a reload.
       const photoStore = (window.AppStore && window.AppStore.photos) || null;
+      const canStore = () => !!(photoStore && photoStore.available());
       function savePhoto(p) {
-        if (!photoStore) return;
-        photoStore.put(p).catch(err => {
+        index.set(p.id, p.inv || null);
+        if (!canStore()) { kept.set(p.id, p); return Promise.resolve(); }
+        const job = photoStore.put(p).then(() => { kept.delete(p.id); }).catch(err => {
+          kept.set(p.id, p);
           console.error('[Photos] Save failed:', err);
           alert('Could not save this photo on the phone (storage full?). It stays until the app is closed.');
         });
+        saving = Promise.all([saving, job]);
+        return job;
       }
-      function deletePhoto(id) { if (photoStore) photoStore.remove(id).catch(err => console.error('[Photos] Delete failed:', err)); }
-      const captionTimers = {};
+      function deletePhoto(id) {
+        clearTimeout(captionTimers[id]);
+        index.delete(id); kept.delete(id);
+        if (canStore()) photoStore.remove(id).catch(err => console.error('[Photos] Delete failed:', err));
+      }
+      function openUuid() { return typeof currentInvoiceUuid === 'undefined' ? null : currentInvoiceUuid; }
+      function looseIds() {
+        const known = new Set(Object.values(invoices).map(i => i && i.uuid).filter(Boolean));
+        return [...index].filter(([, inv]) => !inv || (inv !== openUuid() && !known.has(inv))).map(([id]) => id);
+      }
+      async function getPhoto(id) { return kept.get(id) || (canStore() ? photoStore.get(id) : undefined); }
       function savePhotoSoon(p) {   // captions: save after typing pauses
         clearTimeout(captionTimers[p.id]);
         captionTimers[p.id] = setTimeout(() => savePhoto(p), 400);
@@ -15746,13 +15843,18 @@
         const files = [...fileInput.files];
         if (!files.length) return;
         uploadBtn.disabled = true;
+        // Tie them to the invoice open now, even if another is opened while they load.
+        const inv = ensureCurrentInvoiceUuid();
+        saveInvoiceSession();
+        refresh();
         try {
           for (const file of files) {
             let dataUrl;
             try { dataUrl = await shrinkPhoto(file); }
             catch (e) { dataUrl = await fileToDataUrl(file); }   // could not resize: keep original
-            const photo = { id: Date.now() + Math.random(), dataUrl, caption: '', include: true, order: Date.now() + Math.random() };
-            jobPhotos.push(photo);
+            const photo = { id: Date.now() + Math.random(), dataUrl, caption: '', include: true, order: Date.now() + Math.random(), inv };
+            await loading;
+            if (shownFor === inv) jobPhotos.push(photo);
             savePhoto(photo);
           }
         } finally {
@@ -15764,15 +15866,16 @@
 
       // ── Clear all ─────────────────────────────────────────────────
       clearBtn.addEventListener('click', () => {
-        if (!confirm('Remove all job photos?')) return;
+        if (!confirm('Remove all photos from this invoice?')) return;
+        jobPhotos.forEach(p => deletePhoto(p.id));
         jobPhotos = [];
-        if (photoStore) photoStore.clear().catch(err => console.error('[Photos] Clear failed:', err));
         renderPhotos();
       });
 
       // ── Render grid ───────────────────────────────────────────────
       function renderPhotos() {
         grid.innerHTML = '';
+        renderLoose();
         const count = jobPhotos.length;
         badge.textContent = count;
         clearBtn.style.display = count ? 'inline-flex' : 'none';
@@ -15811,7 +15914,6 @@
             savePhoto(photo);
           });
           card.querySelector('.photo-del-btn').addEventListener('click', () => {
-            clearTimeout(captionTimers[photo.id]);
             jobPhotos = jobPhotos.filter(p => p !== photo);
             deletePhoto(photo.id);
             renderPhotos();
@@ -15871,29 +15973,91 @@
         document.body.appendChild(lb);
       }
 
-      // ── Exposed helper for PDF generation ─────────────────────────
+      // ── Photos that are on no invoice ─────────────────────────────
+      function renderLoose() {
+        const n = looseIds().length;
+        document.getElementById('jobPhotosLoose').style.display = n ? 'block' : 'none';
+        document.getElementById('jobPhotosLooseText').textContent =
+          n === 1 ? '1 photo is not on any saved invoice.' : `${n} photos are not on any saved invoice.`;
+      }
+      document.getElementById('jobPhotosLooseAdd').addEventListener('click', async () => {
+        const ids = looseIds();
+        const inv = ensureCurrentInvoiceUuid();
+        saveInvoiceSession();
+        await retag(ids, inv);
+        body.classList.add('open'); arrow.classList.add('open');
+      });
+      document.getElementById('jobPhotosLooseDel').addEventListener('click', () => {
+        const ids = looseIds();
+        if (!confirm(ids.length === 1 ? 'Delete this photo for good?' : `Delete these ${ids.length} photos for good?`)) return;
+        ids.forEach(deletePhoto);
+        renderPhotos();
+      });
+
+      // ── Follow the open invoice ───────────────────────────────────
+      function refresh(force) {
+        const inv = openUuid();
+        if (inv === shownFor && !force) { renderLoose(); return loading; }
+        shownFor = inv;
+        jobPhotos = [];
+        renderPhotos();
+        const ids = inv ? [...index].filter(([, i]) => i === inv).map(([id]) => id) : [];
+        if (!ids.length) return (loading = Promise.resolve());
+        return (loading = saving.then(() => Promise.all(ids.map(getPhoto))).then(list => {
+          if (shownFor !== inv) return;   // another invoice was opened meanwhile
+          jobPhotos = list.filter(p => p && index.has(p.id)).sort((x, y) => (x.order || 0) - (y.order || 0));
+          renderPhotos();
+        }).catch(err => console.error('[Photos] Load failed:', err)));
+      }
+      async function retag(ids, inv) {
+        await saving;
+        for (const id of ids) {
+          const p = await getPhoto(id);
+          if (p) { p.inv = inv; await savePhoto(p); }
+        }
+        return refresh(true);
+      }
+
+      let started = false;
+      window.JobPhotos = {
+        refresh,
+        move: (from, to) => (loading = retag([...index].filter(([, i]) => i === from).map(([id]) => id), to)),
+        ready: () => loading,
+        // Backup Data: at once when every photo is in memory, else null (then use readForBackup)
+        forBackup() { return started && index.size === jobPhotos.length ? jobPhotos.map(p => JSON.stringify(p)) : null; },
+        async readForBackup() {
+          await start; await saving;
+          const parts = [], shown = new Map(jobPhotos.map(p => [p.id, p]));   // shown: may have newer captions
+          const add = p => parts.push(new Blob([JSON.stringify(shown.get(p.id) || kept.get(p.id) || p)]));
+          kept.forEach(add);
+          if (canStore()) await photoStore.each(p => { if (!kept.has(p.id)) add(p); });
+          return parts;
+        }
+      };
+
+      // For the PDFs. Await JobPhotos.ready() first.
       window.getJobPhotosForPdf = function() {
         return jobPhotos.filter(p => p.include && p.dataUrl);
       };
 
-      // Every photo, for Backup Data. null until the saved ones have loaded.
-      let photosLoaded = false;
-      window.getAllJobPhotos = function() {
-        return photosLoaded ? jobPhotos.slice() : null;
-      };
-
-      // Initial render, then load photos saved on the phone
+      // Startup: list what is saved, then show the open invoice's photos.
       renderPhotos();
-      if (!(photoStore && photoStore.available())) photosLoaded = true;
-      else {
-        photoStore.getAll().then(saved => {
-          photosLoaded = true;
-          if (!saved.length) return;
-          const have = new Set(jobPhotos.map(p => p.id));
-          jobPhotos = saved.filter(p => !have.has(p.id)).concat(jobPhotos);
-          renderPhotos();
-        }).catch(err => console.error('[Photos] Load failed:', err));
-      }
+      const start = (async () => {
+        if (canStore()) {
+          const untagged = [];
+          await photoStore.each(p => { index.set(p.id, p.inv || null); if (!('inv' in p)) untagged.push(p.id); });
+          // Photos from before they belonged to invoices: they were showing on
+          // the invoice that is open, so leave them there if there is one.
+          if (untagged.length && (document.getElementById('invoiceId').value.trim() || document.getElementById('clientName').value.trim())) {
+            const inv = ensureCurrentInvoiceUuid();
+            saveInvoiceSession();
+            await retag(untagged, inv);
+          }
+        }
+        started = true;
+        await refresh(true);
+      })();
+      loading = start.catch(err => console.error('[Photos] Load failed:', err));
     })();
     // ═══════════════════════════════════════════════════════════════
     </script>
