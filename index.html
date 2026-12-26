@@ -2050,6 +2050,19 @@
       .rt-card-meta { font-size:.82rem; color:var(--ink2); margin-top:.25rem; line-height:1.45; word-break:break-word; }
       .rt-card-btns { display:flex; gap:.4rem; flex-wrap:wrap; margin-top:.55rem; }
       .rt-card-btns button { margin:0; padding:.35rem .75rem; min-height:38px; font-size:.84rem; }
+      .rt-card.good { border-left-color:#28a745; }
+      .rt-badge.good { background:rgba(40,167,69,.16); color:var(--ok-tx); }
+      .mo-tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:.35rem; margin-bottom:.7rem; }
+      .mo-tabs button { margin:0; padding:.45rem .3rem; min-height:42px; font-size:.86rem; background:var(--sf2); color:var(--ink); border:1px solid rgba(var(--hl-rgb),.14); }
+      .mo-tabs button[aria-pressed="true"] { background:var(--acc); color:#fff; border-color:var(--acc); }
+      .mo-summary { font-size:.95rem; line-height:1.5; margin-bottom:.6rem; }
+      .mo-summary b { font-size:1.25rem; }
+      #moSearch { margin:0 0 .7rem; }
+      .mo-pay { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; margin-top:.6rem; padding-top:.6rem; border-top:1px solid rgba(var(--hl-rgb),.12); }
+      .mo-pay label { margin:0; font-size:.82rem; }
+      .mo-pay input, .mo-pay select { margin:.2rem 0 0; }
+      .mo-pay button { margin:0; }
+      .mo-link { box-sizing:border-box; display:inline-flex; align-items:center; padding:.35rem .75rem; min-height:38px; font-size:.84rem; border-radius:8px; border:1px solid rgba(var(--acc-rgb),.45); color:var(--acc); text-decoration:none; font-weight:600; }
       .rt-empty { color:var(--ink2); text-align:center; padding:1.5rem .5rem; line-height:1.5; }
       .rt-empty i { font-size:1.8rem; color:var(--bad-tx); display:block; margin-bottom:.5rem; }
       .rt-ghost { background:transparent !important; color:var(--acc) !important; border:1px solid rgba(var(--acc-rgb),.45) !important; }
@@ -2588,6 +2601,24 @@
     </nav>
 
     <!-- ═══ Red tag records (unsafe condition) ═══ -->
+    <!-- ═══ Money owed and quotes ═══ -->
+    <div id="moneyModal" class="saved-materials-modal" aria-hidden="true" role="dialog" aria-labelledby="moneyTitle">
+      <div class="saved-materials-panel">
+        <div class="saved-materials-header">
+          <h3 id="moneyTitle">💵 Money owed and quotes</h3>
+          <button type="button" id="moneyCloseBtn" class="mini-btn" style="background:#dc3545;">Close</button>
+        </div>
+        <div class="saved-materials-body">
+          <div class="mo-tabs" id="moTabs" role="group" aria-label="What to show">
+            <button type="button" data-tab="owed">Owed</button><button type="button" data-tab="quotes">Quotes</button><button type="button" data-tab="paid">Paid</button><button type="button" data-tab="older">Older</button>
+          </div>
+          <div id="moSummary" class="mo-summary"></div>
+          <input type="search" id="moSearch" placeholder="Search customer, invoice, address" autocomplete="off" aria-label="Search invoices and quotes">
+          <div id="moList" class="rt-list"></div>
+        </div>
+      </div>
+    </div>
+
     <div id="redTagModal" class="saved-materials-modal" aria-hidden="true" role="dialog" aria-labelledby="rtTitle">
       <div class="saved-materials-panel">
         <div class="saved-materials-header">
@@ -2925,6 +2956,7 @@
     <div id="moreOverlay"></div>
     <div id="moreSheet" role="dialog" aria-modal="true" aria-labelledby="moreTitle" aria-hidden="true">
       <div class="ms-head"><h3 id="moreTitle">More</h3><button type="button" id="moreCloseBtn" aria-label="Close">✕</button></div>
+      <button type="button" class="ms-item" id="moreMoney"><i class="fas fa-dollar-sign"></i><span><b>Money owed and quotes</b><small id="moreMoneySub">Unpaid invoices and open quotes</small></span></button>
       <button type="button" class="ms-item" id="moreRedTag"><i class="fas fa-triangle-exclamation ms-red"></i><span><b>Red tag records</b><small>Record an unsafe condition and make a PDF</small></span></button>
       <button type="button" class="ms-item" id="moreEquip"><i class="fas fa-screwdriver-wrench ms-blue"></i><span><b>Equipment</b><small>Units saved at each address</small></span></button>
       <button type="button" class="ms-item" id="morePlenum"><i class="fas fa-cube"></i><span><b>Plenum layout</b><small>Cut and bend patterns to make one by hand</small></span></button>
@@ -3328,6 +3360,11 @@
         <small class="muted-note" style="margin-top:-.35rem;margin-bottom:.85rem;">
           To keep adding work on another day: load the draft, check the new timesheet entries, then click <b>Save Draft</b> again.
         </small>
+        <div id="quoteBanner" style="display:none;margin:0 0 .85rem;padding:.65rem .8rem;border:1px solid rgba(var(--acc-rgb),.45);border-radius:10px;background:var(--sf2);font-size:.9rem;">
+          <div id="quoteBannerText"></div>
+          <button type="button" id="quoteYesBtn" class="mini-btn" style="background:#17803d;margin:.5rem 0 0;">Customer said yes</button>
+        </div>
+        <button type="button" id="openMoneyBtn" class="mini-btn" style="background:#2d4a7a;margin:0 0 .85rem;">💵 Money owed and quotes</button>
 
         <label>Include Entries In This Invoice:</label>
         <div class="inline-group" style="margin-bottom:.35rem;gap:.5rem;">
@@ -3379,6 +3416,7 @@
           <div class="iag-divider"></div>
           <!-- Primary output -->
           <button id="generateInvoice" type="button" class="mini-btn iag-full">Generate Invoice PDF</button>
+          <button id="generateQuote" type="button" class="mini-btn iag-full" style="background:#17803d;">Customer Quote PDF</button>
           <!-- Other Exports toggle -->
           <button id="iagExportsToggle" type="button" class="mini-btn iag-full iag-toggle-btn">Other Exports ▾</button>
           <!-- Exports sub-panel -->
@@ -4559,8 +4597,14 @@
       // Reconciles truck stock against whatever materials are currently in
       // the invoice form, applying only the delta since this invoice's last
       // sync. Safe to call repeatedly (every qty change / row add / remove).
+      // Ledger entry: a number, or [used on the invoice, really taken off the
+      // truck] when the truck had less. Only what was taken is ever put back.
+      function ledgerWanted(v) { return Array.isArray(v) ? v[0] : (v || 0); }
+      function ledgerTaken(v) { return Array.isArray(v) ? v[1] : (v || 0); }
+
       function syncInventoryDeduction() {
         if (currentInvoiceInventoryLocked) return;
+        if (openQuoteOnScreen()) return;   // a quote takes no stock until the customer says yes
         const uuid = ensureCurrentInvoiceUuid();
         const usage = collectCurrentInvoiceMaterialUsage();
         const prevLedger = inventoryLedgers[uuid] || {};
@@ -4569,13 +4613,15 @@
         const newLedger = {};
         allKeys.forEach(key => {
           const newQty = usage[key] || 0;
-          const oldQty = prevLedger[key] || 0;
-          const delta = newQty - oldQty;
-          if (delta !== 0 && materialCatalog[key]) {
-            materialCatalog[key].qty = Math.max(0, (materialCatalog[key].qty || 0) - delta);
-            changed = true;
+          const oldQty = ledgerWanted(prevLedger[key]), oldTaken = ledgerTaken(prevLedger[key]);
+          let taken = oldTaken;
+          if (materialCatalog[key]) {
+            const have = Math.max(0, materialCatalog[key].qty || 0);
+            if (newQty > oldQty) taken = oldTaken + Math.min(newQty - oldQty, have);   // no more than the truck has
+            else if (newQty < oldQty) taken = Math.min(oldTaken, newQty);
+            if (taken !== oldTaken) { materialCatalog[key].qty = have + oldTaken - taken; changed = true; }
           }
-          if (newQty > 0) newLedger[key] = newQty;
+          if (newQty > 0) newLedger[key] = taken === newQty ? newQty : [newQty, taken];
         });
         inventoryLedgers[uuid] = newLedger;
         saveInventoryLedgers();
@@ -4594,7 +4640,8 @@
         const ledger = inventoryLedgers[currentInvoiceUuid];
         if (ledger) {
           let changed = false;
-          Object.entries(ledger).forEach(([key, qty]) => {
+          Object.entries(ledger).forEach(([key, entry]) => {
+            const qty = ledgerTaken(entry);
             if (materialCatalog[key] && qty) {
               materialCatalog[key].qty = (materialCatalog[key].qty || 0) + qty;
               changed = true;
@@ -5164,7 +5211,7 @@
           const option = document.createElement('option');
           option.value = id;
           const client = inv.clientName ? ' — ' + inv.clientName : '';
-          const status = inv.status === 'invoiced' ? ' [Archived]' : '';
+          const status = inv.status === 'invoiced' ? ' [Archived]' : isOpenQuote(inv) ? (inv.quote.declined ? ' [Quote: said no]' : ' [Quote]') : '';
           option.textContent = `${id}${client}${status}`;
           select.appendChild(option);
         });
@@ -8468,6 +8515,7 @@
         document.getElementById('sumTotalHours').textContent = `${h} hrs ${m} min`;
         document.getElementById('sumRegularHours').textContent = totals.regular.toFixed(2);
         document.getElementById('sumOvertimeHours').textContent = totals.overtime.toFixed(2);
+        renderQuoteBanner();
       }
 
       function populateInvoiceFromEntries() {
@@ -8612,6 +8660,42 @@
         return window.JobPhotos.refresh();
       }
 
+      // ── Customer quotes ──
+      // A quote is a saved draft with inv.quote = { date, goodUntil, total, accepted, declined }.
+      const QUOTE_DAYS = 30;
+      function isOpenQuote(inv) { return !!(inv && inv.quote && !inv.quote.accepted && inv.status !== 'invoiced'); }
+      function openQuoteOnScreen() {
+        const inv = invoices[document.getElementById('invoiceId').value.trim()];
+        return isOpenQuote(inv) && inv.uuid === currentInvoiceUuid ? inv : null;
+      }
+      function addDays(ymd, n) { const [y, m, d] = ymd.split('-').map(Number); return localDateStr(new Date(y, m - 1, d + n)); }
+      function acceptQuote(id) {
+        const inv = invoices[id];
+        if (!isOpenQuote(inv)) return;
+        inv.quote.accepted = localDateStr();
+        delete inv.quote.declined;
+        saveInvoicesToStorage();
+        if (inv.uuid === currentInvoiceUuid) syncInventoryDeduction();   // now the parts come off the truck
+        refreshInvoiceDraftList();
+        renderQuoteBanner();
+      }
+      function renderQuoteBanner() {
+        const box = document.getElementById('quoteBanner');
+        const inv = invoices[document.getElementById('invoiceId').value.trim()];
+        const q = inv && inv.uuid === currentInvoiceUuid && inv.status !== 'invoiced' ? inv.quote : null;
+        box.style.display = q ? 'block' : 'none';
+        if (!q) return;
+        const open = !q.accepted, late = open && localDateStr() > q.goodUntil;
+        document.getElementById('quoteBannerText').textContent = open
+          ? `This is a quote for $${formatMoney(q.total)}, sent ${formatDate(q.date)}. ` + (late ? `It ran out on ${formatDate(q.goodUntil)}.` : `Good until ${formatDate(q.goodUntil)}.`)
+          : `Customer accepted the quote of $${formatMoney(q.total)} on ${formatDate(q.accepted)}.`;
+        document.getElementById('quoteYesBtn').style.display = open ? '' : 'none';
+      }
+      // Payments received after invoicing: inv.payments = [{ date, amount, how }]
+      function invoicePaidTotal(inv) {
+        return Math.round(((inv && inv.payments) || []).reduce((sum, p) => sum + (+p.amount || 0), 0) * 100) / 100;
+      }
+
       function collectInvoiceItems() {
         return [...document.querySelectorAll('#itemsTableBody .item-row')].map(row => ({
           desc: row.querySelector('.item-desc').value.trim(),
@@ -8742,7 +8826,7 @@
           serviceDateLabel,
           status: existingDraft?.status === 'invoiced' ? 'invoiced' : 'draft',
           inventoryFinalized: !!invoices[invoiceId]?.inventoryFinalized,
-          ...(existingDraft?.invoiceDate ? { invoiceDate: existingDraft.invoiceDate } : {}),
+          ...Object.fromEntries(['invoiceDate', 'total', 'payments', 'quote'].filter(k => existingDraft?.[k] != null).map(k => [k, existingDraft[k]])),
           createdAt: invoices[invoiceId]?.createdAt || new Date().toISOString(),
           updatedAt: new Date().toISOString()
         };
@@ -9805,10 +9889,25 @@
 
       async function generateInvoicePdf(copyType = 'customer', { returnBlob = false } = {}) {
         const loading = document.getElementById('loading');
-        loading.innerHTML = '<div class="spinner"></div><br>' + (copyType === 'boss' ? 'Generating Boss Copy...' : 'Generating Invoice...');
+        const isQuote = copyType === 'quote';
+        loading.innerHTML = '<div class="spinner"></div><br>' + (copyType === 'boss' ? 'Generating Boss Copy...' : isQuote ? 'Generating Quote...' : 'Generating Invoice...');
         loading.style.display = 'block';
 
         try {
+          const formId = document.getElementById('invoiceId').value.trim();
+          if (isQuote && !formId) {
+            alert('Give this quote a name or number first, in the Invoice / Work Order box.');
+            return;
+          }
+          if (isQuote && invoices[formId]?.status === 'invoiced') {
+            alert(`"${formId}" has already been invoiced, so it can't be made into a quote.`);
+            return;
+          }
+          if (copyType === 'customer' && openQuoteOnScreen()) {
+            if (!confirm('This is still a quote. Did the customer say yes?\n\nOK makes the invoice now.')) return;
+            acceptQuote(formId);
+          }
+
           // Never build an invoice from work at more than one address
           const _pdfAddrs = getDistinctEntryAddresses(getSelectedInvoiceEntries());
           if (_pdfAddrs.length > 1) {
@@ -9891,7 +9990,8 @@
           const hst = subtotal * hstRate;
           const total = subtotal + hst;
           const deposit = parseFloat(document.getElementById('depositAmount')?.value || '0') || 0;
-          const balance = Math.max(0, total - deposit);
+          const paid = copyType === 'customer' ? invoicePaidTotal(invoices[invoiceId]) : 0;
+          const balance = Math.max(0, total - deposit - paid);
           const bossHst = bossSubtotal * hstRate;
           const bossTotal = bossSubtotal + bossHst;
           const materialCostTotal = detailedLines
@@ -9944,7 +10044,7 @@
             doc.text('INTERNAL MATERIAL COPY', 200, 34, { align: 'right' });
           } else {
             doc.setFontSize(20);
-            doc.text('INVOICE', 128, 34);
+            doc.text(isQuote ? 'QUOTE' : 'INVOICE', 128, 34);
           }
 
           doc.setDrawColor(180);
@@ -9953,11 +10053,13 @@
           doc.setFont("helvetica", "normal");
           doc.setFontSize(12);
           const dateRangeText = selectedEntries.length ? getSelectedDateRange(selectedEntries) : (invoices[invoiceId]?.serviceDateLabel || '—');
-          doc.text("DATE RANGE: " + dateRangeText, 10, 48);
+          const quoteDate = localDateStr(), quoteGoodUntil = addDays(quoteDate, QUOTE_DAYS);
+          doc.text(isQuote ? "QUOTE DATE: " + formatDate(quoteDate) : "DATE RANGE: " + dateRangeText, 10, 48);
+          if (isQuote) doc.text("GOOD UNTIL: " + formatDate(quoteGoodUntil), 200, 48, { align: 'right' });
           // The day it was first invoiced; printing it again keeps that date.
           const invoiceDate = invoices[invoiceId]?.invoiceDate || localDateStr();
-          if (copyType !== 'boss') doc.text("INVOICE DATE: " + formatDate(invoiceDate), 200, 48, { align: 'right' });
-          if (invoiceId) doc.text("INVOICE ID: " + invoiceId, 10, 58);
+          if (copyType === 'customer') doc.text("INVOICE DATE: " + formatDate(invoiceDate), 200, 48, { align: 'right' });
+          if (invoiceId) doc.text((isQuote ? "QUOTE ID: " : "INVOICE ID: ") + invoiceId, 10, 58);
           doc.text("NAME: " + (clientName || '-'), 10, 68);
           doc.text("PHONE: " + (clientPhone || '-'), 10, 78);
           doc.text("EMAIL: " + (clientEmail || '-'), 10, 88);
@@ -9967,7 +10069,7 @@
 
           let tableStartY = 108 + ((splitAddress.length - 1) * 6);
 
-          if (selectedEntries.length) {
+          if (selectedEntries.length && !isQuote) {
             const entryLines = selectedEntries
               .slice()
               .sort((a, b) => (`${a.dateStr} ${a.timeIn}`).localeCompare(`${b.dateStr} ${b.timeIn}`))
@@ -9982,7 +10084,7 @@
           if (laborDescription) {
             doc.setFont("helvetica", "bold");
             doc.setFontSize(10);
-            doc.text("DESCRIPTION OF SERVICES:", 10, tableStartY);
+            doc.text(isQuote ? "DESCRIPTION OF WORK:" : "DESCRIPTION OF SERVICES:", 10, tableStartY);
             doc.setFont("helvetica", "normal");
             const splitDesc = doc.splitTextToSize(laborDescription, 190);
             doc.text(splitDesc, 10, tableStartY + 6);
@@ -10034,7 +10136,8 @@
           // Keep the whole totals block above the footer line (drawn at y=280):
           // if it won't fit under the table, start it at the top of a new page.
           const hasMaterialBlock = copyType === 'boss' && (materialCostTotal > 0 || materialSellTotal > 0);
-          const totalsHeight = copyType === 'boss' ? (hasMaterialBlock ? 26 : 0) + 16 : (deposit > 0 ? 34 : 16);
+          const totalsHeight = copyType === 'boss' ? (hasMaterialBlock ? 26 : 0) + 16
+            : isQuote ? 30 : 16 + (deposit > 0 ? 8 : 0) + (paid > 0 ? 8 : 0) + (deposit > 0 || paid > 0 ? 10 : 0);
           if (finalY + totalsHeight > 272) { doc.addPage(); finalY = 20; }
 
           if (hasMaterialBlock) {
@@ -10057,11 +10160,13 @@
             doc.text("SUBTOTAL: $" + formatMoney(subtotal), 132, finalY);
             doc.text("HST: $"     + formatMoney(hst),       132, finalY + 8);
             doc.text("TOTAL: $"   + formatMoney(total),     132, finalY + 16);
-            if (deposit > 0) {
-              doc.text("DEPOSIT RECEIVED: -$" + formatMoney(deposit), 132, finalY + 24);
+            if (!isQuote && (deposit > 0 || paid > 0)) {
+              let ty = finalY + 24;
+              if (deposit > 0) { doc.text("DEPOSIT RECEIVED: -$" + formatMoney(deposit), 132, ty); ty += 8; }
+              if (paid > 0) { doc.text("PAID: -$" + formatMoney(paid), 132, ty); ty += 8; }
               doc.setFont("helvetica", "bold");
               doc.setFontSize(12);
-              doc.text("BALANCE DUE: $" + formatMoney(balance), 132, finalY + 34);
+              doc.text("BALANCE DUE: $" + formatMoney(balance), 132, ty + 2);
               doc.setFont("helvetica", "bold");
               doc.setFontSize(10);
             }
@@ -10069,10 +10174,21 @@
 
           doc.setFont("helvetica", "normal");
           doc.setFontSize(8);
-          doc.text(copyType === 'boss' ? 'Internal copy for costing review' : 'e-transfer accepted at Jason@archerser.ca', 105, 280, { align: 'center' });
+          doc.text(copyType === 'boss' ? 'Internal copy for costing review'
+            : isQuote ? 'This is a quote, not an invoice. Prices are good until ' + formatDate(quoteGoodUntil) + '.'
+            : 'e-transfer accepted at Jason@archerser.ca', 105, 280, { align: 'center' });
+
+          if (isQuote) {   // room to accept it on paper, beside the totals
+            doc.setFontSize(9);
+            doc.text('To go ahead, sign here:', 10, finalY);
+            doc.setDrawColor(120);
+            doc.line(10, finalY + 16, 80, finalY + 16); doc.line(88, finalY + 16, 122, finalY + 16);
+            doc.setFontSize(8);
+            doc.text('Customer signature', 10, finalY + 20); doc.text('Date', 88, finalY + 20);
+          }
 
           // ── Customer signature (customer copy) ───────────────────────────
-          const sig = copyType !== 'boss' && window.InvoiceSignature ? window.InvoiceSignature.get() : null;
+          const sig = copyType === 'customer' && window.InvoiceSignature ? window.InvoiceSignature.get() : null;
           if (sig && sig.img) {
             const SIG_W = 70, SIG_H = 23;
             let sy = finalY - 4;                       // left column, beside the totals
@@ -10112,7 +10228,7 @@
             if (invoiceIdLabel) {
               doc.setFontSize(8);
               doc.setFont('helvetica', 'normal');
-              doc.text('Invoice: ' + invoiceIdLabel, PAGE_W / 2, MARGIN + 11, { align: 'center' });
+              doc.text((isQuote ? 'Quote: ' : 'Invoice: ') + invoiceIdLabel, PAGE_W / 2, MARGIN + 11, { align: 'center' });
             }
             doc.setDrawColor(180);
             doc.line(MARGIN, MARGIN + TOP_HEADER_H - 1, PAGE_W - MARGIN, MARGIN + TOP_HEADER_H - 1);
@@ -10181,7 +10297,13 @@
 
           const serviceDateForFile = (selectedEntries.length ? getServiceDateForEntries(selectedEntries) : null) || invoices[invoiceId]?.serviceDate || new Date().toISOString().split('T')[0];
           const safeClientName = (clientName || 'Client').replace(/[^a-z0-9]/gi, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
-          const pdfFilename = `${safeClientName || 'Client'}_${serviceDateForFile}_${copyType === 'boss' ? 'Boss_Copy' : 'Invoice'}.pdf`;
+          const pdfFilename = `${safeClientName || 'Client'}_${serviceDateForFile}_${copyType === 'boss' ? 'Boss_Copy' : isQuote ? 'Quote' : 'Invoice'}.pdf`;
+
+          if (isQuote) {
+            restoreInventoryForCurrentInvoice();   // quoted parts are still on the truck
+            invoices[invoiceId].quote = { date: quoteDate, goodUntil: quoteGoodUntil, total: Math.round(total * 100) / 100 };
+            saveInvoicesToStorage();
+          }
 
           if (returnBlob) {
             const blob = doc.output('blob');
@@ -10204,7 +10326,10 @@
           if (invoiceId && invoices[invoiceId]) {
             // Only mark invoiced for customer copy — boss copy is internal and
             // the draft must stay open so the customer invoice can still be generated.
-            if (copyType !== 'boss') {
+            if (copyType === 'customer') {
+              // Printing an invoice from before payments were tracked must not make it "owed".
+              const older = invoices[invoiceId].status === 'invoiced' && invoices[invoiceId].total == null;
+              if (!older) invoices[invoiceId].total = Math.round(total * 100) / 100;
               invoices[invoiceId].status = 'invoiced';
               invoices[invoiceId].invoiceDate = invoiceDate;
             }
@@ -10212,7 +10337,11 @@
             saveInvoicesToStorage();
           }
 
-          if (copyType !== 'boss') {
+          if (isQuote) {
+            refreshInvoiceDraftList(invoiceId);
+            renderQuoteBanner();
+          }
+          if (copyType === 'customer') {
             markSelectedEntriesAsInvoiced(invoiceId);
             clearInvoice(true, true);
             // The Saved Drafts dropdown was built before this draft became
@@ -10223,7 +10352,7 @@
             renderTable();
           }
         } catch (err) {
-          alert((copyType === 'boss' ? 'Boss copy' : 'Invoice') + ' generation failed. Please refresh and try again.');
+          alert((copyType === 'boss' ? 'Boss copy' : isQuote ? 'Quote' : 'Invoice') + ' generation failed. Please refresh and try again.');
           console.error(err);
         } finally {
           loading.style.display = 'none';
@@ -10233,6 +10362,8 @@
       document.getElementById('generateInvoice').onclick = async () => {
         generateInvoicePdf('customer');
       };
+      document.getElementById('generateQuote').onclick = () => generateInvoicePdf('quote');
+      document.getElementById('quoteYesBtn').onclick = () => acceptQuote(document.getElementById('invoiceId').value.trim());
       document.getElementById('generateBossCopy').onclick = async () => {
         generateInvoicePdf('boss');
       };
@@ -10496,19 +10627,22 @@
         const deposit = parseFloat(document.getElementById('depositAmount')?.value || '0') || 0;
         const balance = document.getElementById('rtBalance')?.textContent || total;
 
+        const quote = openQuoteOnScreen();   // email it as a quote until the customer says yes
+        const word = quote ? 'Quote' : 'Invoice';
         const subject = invId
-          ? `Invoice ${invId} — Archer's Equipment Repair`
-          : `Invoice from Archer's Equipment Repair`;
+          ? `${word} ${invId} — Archer's Equipment Repair`
+          : `${word} from Archer's Equipment Repair`;
 
-        let body = `Hi ${name},\n\nPlease find your invoice attached to this email.\n\n`;
-        body += `Invoice Total: ${total}\n`;
-        if (deposit > 0) {
+        let body = `Hi ${name},\n\nPlease find your ${word.toLowerCase()} attached to this email.\n\n`;
+        body += `${word} Total: ${total}\n`;
+        if (quote) body += `Prices are good until ${formatDate(addDays(localDateStr(), QUOTE_DAYS))}. Reply to this email to go ahead.\n\n`;
+        else if (deposit > 0) {
           body += `Deposit Received: -$${deposit.toFixed(2)}\n`;
           body += `Balance Due: ${balance}\n`;
         }
-        body += `\ne-Transfer accepted at Jason@archerser.ca\n\n`;
+        if (!quote) body += `\ne-Transfer accepted at Jason@archerser.ca\n\n`;
         body += `Thank you for choosing Archer's Equipment Repair!\n\nArcher's Equipment Repair Ltd.\nPhone: 519-383-9654`;
-        body += `\n\n[PDF invoice attached]`;
+        body += `\n\n[PDF ${word.toLowerCase()} attached]`;
 
         // ── Open mail client FIRST while the user gesture is still fresh ──
         // (any await before this can cause iOS/PWA to silently drop the navigation)
@@ -10519,7 +10653,8 @@
 
         // ── Generate & auto-download the PDF after the mail client is triggered ──
         try {
-          const result = await generateInvoicePdf('customer', { returnBlob: true });
+          const result = await generateInvoicePdf(quote ? 'quote' : 'customer', { returnBlob: true });
+          if (quote) renderQuoteBanner();
           if (result?.blob) {
             const url = URL.createObjectURL(result.blob);
             const a = document.createElement('a');
@@ -10529,7 +10664,7 @@
             a.click();
             setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
             // Small delay so the alert doesn't interfere with the mail app opening
-            setTimeout(() => alert(`📎 Invoice PDF downloaded — please attach "${result.filename}" to the email before sending.`), 800);
+            setTimeout(() => alert(`📎 ${word} PDF downloaded — please attach "${result.filename}" to the email before sending.`), 800);
           }
         } catch (err) {
           console.warn('PDF generation skipped for email draft:', err);
@@ -19827,6 +19962,149 @@
         if (!typing && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
       });
       window.openPipeLayout = open;
+    })();
+    </script>
+
+    <!-- ═══ Money owed and quotes: unpaid invoices, payments, open quotes ═══
+         Reads and writes savedInvoices. An invoice is tracked once its PDF was
+         made with this version (inv.total is set). Invoices from before that sit
+         under "Older", so old paid work doesn't show up as money owed. -->
+    <script type="text/x-after-store">
+    (function () {
+      const $ = id => document.getElementById(id);
+      const modal = $('moneyModal');
+      const h = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const money = v => '$' + (Number(v) || 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const r2 = v => Math.round((+v || 0) * 100) / 100;
+      const LATE_DAYS = 30, HOW = ['E-transfer', 'Cash', 'Cheque', 'Card', 'Other'];
+      let tab = 'owed', payingId = null;
+
+      const day = ymd => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ymd || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+      const nice = ymd => { const d = day(ymd); return d ? d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }) : 'no date'; };
+      const daysAgo = ymd => { const d = day(ymd); return d ? Math.round((day(localDateStr()) - d) / 86400000) : 0; };
+      const ago = n => n <= 0 ? 'today' : n === 1 ? '1 day ago' : n + ' days ago';
+
+      const all = () => Object.values(invoices).filter(Boolean);
+      const owing = inv => Math.max(0, r2(inv.total - (+inv.deposit || 0) - invoicePaidTotal(inv)));
+      const tracked = inv => inv.status === 'invoiced' && inv.total != null;
+      const unpaid = () => all().filter(i => tracked(i) && owing(i) > 0).sort((a, b) => String(a.invoiceDate).localeCompare(String(b.invoiceDate)));
+      const quotes = () => all().filter(i => isOpenQuote(i) && !i.quote.declined).sort((a, b) => String(a.quote.date).localeCompare(String(b.quote.date)));
+      const lastPaid = i => (i.payments || []).reduce((d, p) => p.date > d ? p.date : d, i.invoiceDate || '');
+      const older = () => all().filter(i => i.status === 'invoiced' && i.total == null).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+      // Same sum as the invoice screen: every saved line, plus HST
+      const totalFromLines = inv => r2((inv.items || []).reduce((s, l) => s + (+l.qty || 0) * (+l.customerPrice || +l.price || 0), 0) * (1 + (inv.hstRate ?? 0.13)));
+
+      function contactBtns(inv, msg) {
+        const phone = String(inv.clientPhone || '').replace(/[^\d+]/g, ''), mail = String(inv.clientEmail || '').trim();
+        return (mail ? `<a class="mo-link" href="mailto:${encodeURIComponent(mail)}?subject=${encodeURIComponent(msg.subject)}&body=${encodeURIComponent(msg.body.replace(/\n/g, '\r\n'))}">Email</a>` : '')
+          + (phone ? `<a class="mo-link" href="sms:${h(phone)}?&body=${encodeURIComponent(msg.body)}">Text</a>` : '');
+      }
+      const SIGN = "\n\nArcher's Equipment Repair Ltd.\n519-383-9654";
+      function owedMsg(inv) {
+        return { subject: `Reminder: invoice ${inv.id} — Archer's Equipment Repair`,
+          body: `Hi ${inv.clientName || 'there'},\n\nThis is a friendly reminder that invoice ${inv.id} from ${nice(inv.invoiceDate)} has ${money(owing(inv))} owing.\n\ne-Transfer accepted at Jason@archerser.ca\n\nIf you already sent it, please ignore this. Thank you!${SIGN}` };
+      }
+      function quoteMsg(inv) {
+        return { subject: `Your quote ${inv.id} — Archer's Equipment Repair`,
+          body: `Hi ${inv.clientName || 'there'},\n\nI'm checking in on the quote for ${money(inv.quote.total)} I sent on ${nice(inv.quote.date)}. The price is good until ${nice(inv.quote.goodUntil)}.\n\nLet me know if you'd like to go ahead or have any questions.${SIGN}` };
+      }
+
+      function payForm(inv) {
+        return `<div class="mo-pay">
+          <label>Amount ($) <input type="number" inputmode="decimal" min="0" step="0.01" class="mo-amt" value="${owing(inv).toFixed(2)}"></label>
+          <label>Date <input type="date" class="mo-date" value="${localDateStr()}"></label>
+          <label>How <select class="mo-how">${HOW.map(x => `<option>${x}</option>`).join('')}</select></label>
+          <span></span>
+          <button type="button" data-act="savepay" style="background:#17803d;">Save payment</button>
+          <button type="button" data-act="cancelpay" style="background:#555;">Cancel</button></div>`;
+      }
+
+      function card(inv) {
+        const top = (badge, cls, tone) => `<div class="rt-card ${tone}" data-id="${h(inv.id)}"><div class="rt-card-top"><span class="rt-card-title">${h(inv.clientName || inv.id)}</span><span class="rt-badge ${cls}">${h(badge)}</span></div>`;
+        const openBtn = '<button type="button" data-act="open" style="background:#2d4a7a;">Open</button>';
+        if (tab === 'owed') {
+          const n = daysAgo(inv.invoiceDate), late = n > LATE_DAYS, got = r2((+inv.deposit || 0) + invoicePaidTotal(inv));
+          return top(money(owing(inv)) + ' owing', late ? '' : 'not', late ? '' : 'not') + `<div class="rt-card-meta">Invoice ${h(inv.id)} · ${h(nice(inv.invoiceDate))} · ${ago(n)}${got ? `<br>${money(got)} of ${money(inv.total)} received` : ''}${inv.clientAddress ? '<br>' + h(inv.clientAddress) : ''}</div>
+            ${payingId === inv.id ? payForm(inv) : `<div class="rt-card-btns"><button type="button" data-act="pay" style="background:#17803d;">Got paid</button>${contactBtns(inv, owedMsg(inv))}${openBtn}</div>`}</div>`;
+        }
+        if (tab === 'quotes') {
+          const out = localDateStr() > inv.quote.goodUntil;
+          return top(money(inv.quote.total), out ? '' : 'not', out ? '' : 'not') + `<div class="rt-card-meta">Quote ${h(inv.id)} · sent ${h(nice(inv.quote.date))} · ${ago(daysAgo(inv.quote.date))}<br>${out ? 'Ran out' : 'Good until'} ${h(nice(inv.quote.goodUntil))}${inv.clientAddress ? '<br>' + h(inv.clientAddress) : ''}</div>
+            <div class="rt-card-btns"><button type="button" data-act="yes" style="background:#17803d;">Said yes</button><button type="button" data-act="no" style="background:#555;">Said no</button>${contactBtns(inv, quoteMsg(inv))}${openBtn}</div></div>`;
+        }
+        if (tab === 'paid') {
+          const p = inv.payments || [];
+          return top('Paid ' + money(inv.total), 'good', 'good') + `<div class="rt-card-meta">Invoice ${h(inv.id)} · ${h(nice(inv.invoiceDate))}${+inv.deposit ? `<br>Deposit ${money(inv.deposit)}` : ''}${p.map(x => `<br>${money(x.amount)} on ${h(nice(x.date))}${x.how ? ' · ' + h(x.how) : ''}`).join('')}</div>
+            <div class="rt-card-btns">${openBtn}${p.length ? '<button type="button" data-act="undo" style="background:#555;">Undo last payment</button>' : ''}</div></div>`;
+        }
+        return top(money(totalFromLines(inv)), 'not', 'not') + `<div class="rt-card-meta">Invoice ${h(inv.id)} · last changed ${h(nice(localDateStr(inv.updatedAt)))}</div>
+          <div class="rt-card-btns"><button type="button" data-act="track">Still owed</button>${openBtn}</div></div>`;
+      }
+
+      function render() {
+        const lists = { owed: unpaid(), quotes: quotes(), paid: all().filter(i => tracked(i) && owing(i) <= 0).sort((a, b) => lastPaid(b).localeCompare(lastPaid(a))), older: older() };
+        const label = { owed: 'Owed', quotes: 'Quotes', paid: 'Paid', older: 'Older' };
+        $('moTabs').querySelectorAll('button').forEach(b => {
+          b.setAttribute('aria-pressed', String(b.dataset.tab === tab));
+          b.textContent = label[b.dataset.tab] + (/owed|quotes/.test(b.dataset.tab) && lists[b.dataset.tab].length ? ` (${lists[b.dataset.tab].length})` : '');
+        });
+        const sum = l => r2(l.reduce((s, i) => s + owing(i), 0)), late = lists.owed.filter(i => daysAgo(i.invoiceDate) > LATE_DAYS);
+        $('moSummary').innerHTML = {
+          owed: lists.owed.length ? `<b>${money(sum(lists.owed))}</b> owed to you on ${lists.owed.length} invoice${lists.owed.length === 1 ? '' : 's'}${late.length ? `<br>${money(sum(late))} of it is over ${LATE_DAYS} days old` : ''}` : '',
+          quotes: lists.quotes.length ? `<b>${money(r2(lists.quotes.reduce((s, i) => s + i.quote.total, 0)))}</b> in quotes waiting for an answer` : '',
+          paid: '',
+          older: lists.older.length ? 'Invoices made before payments were tracked. They are not counted as owed. Tap <b style="font-size:inherit;">Still owed</b> on any that are.' : ''
+        }[tab];
+        const q = $('moSearch').value.trim().toLowerCase();
+        const list = lists[tab].filter(i => !q || [i.id, i.clientName, i.clientAddress].join(' ').toLowerCase().includes(q));
+        const none = { owed: 'Nobody owes you money.<br>Invoices show up here when you make the invoice PDF.', quotes: 'No open quotes.<br>Use <b>Customer Quote PDF</b> on the invoice screen to make one.', paid: 'No paid invoices yet.', older: 'No older invoices.' }[tab];
+        $('moList').innerHTML = list.length ? list.slice(0, 100).map(card).join('') + (list.length > 100 ? `<div class="rt-empty">Showing 100 of ${list.length}. Search to find the rest.</div>` : '')
+          : `<div class="rt-empty">${q && lists[tab].length ? 'Nothing matches that search.' : none}</div>`;
+      }
+
+      function open(which) {
+        tab = which || 'owed'; payingId = null; $('moSearch').value = '';
+        render();
+        modal.classList.add('show'); modal.setAttribute('aria-hidden', 'false');
+      }
+      function close() { modal.classList.remove('show'); modal.setAttribute('aria-hidden', 'true'); }
+
+      $('moTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.tab; payingId = null; render(); } });
+      $('moSearch').addEventListener('input', render);
+      $('moList').addEventListener('click', e => {
+        const b = e.target.closest('button[data-act]'); if (!b) return;
+        const box = b.closest('.rt-card'), id = box.dataset.id, inv = invoices[id]; if (!inv) return;
+        const act = b.dataset.act;
+        if (act === 'open') { close(); window.setActiveTab('invoiceTab'); loadInvoiceDraftById(id); refreshInvoiceDraftList(id); return; }
+        if (act === 'pay') { payingId = id; render(); return; }
+        if (act === 'cancelpay') { payingId = null; render(); return; }
+        if (act === 'savepay') {
+          const amount = r2(box.querySelector('.mo-amt').value), date = box.querySelector('.mo-date').value || localDateStr();
+          if (!(amount > 0)) { alert('Enter the amount you received.'); return; }
+          if (amount > owing(inv) && !confirm(`That is more than the ${money(owing(inv))} owing. Save it anyway?`)) return;
+          (inv.payments = inv.payments || []).push({ date, amount, how: box.querySelector('.mo-how').value });
+          payingId = null;
+        } else if (act === 'undo') {
+          const p = (inv.payments || [])[inv.payments.length - 1];
+          if (!p || !confirm(`Undo the ${money(p.amount)} payment from ${nice(p.date)}?`)) return;
+          inv.payments.pop();
+        } else if (act === 'track') {
+          inv.total = totalFromLines(inv);
+          if (!inv.invoiceDate) inv.invoiceDate = localDateStr(inv.updatedAt);
+        } else if (act === 'yes') { acceptQuote(id); render(); alert('Marked as accepted. Open it to make the invoice when the work is done.'); return;
+        } else if (act === 'no') { inv.quote.declined = localDateStr(); }
+        saveInvoicesToStorage(); refreshInvoiceDraftList(); render();
+      });
+      $('moneyCloseBtn').addEventListener('click', close);
+      modal.addEventListener('click', e => { if (e.target === modal) close(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('show')) close(); });
+      $('openMoneyBtn').addEventListener('click', () => open());
+      $('moreMoney').addEventListener('click', () => { window.closeMoreSheet(); open(); });
+      $('moreBtn').addEventListener('click', () => {
+        const u = unpaid(), q = quotes().length;
+        $('moreMoneySub').textContent = [u.length ? money(r2(u.reduce((s, i) => s + owing(i), 0))) + ' owing' : '', q ? q + ' open quote' + (q === 1 ? '' : 's') : ''].filter(Boolean).join(' · ') || 'Unpaid invoices and open quotes';
+      });
+      window.openMoney = open;
     })();
     </script>
 
