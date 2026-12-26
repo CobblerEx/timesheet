@@ -2036,6 +2036,7 @@
 
       /* ── Red tag records ── */
       #redTagModal .saved-materials-panel { max-width:720px; }
+      #refrigModal { z-index:2100; }   /* opens on top of Equipment */
       .redtag-open-btn { background:#b3202f; }
       .rt-list-top { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; margin-bottom:.75rem; }
       .rt-list-top button { margin:0; background:#c82333; }
@@ -2050,6 +2051,7 @@
       .rt-card-meta { font-size:.82rem; color:var(--ink2); margin-top:.25rem; line-height:1.45; word-break:break-word; }
       .rt-card-btns { display:flex; gap:.4rem; flex-wrap:wrap; margin-top:.55rem; }
       .rt-card-btns button { margin:0; padding:.35rem .75rem; min-height:38px; font-size:.84rem; }
+      .rt-card.cool { border-left-color:#0b7285; }
       .rt-card.good { border-left-color:#28a745; }
       .rt-badge.good { background:rgba(40,167,69,.16); color:var(--ok-tx); }
       .mo-tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:.35rem; margin-bottom:.7rem; }
@@ -2223,7 +2225,7 @@
         #plenumModal .saved-materials-body { flex:1; padding:.75rem .75rem calc(2rem + env(safe-area-inset-bottom, 0px)); }
       }
       /* The app's button/label display rules would otherwise beat [hidden]. */
-      #plenumModal [hidden], .pl-zoom[hidden] { display:none !important; }
+      #plenumModal [hidden], .pl-zoom[hidden], #refrigModal [hidden] { display:none !important; }
       .pl-layout { display:grid; gap:1rem; }
       @media (min-width:900px) { .pl-layout { grid-template-columns:minmax(300px,360px) minmax(0,1fr); align-items:start; } }
       .pl-form label { margin-bottom:.55rem; }
@@ -2601,6 +2603,84 @@
     </nav>
 
     <!-- ═══ Red tag records (unsafe condition) ═══ -->
+    <!-- ═══ Service due ═══ -->
+    <div id="serviceModal" class="saved-materials-modal" aria-hidden="true" role="dialog" aria-labelledby="serviceTitle">
+      <div class="saved-materials-panel">
+        <div class="saved-materials-header">
+          <h3 id="serviceTitle">🔔 Service due</h3>
+          <button type="button" id="svCloseBtn" class="mini-btn" style="background:#dc3545;">Close</button>
+        </div>
+        <div class="saved-materials-body">
+          <div class="mo-tabs" id="svTabs" role="group" aria-label="What to show" style="grid-template-columns:1fr 1fr;">
+            <button type="button" data-tab="now">Due now</button><button type="button" data-tab="later">Later</button>
+          </div>
+          <div id="svList" class="rt-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ Refrigerant log ═══ -->
+    <div id="refrigModal" class="saved-materials-modal" aria-hidden="true" role="dialog" aria-labelledby="rlTitle">
+      <div class="saved-materials-panel">
+        <div class="saved-materials-header">
+          <h3 id="rlTitle">❄️ Refrigerant log</h3>
+          <button type="button" id="rlCloseBtn" class="mini-btn" style="background:#dc3545;">Close</button>
+        </div>
+        <div class="saved-materials-body">
+          <div id="rlListView">
+            <div class="rt-list-top">
+              <button type="button" id="rlNewBtn" style="background:#0b7285;"><i class="fas fa-plus"></i>&nbsp;New record</button>
+              <input type="search" id="rlSearch" placeholder="Search address, unit, refrigerant" autocomplete="off" aria-label="Search refrigerant records">
+            </div>
+            <div id="rlList" class="rt-list"></div>
+            <button type="button" id="rlAllPdfBtn" class="mini-btn" style="margin:.8rem 0 0;">PDF of this list</button>
+            <small class="muted-note" style="display:block;margin-top:.6rem;">Ontario requires these records to be kept for 2 years (O. Reg. 463/10, s. 23).</small>
+          </div>
+          <form id="rlForm" hidden novalidate>
+            <div class="form-section-divider">Where &amp; when</div>
+            <label>Address <input type="text" id="rlAddress" list="equipAddressList" autocomplete="off"></label>
+            <label id="rlUnitWrap">Unit at this address <select id="rlUnit"></select></label>
+            <label id="rlUnitTextWrap">Unit <input type="text" id="rlUnitText" placeholder="Make, type, model, serial" autocomplete="off"></label>
+            <div class="form-row">
+              <label>Date <input type="date" id="rlDate"></label>
+              <label>Your name <input type="text" id="rlTech" autocomplete="off"></label>
+            </div>
+            <label>Work done <textarea id="rlWork" rows="2" placeholder="Leak tested, repaired flare, topped up charge"></textarea></label>
+            <div class="form-section-divider">Refrigerant</div>
+            <div class="form-row">
+              <label>Type <select id="rlType"></select></label>
+              <label>Amounts are in <select id="rlMeasure"><option>lb</option><option>oz</option><option>kg</option><option>g</option></select></label>
+            </div>
+            <label id="rlOtherWrap">Other type <input type="text" id="rlOther" placeholder="e.g. R-427A" autocomplete="off"></label>
+            <div class="form-row">
+              <label>Added to the unit <input type="number" inputmode="decimal" min="0" step="any" id="rlAdded" placeholder="0"></label>
+              <label>Recovered (estimate) <input type="number" inputmode="decimal" min="0" step="any" id="rlRecovered" placeholder="0"></label>
+            </div>
+            <label id="rlRecTypeWrap">Recovered type <select id="rlRecType"></select></label>
+            <div class="form-row">
+              <label>Bought for this job <input type="number" inputmode="decimal" min="0" step="any" id="rlBought" placeholder="0"></label>
+              <label>Bought from <input type="text" id="rlSupplier" placeholder="Supplier name" autocomplete="off"></label>
+            </div>
+            <div class="form-row">
+              <label>Leaked or released <input type="number" inputmode="decimal" min="0" step="any" id="rlReleased" placeholder="0"></label>
+              <label>Why it was released <input type="text" id="rlReason" autocomplete="off"></label>
+            </div>
+            <div class="form-section-divider">Leak test</div>
+            <label>Result <select id="rlLeak"><option value="">Not tested</option><option value="none">No leak found</option><option value="leak">Leak found</option></select></label>
+            <div class="form-row">
+              <label>Your ODP certificate # <input type="text" id="rlCert" autocomplete="off"></label>
+              <label>Certificate expires <input type="date" id="rlCertExp"></label>
+            </div>
+            <div id="rlStatus" class="rt-status" role="alert"></div>
+            <div class="rt-form-btns">
+              <button type="submit" style="background:#17803d;">Save record</button>
+              <button type="button" id="rlCancelBtn" style="background:#555;">Cancel</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
     <!-- ═══ Money owed and quotes ═══ -->
     <div id="moneyModal" class="saved-materials-modal" aria-hidden="true" role="dialog" aria-labelledby="moneyTitle">
       <div class="saved-materials-panel">
@@ -2959,6 +3039,8 @@
       <button type="button" class="ms-item" id="moreMoney"><i class="fas fa-dollar-sign"></i><span><b>Money owed and quotes</b><small id="moreMoneySub">Unpaid invoices and open quotes</small></span></button>
       <button type="button" class="ms-item" id="moreRedTag"><i class="fas fa-triangle-exclamation ms-red"></i><span><b>Red tag records</b><small>Record an unsafe condition and make a PDF</small></span></button>
       <button type="button" class="ms-item" id="moreEquip"><i class="fas fa-screwdriver-wrench ms-blue"></i><span><b>Equipment</b><small>Units saved at each address</small></span></button>
+      <button type="button" class="ms-item" id="moreService"><i class="fas fa-bell"></i><span><b>Service due</b><small id="moreServiceSub">Customers to call for a tune-up</small></span></button>
+      <button type="button" class="ms-item" id="moreRefrig"><i class="fas fa-snowflake ms-blue"></i><span><b>Refrigerant log</b><small>Added, recovered and leak tests</small></span></button>
       <button type="button" class="ms-item" id="morePlenum"><i class="fas fa-cube"></i><span><b>Plenum layout</b><small>Cut and bend patterns to make one by hand</small></span></button>
       <button type="button" class="ms-item" id="morePipe"><i class="fas fa-route"></i><span><b>Pipe layout</b><small>Black iron gas line in 3D: cut list, materials, invoice</small></span></button>
       <button type="button" class="ms-item" id="moreSettings"><i class="fas fa-gear"></i><span><b>Settings</b><small>Your name, colour scheme, backup</small></span></button>
@@ -3202,7 +3284,7 @@
           Imports a file exported from this app (Job Name, Address, Time In/Out, Description). This will replace your current entries.
         </small>
         <small style="display:block;opacity:.85;margin-top:.6rem;">
-          Backup Data saves your timesheets, archive, invoices, clients, materials, job templates, checklists, job photos and black iron data to one file. Keep a copy off this phone (email or cloud drive). Restore Data loads that file back into the app.
+          Backup Data saves your timesheets, archive, invoices, clients, materials, job templates, checklists, job photos, refrigerant log and black iron data to one file. Keep a copy off this phone (email or cloud drive). Restore Data loads that file back into the app.
         </small>
 
         <!-- ── Quick Text Import ── -->
@@ -3854,6 +3936,10 @@
               <label>Electrical: <input type="text" id="eqElectrical" placeholder="115V 1Ph 60Hz" autocomplete="off"></label>
               <label>Filter size: <input type="text" id="eqFilter" placeholder="16x25x1" autocomplete="off"></label>
               <label>Location: <input type="text" id="eqLocation" placeholder="Basement, roof…" autocomplete="off"></label>
+              <label>Remind me to service it:
+                <select id="eqServiceEvery"><option value="">No repeat</option><option value="6">Every 6 months</option><option value="12">Every year</option><option value="24">Every 2 years</option></select>
+              </label>
+              <label>Next service due: <input type="date" id="eqNextService"></label>
             </div>
             <label style="margin-top:.5rem;">Notes: <textarea id="eqNotes"></textarea></label>
             <div class="equip-actions">
@@ -13741,7 +13827,8 @@
         const modal = $('equipmentModal');
         if (!modal) return;
         const FIELDS = { type: 'eqType', make: 'eqMake', model: 'eqModel', serial: 'eqSerial', mfg: 'eqMfg', installed: 'eqInstalled',
-          fuel: 'eqFuel', input: 'eqInput', refrigerant: 'eqRefrigerant', electrical: 'eqElectrical', filter: 'eqFilter', location: 'eqLocation', notes: 'eqNotes' };
+          fuel: 'eqFuel', input: 'eqInput', refrigerant: 'eqRefrigerant', electrical: 'eqElectrical', filter: 'eqFilter', location: 'eqLocation', notes: 'eqNotes',
+          serviceEvery: 'eqServiceEvery', nextService: 'eqNextService' };
         const h = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const keyOf = a => String(a || '').trim().toLowerCase().replace(/\s+/g, ' ');
         let editingId = null, platePhoto = null, openedFrom = null;
@@ -13762,6 +13849,71 @@
         function close() { modal.classList.remove('show'); modal.setAttribute('aria-hidden', 'true'); }
         window.openEquipmentModal = openModal;
 
+        // ── Service due list (More → Service due) ──
+        const svc = $('serviceModal');
+        let svcTab = 'now';
+        // One entry per address: { address, units, due }
+        function serviceGroups() {
+          const soon = localDateStr(new Date(Date.now() + 30 * 86400000)), now = [], later = [];
+          Object.values(loadAll()).forEach(r => {
+            const units = (r.units || []).filter(u => u.nextService);
+            const a = units.filter(u => u.nextService <= soon), b = units.filter(u => u.nextService > soon);
+            const add = (list, us) => { if (us.length) list.push({ address: r.address, units: us, due: us.map(u => u.nextService).sort()[0] }); };
+            add(now, a); add(later, b);
+          });
+          const byDue = (x, y) => x.due.localeCompare(y.due);
+          return { now: now.sort(byDue), later: later.sort(byDue) };
+        }
+        function contactFor(addr) {
+          const k = keyOf(addr);
+          const find = o => Object.values(o || {}).filter(p => p && keyOf(p.address) === k).sort((a, b) => !!b.phone - !!a.phone)[0];
+          return find(getLocationProfiles()) || find(getClientProfiles()) || {};
+        }
+        function renderService() {
+          const g = serviceGroups(), t = localDateStr();
+          $('svTabs').querySelectorAll('button').forEach(b => {
+            b.setAttribute('aria-pressed', String(b.dataset.tab === svcTab));
+            b.textContent = (b.dataset.tab === 'now' ? 'Due now' : 'Later') + (g[b.dataset.tab].length ? ` (${g[b.dataset.tab].length})` : '');
+          });
+          $('svList').innerHTML = g[svcTab].map(x => {
+            const c = contactFor(x.address), phone = String(c.phone || '').replace(/[^\d+]/g, ''), late = x.due <= t;
+            const what = x.units.map(u => (u.type || 'unit').toLowerCase()).join(' and ');
+            const msg = `Hi ${c.name || 'there'}, it's Archer's Equipment Repair. Your ${what} at ${x.address} ${x.units.length > 1 ? 'are' : 'is'} due for service. Would you like to book a time? 519-383-9654`;
+            const contacted = x.units.map(u => u.contacted).filter(Boolean).sort().pop();
+            return `<div class="rt-card ${late ? '' : 'not'}" data-addr="${h(x.address)}">
+              <div class="rt-card-top"><span class="rt-card-title">${h(c.name || x.address)}</span><span class="rt-badge ${late ? '' : 'not'}">${late ? 'Due since' : 'Due'} ${h(niceDay(x.due))}</span></div>
+              <div class="rt-card-meta">${c.name ? h(x.address) + '<br>' : ''}${x.units.map(u => h(summary(u) || 'Unit') + (x.units.length > 1 ? ' · due ' + h(niceDay(u.nextService)) : '')).join('<br>')}${phone ? '<br>' + h(c.phone) : '<br>No phone number saved for this address'}${contacted ? '<br>Contacted ' + h(niceDay(contacted)) : ''}</div>
+              <div class="rt-card-btns">
+                ${phone ? `<a class="mo-link" data-act="contact" href="tel:${h(phone)}">Call</a><a class="mo-link" data-act="contact" href="sms:${h(phone)}?&body=${encodeURIComponent(msg)}">Text</a>` : ''}
+                ${c.email ? `<a class="mo-link" data-act="contact" href="mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent("Time for your service — Archer's Equipment Repair")}&body=${encodeURIComponent(msg)}">Email</a>` : ''}
+                <button type="button" data-act="done" style="background:#17803d;">Serviced today</button>
+                <button type="button" data-act="month" style="background:#555;">Ask next month</button>
+                <button type="button" data-act="open" style="background:#2d4a7a;">Open</button>
+              </div></div>`;
+          }).join('') || `<div class="rt-empty">${svcTab === 'now' ? 'Nothing is due in the next 30 days.' : 'No later reminders.'}<br>To add one, open a unit in <b>Equipment</b> and tap <b>Remind me in a year</b>.</div>`;
+        }
+        $('svTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { svcTab = b.dataset.tab; renderService(); } });
+        $('svList').addEventListener('click', e => {
+          const b = e.target.closest('[data-act]'); if (!b) return;
+          const addr = b.closest('.rt-card').dataset.addr, g = serviceGroups()[svcTab].find(x => x.address === addr); if (!g) return;
+          const each = fn => g.units.forEach(u => updateUnit(addr, u.id, fn));
+          if (b.dataset.act === 'contact') { each(u => { u.contacted = localDateStr(); }); setTimeout(renderService, 300); return; }
+          if (b.dataset.act === 'open') { closeService(); openModal(addr); return; }
+          if (b.dataset.act === 'done') each(markServiced);
+          else each(u => { u.nextService = addMonths(u.nextService > localDateStr() ? u.nextService : localDateStr(), 1); });
+          renderService();
+        });
+        function closeService() { svc.classList.remove('show'); svc.setAttribute('aria-hidden', 'true'); }
+        $('svCloseBtn').addEventListener('click', closeService);
+        svc.addEventListener('click', e => { if (e.target === svc) closeService(); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && svc.classList.contains('show')) closeService(); });
+        window.openServiceDue = function () { svcTab = 'now'; renderService(); svc.classList.add('show'); svc.setAttribute('aria-hidden', 'false'); };
+        $('moreService').addEventListener('click', () => { window.closeMoreSheet(); window.openServiceDue(); });
+        $('moreBtn').addEventListener('click', () => {
+          const n = serviceGroups().now.length;
+          $('moreServiceSub').textContent = n ? `${n} address${n === 1 ? '' : 'es'} due now` : 'Customers to call for a tune-up';
+        });
+
         function fillAddressList() {
           const dl = $('equipAddressList'); dl.innerHTML = '';
           const seen = new Set();
@@ -13769,6 +13921,34 @@
           Object.values(loadAll()).forEach(r => add(r.address));
           try { (typeof addressHistory !== 'undefined' ? addressHistory : []).forEach(add); } catch (e) {}
         }
+
+        // ── Service reminders ──
+        // unit.serviceEvery (months), unit.nextService, unit.lastService, unit.contacted (all dates YYYY-MM-DD)
+        function addMonths(ymd, n) {
+          const [y, m, d] = ymd.split('-').map(Number);
+          const last = new Date(y, m - 1 + n + 1, 0).getDate();
+          return localDateStr(new Date(y, m - 1 + n, Math.min(d, last)));
+        }
+        const niceDay = ymd => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ymd || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }) : ''; };
+        function markServiced(u) {
+          u.lastService = localDateStr();
+          u.nextService = u.serviceEvery ? addMonths(u.lastService, +u.serviceEvery) : '';
+          delete u.contacted;
+        }
+        $('eqServiceEvery').addEventListener('change', e => {
+          const next = $('eqNextService');
+          if (e.target.value) {
+            const u = editingId && unitsAt($('equipAddress').value.trim()).find(x => x.id === editingId);
+            next.value = addMonths((u && u.lastService) || localDateStr(), +e.target.value);
+          } else next.value = '';
+        });
+        function serviceHtml(u) {
+          const bits = [];
+          if (u.nextService) bits.push(`<span${u.nextService <= localDateStr() ? ' style="color:var(--bad-tx);font-weight:700;"' : ''}>🔔 Service due ${h(niceDay(u.nextService))}</span>`);
+          if (u.lastService) bits.push('Last serviced ' + h(niceDay(u.lastService)));
+          return bits.length ? `<div class="eq-meta">${bits.join(' · ')}</div>` : '';
+        }
+        const usesRefrigerant = u => !!u.refrigerant || /^(Air Conditioner|Heat Pump|Mini-Split|Rooftop Unit|Ice Machine|Commercial Kitchen|Other)$/.test(u.type || '');
 
         function summary(u) {
           return [u.make, u.type, u.model && 'Model ' + u.model, u.serial && 'S/N ' + u.serial].filter(Boolean).join(' · ');
@@ -13805,10 +13985,13 @@
                 <div class="eq-title">${h(u.type || 'Unit')}${u.make ? ' — ' + h(u.make) : ''}</div>
                 <div class="eq-meta">${[u.model && 'Model <b>' + h(u.model) + '</b>', u.serial && 'S/N <b>' + h(u.serial) + '</b>'].filter(Boolean).join(' · ')}</div>
                 <div class="eq-meta">${meta}</div>
+                ${serviceHtml(u)}
                 ${u.notes ? `<div class="eq-meta" style="color:var(--mute);">${h(u.notes)}</div>` : ''}
                 <div class="eq-saved-docs">${savedDocsHtml(u)}</div>
                 <div class="eq-btns">
                   <button type="button" data-act="docs" style="background:#7b4dff;">📚 Manuals &amp; Parts</button>
+                  ${u.nextService || u.serviceEvery ? '<button type="button" data-act="serviced" style="background:#17803d;">✅ Serviced today</button>' : '<button type="button" data-act="remind" style="background:#17803d;">🔔 Remind me in a year</button>'}
+                  ${usesRefrigerant(u) ? '<button type="button" data-act="refrig" style="background:#0b7285;">❄️ Refrigerant</button>' : ''}
                   <button type="button" data-act="labor" style="background:#2d4a7a;">➕ Labor Description</button>
                   <button type="button" data-act="edit">✏️ Edit</button>
                   <button type="button" data-act="del" style="background:#dc3545;">🗑</button>
@@ -13832,6 +14015,16 @@
               if (!r.units.length) delete all[keyOf(addr)];
               saveAll(all); render(); setStatus('Unit deleted.', 'ok');
             };
+            const act = (name, fn) => { const b = card.querySelector(`[data-act="${name}"]`); if (b) b.onclick = fn; };
+            act('serviced', () => {
+              const done = updateUnit(addr, u.id, markServiced); render();
+              setStatus(done && done.nextService ? `Marked as serviced. Next one is due ${niceDay(done.nextService)}.` : 'Marked as serviced.', 'ok');
+            });
+            act('remind', () => {
+              const done = updateUnit(addr, u.id, x => { x.serviceEvery = '12'; x.nextService = addMonths(x.lastService || localDateStr(), 12); }); render();
+              if (done) setStatus(`Reminder set for ${niceDay(done.nextService)}, then every year.`, 'ok');
+            });
+            act('refrig', () => { if (window.openRefrigerantLog) window.openRefrigerantLog({ address: addr, unitId: u.id }); });
             card.querySelector('[data-act="labor"]').onclick = () => {
               const ta = $('laborDescription'); if (!ta) return;
               const line = `Unit: ${summary(u)}`;
@@ -14604,6 +14797,10 @@
       // file doesn't have these, so restoring one must leave them alone.
       const APP_STORAGE_KEYS_V2 = ['materialsTemplates_v1', 'jobChecklistsSaved', 'savedEmployeeName', 'defaultServiceCharge', 'pipeLayoutLabels',
         'invoiceSession', 'jobFormDraft', 'jobChecklistDraft', 'plenumDraft', 'pipeLayoutDraft'];
+      const APP_STORAGE_KEYS_V3 = ['refrigerantLog', 'refrigerantPrefs'];
+      const ALL_BACKUP_KEYS = APP_STORAGE_KEYS.concat(APP_STORAGE_KEYS_V2, APP_STORAGE_KEYS_V3);
+      // The file lists the keys it knows (payload.keys), so restoring it leaves
+      // anything added to the app later alone. New keys: add them to a list above.
       // These live in plain localStorage, not in the app store.
       const LOCAL_ONLY_KEYS_V2 = ['qaRecentMaterials_v1', 'appTheme'];
       // Left out on purpose: qtiAiCfg (holds the private AI key) and jobTimer
@@ -14613,7 +14810,7 @@
       // big for a phone). photoParts: each photo as JSON, or null if unreadable.
       function buildBackupParts(photoParts){
         const storage = {}, local = {};
-        APP_STORAGE_KEYS.concat(APP_STORAGE_KEYS_V2).forEach(key => {
+        ALL_BACKUP_KEYS.forEach(key => {
           const value = _ls.getItem(key);
           if (value !== null) storage[key] = value;
         });
@@ -14622,8 +14819,9 @@
         });
         const head = JSON.stringify({
           app: 'timesheet-blackiron-suite',
-          version: 2,
+          version: 3,
           exportedAt: new Date().toISOString(),
+          keys: ALL_BACKUP_KEYS,
           storage,
           local
         });
@@ -14723,7 +14921,8 @@
             }
 
             window._restoringBackup = true;   // the form on screen must not overwrite the restored one
-            const keys = isV2 ? APP_STORAGE_KEYS.concat(APP_STORAGE_KEYS_V2) : APP_STORAGE_KEYS;
+            const keys = Array.isArray(payload.keys) ? ALL_BACKUP_KEYS.filter(k => payload.keys.includes(k))
+              : isV2 ? APP_STORAGE_KEYS.concat(APP_STORAGE_KEYS_V2) : APP_STORAGE_KEYS;
             keys.forEach(key => _ls.removeItem(key));
             Object.entries(storage).forEach(([key, value]) => {
               if (keys.includes(key) && typeof value === 'string') {
@@ -19962,6 +20161,228 @@
         if (!typing && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
       });
       window.openPipeLayout = open;
+    })();
+    </script>
+
+    <!-- ═══ Refrigerant log ═══
+         Follows what O. Reg. 463/10 (Ontario) s. 23 (1) asks a service record to
+         hold, and s. 23 (3) for the leak test notice left on the unit.
+         Saved in "refrigerantLog" (part of Backup Data), apart from the equipment,
+         so deleting a unit keeps its records:
+         { id, date, tech, address, unitId, unit, work, type, measure, added, recovered,
+           recType, bought, supplier, released, reason, leak: ''|'none'|'leak', cert, certExp } -->
+    <script type="text/x-after-store">
+    (function () {
+      const KEY = 'refrigerantLog', PREFS = 'refrigerantPrefs', EMPLOYER = "Archer's Equipment Repair Ltd.";
+      const $ = id => document.getElementById(id);
+      const modal = $('refrigModal');
+      const h = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const keyOf = a => String(a || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      // s. 23 (2): describe the type by the substances it contains
+      const TYPES = {
+        'R-410A': 'HFC-32, HFC-125', 'R-32': 'HFC-32', 'R-454B': 'HFC-32, HFO-1234yf', 'R-22': 'HCFC-22', 'R-134a': 'HFC-134a',
+        'R-404A': 'HFC-125, HFC-143a, HFC-134a', 'R-407C': 'HFC-32, HFC-125, HFC-134a', 'R-448A': 'HFC-32, HFC-125, HFC-134a, HFO-1234yf, HFO-1234ze',
+        'R-449A': 'HFC-32, HFC-125, HFC-134a, HFO-1234yf', 'R-507A': 'HFC-125, HFC-143a', 'R-422D': 'HFC-125, HFC-134a', 'R-438A': 'HFC-32, HFC-125, HFC-134a'
+      };
+      const F = { address: 'rlAddress', date: 'rlDate', tech: 'rlTech', work: 'rlWork', measure: 'rlMeasure', added: 'rlAdded', recovered: 'rlRecovered',
+        bought: 'rlBought', supplier: 'rlSupplier', released: 'rlReleased', reason: 'rlReason', leak: 'rlLeak', cert: 'rlCert', certExp: 'rlCertExp' };
+      const AMOUNTS = ['added', 'recovered', 'bought', 'released'];
+      let editing = null, only = null, dirty = false;   // only: { address, unitId } when opened from a unit
+
+      function readJson(k, d) { try { return JSON.parse(_ls.getItem(k) || '') || d; } catch (e) { return d; } }
+      const loadAll = () => { const a = readJson(KEY, []); return Array.isArray(a) ? a : []; };
+      const saveAll = a => _ls.setItem(KEY, JSON.stringify(a));
+      const nice = ymd => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ymd || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }) : ''; };
+      const full = t => t && TYPES[t] ? `${t} (${TYPES[t]})` : t || '';
+      const amt = (r, k) => r[k] ? `${r[k]} ${r.measure}` : '';
+      const leakText = r => r.leak === 'none' ? 'No leak found' : r.leak === 'leak' ? 'Leak found' : 'Not tested';
+      const unitText = u => [u.make, u.type, u.model && 'Model ' + u.model, u.serial && 'S/N ' + u.serial, u.location].filter(Boolean).join(' · ') || 'Unit';
+      function unitsAt(addr) { const r = readJson('equipmentRecords', {})[keyOf(addr)]; return r && Array.isArray(r.units) ? r.units : []; }
+      const sameUnit = (a, b) => a.unitId || b.unitId ? a.unitId === b.unitId : keyOf(a.address) === keyOf(b.address) && keyOf(a.unit) === keyOf(b.unit);
+      function monthsBefore(ymd, n) { const [y, m, d] = ymd.split('-').map(Number); return localDateStr(new Date(y, m - 1 - n, Math.min(d, new Date(y, m - n, 0).getDate()))); }
+      // Latest leak test for this unit, up to the record's day, must be clean and at most 6 months old (s. 25 (1))
+      function cleanTest(rec) {
+        const tests = loadAll().filter(r => r.id !== rec.id && r.leak && r.date <= rec.date && sameUnit(r, rec)).sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at);
+        const t = rec.leak ? rec : tests.pop();
+        return !!t && t.leak === 'none' && t.date >= monthsBefore(rec.date, 6);
+      }
+
+      $('rlType').innerHTML = '<option value="">Choose…</option>' + Object.keys(TYPES).map(t => `<option>${t}</option>`).join('') + '<option value="other">Other…</option>';
+      $('rlRecType').innerHTML = '<option value="">Same as above</option>' + Object.keys(TYPES).map(t => `<option>${t}</option>`).join('');
+
+      // ── List ──
+      function shown() {
+        const q = $('rlSearch').value.trim().toLowerCase();
+        return loadAll().filter(r => (!only || (only.unitId ? r.unitId === only.unitId : keyOf(r.address) === keyOf(only.address))) &&
+          (!q || [r.address, r.unit, r.type, r.recType, r.work, r.tech, r.date].join(' ').toLowerCase().includes(q)))
+          .sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at);
+      }
+      function renderList() {
+        const list = shown(), u = only && unitsAt(only.address).find(x => x.id === only.unitId);
+        $('rlTitle').textContent = only ? '❄️ ' + (u ? [u.make, u.type].filter(Boolean).join(' ') : only.address) : '❄️ Refrigerant log';
+        $('rlAllPdfBtn').hidden = !list.length;
+        $('rlList').innerHTML = list.map(r => `<div class="rt-card ${r.leak === 'leak' ? '' : 'cool'}" data-id="${h(r.id)}">
+            <div class="rt-card-top"><span class="rt-card-title">${h(r.address)}</span>${r.leak ? `<span class="rt-badge ${r.leak === 'none' ? 'good' : ''}">${leakText(r)}</span>` : ''}</div>
+            <div class="rt-card-meta">${h(nice(r.date))} · ${h(r.tech)}${r.unit ? '<br>' + h(r.unit) : ''}<br>${h(r.work)}
+              ${[r.type && h(r.type), r.added && 'added ' + h(amt(r, 'added')), r.recovered && 'recovered ' + h(amt(r, 'recovered')) + (r.recType ? ' of ' + h(r.recType) : ''), r.released && 'released ' + h(amt(r, 'released'))].filter(Boolean).length ? '<br><b>' + [r.type && h(r.type), r.added && 'added ' + h(amt(r, 'added')), r.recovered && 'recovered ' + h(amt(r, 'recovered')) + (r.recType ? ' of ' + h(r.recType) : ''), r.released && 'released ' + h(amt(r, 'released'))].filter(Boolean).join(' · ') + '</b>' : ''}</div>
+            <div class="rt-card-btns"><button type="button" data-act="pdf">PDF</button>${r.leak ? '<button type="button" data-act="notice" style="background:#0b7285;">Leak test notice</button>' : ''}
+              <button type="button" data-act="edit" style="background:#2d4a7a;">Edit</button><button type="button" data-act="del" style="background:#dc3545;" aria-label="Delete record"><i class="fas fa-trash"></i></button></div></div>`).join('')
+          || `<div class="rt-empty">${$('rlSearch').value.trim() ? 'Nothing matches that search.' : 'No refrigerant records yet.<br>Tap <b>New record</b> after you add, recover or leak test.'}</div>`;
+      }
+      function showList() { $('rlForm').hidden = true; $('rlListView').hidden = false; dirty = false; renderList(); }
+
+      // ── Form ──
+      function setType(sel, v) {
+        const known = !v || TYPES[v];
+        $(sel).value = known ? v || '' : 'other';
+        if (sel === 'rlType') $('rlOther').value = known ? '' : v;
+      }
+      function guessType(t) {
+        const m = /R?[-\s]?(\d{2,3}[a-z]?)/i.exec(t || ''); if (!m) return t || '';
+        return Object.keys(TYPES).find(k => k.toLowerCase() === 'r-' + m[1].toLowerCase()) || t;
+      }
+      function syncForm() {
+        const list = unitsAt($('rlAddress').value), pick = $('rlUnit'), cur = pick.value;
+        pick.innerHTML = list.map(u => `<option value="${h(u.id)}">${h(unitText(u))}</option>`).join('') + '<option value="">Not listed: type it below</option>';
+        pick.value = [...pick.options].some(o => o.value === cur) ? cur : list.length ? list[0].id : '';
+        $('rlUnitWrap').hidden = !list.length;
+        $('rlUnitTextWrap').hidden = !!pick.value;
+        $('rlOtherWrap').hidden = $('rlType').value !== 'other';
+        $('rlRecTypeWrap').hidden = !(+$('rlRecovered').value > 0);
+      }
+      function fillFromUnit() {
+        const u = unitsAt($('rlAddress').value).find(x => x.id === $('rlUnit').value);
+        if (u && u.refrigerant && !$('rlType').value) setType('rlType', guessType(u.refrigerant));
+        syncForm();
+      }
+      function openForm(r) {
+        editing = r || null;
+        const p = readJson(PREFS, {}), blank = { date: localDateStr(), tech: _ls.getItem('savedEmployeeName') || '', measure: p.measure || 'lb', cert: p.cert || '', certExp: p.certExp || '',
+          address: (only && only.address) || ($('address') && $('address').value.trim()) || '' };
+        const v = r || blank;
+        Object.entries(F).forEach(([k, id]) => { $(id).value = v[k] == null ? '' : v[k]; });
+        setType('rlType', r ? r.type : ''); $('rlRecType').value = (r && r.recType) || '';
+        $('rlUnitText').value = r && !r.unitId ? r.unit || '' : '';
+        syncForm();
+        if (r) {
+          const pick = $('rlUnit');
+          if (r.unitId && ![...pick.options].some(o => o.value === r.unitId)) pick.insertAdjacentHTML('afterbegin', `<option value="${h(r.unitId)}">${h(r.unit)}</option>`);
+          pick.value = r.unitId || ''; $('rlUnitWrap').hidden = pick.options.length < 2; $('rlUnitTextWrap').hidden = !!r.unitId;
+        } else {
+          if (only && only.unitId) $('rlUnit').value = only.unitId;
+          fillFromUnit();
+        }
+        $('rlStatus').textContent = '';
+        $('rlListView').hidden = true; $('rlForm').hidden = false; dirty = false;
+        modal.querySelector('.saved-materials-body').scrollTop = 0;
+      }
+      ['input', 'change'].forEach(t => $('rlForm').addEventListener(t, () => { dirty = true; $('rlStatus').textContent = ''; }));
+      $('rlAddress').addEventListener('change', fillFromUnit);
+      $('rlUnit').addEventListener('change', fillFromUnit);
+      $('rlType').addEventListener('change', syncForm);
+      $('rlRecovered').addEventListener('input', syncForm);
+      $('rlForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const r = { id: editing ? editing.id : generateEntryId(), at: editing ? editing.at : Date.now() };
+        Object.entries(F).forEach(([k, id]) => { r[k] = $(id).value.trim(); });
+        AMOUNTS.forEach(k => { r[k] = Math.max(0, +r[k] || 0); });
+        r.type = $('rlType').value === 'other' ? $('rlOther').value.trim() : $('rlType').value;
+        r.recType = r.recovered && $('rlRecType').value !== r.type ? $('rlRecType').value : '';
+        r.unitId = $('rlUnit').value;
+        const u = unitsAt(r.address).find(x => x.id === r.unitId);
+        r.unit = u ? unitText(u) : r.unitId && editing ? editing.unit : $('rlUnitText').value.trim();
+        const bad = !r.address ? ['Enter the address.', 'rlAddress'] : !r.unit ? ['Say which unit it was.', 'rlUnitText'] : !r.date ? ['Enter the date.', 'rlDate'] : !r.tech ? ['Enter your name.', 'rlTech']
+          : !r.work ? ['Say what work was done.', 'rlWork'] : AMOUNTS.some(k => r[k]) && !r.type ? ['Choose the refrigerant type.', 'rlType']
+          : r.bought && !r.supplier ? ['Enter who you bought the refrigerant from.', 'rlSupplier'] : r.released && !r.reason ? ['Say why refrigerant was released.', 'rlReason'] : null;
+        if (bad) { $('rlStatus').textContent = bad[0]; $(bad[1]).focus(); return; }
+        if (r.added && !cleanTest(r) && !confirm('Ontario only allows topping up a unit that has a leak test notice from the last 6 months showing no leak. This log has no clean test for this unit.\n\nSave the record anyway?')) return;
+        const all = loadAll(), i = all.findIndex(x => x.id === r.id);
+        if (i >= 0) all[i] = r; else all.push(r);
+        saveAll(all);
+        _ls.setItem(PREFS, JSON.stringify({ measure: r.measure, cert: r.cert, certExp: r.certExp }));
+        showList();
+      });
+
+      // ── PDFs ──
+      function newDoc(title, opts) {
+        const J = window.jspdf && window.jspdf.jsPDF;
+        if (!J) throw new Error('The PDF tool has not loaded. Open the app once with internet so it can be saved for offline use.');
+        const doc = new J(opts), W = doc.internal.pageSize.getWidth();
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.text("ARCHER'S EQUIPMENT REPAIR", 12, 16);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text(EMPLOYER, 12, 22); doc.text('Phone: 519-383-9654', W - 12, 22, { align: 'right' });
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.text(title, W / 2, 32, { align: 'center' });
+        doc.setDrawColor(180); doc.line(12, 35.5, W - 12, 35.5);
+        return doc;
+      }
+      const deliver = (doc, name) => deliverGeneratedPdf(doc, name);
+      const safe = t => String(t || 'Job').replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'Job';
+      function rowsPdf(doc, y, rows, size) {
+        doc.autoTable({ startY: y, margin: { left: 12, right: 12 }, theme: 'grid', body: rows.map(([a, b]) => [{ content: a, styles: { fontStyle: 'bold', fillColor: [242, 242, 242] } }, b || '-']),
+          styles: { fontSize: size || 10, cellPadding: 2.4, textColor: [0, 0, 0], lineColor: [200, 200, 200], lineWidth: 0.2 }, columnStyles: { 0: { cellWidth: 62 } } });
+        return doc.lastAutoTable.finalY;
+      }
+      function recordPdf(r) {
+        const doc = newDoc('REFRIGERANT SERVICE RECORD');
+        rowsPdf(doc, 41, [['Date of service or test', nice(r.date)], ['Done by', r.tech], ['Employer', EMPLOYER], ['ODP certificate #', r.cert + (r.cert && r.certExp ? '   expires ' + nice(r.certExp) : '')],
+          ['Address', r.address], ['Equipment', r.unit], ['Work done', r.work], ['Refrigerant type', full(r.type)], ['Amount added', amt(r, 'added') || 'None'],
+          ['Amount recovered (estimate)', r.recovered ? `${amt(r, 'recovered')} of ${full(r.recType || r.type)}` : 'None'],
+          ['Bought for this job', r.bought ? `${amt(r, 'bought')} of ${full(r.type)} from ${r.supplier}` : 'None'],
+          ['Released', r.released ? `${amt(r, 'released')}: ${r.reason}` : 'None'], ['Leak test', leakText(r)]]);
+        return deliver(doc, `Refrigerant_${safe(r.address)}_${r.date}.pdf`);
+      }
+      function noticePdf(r) {
+        if (!r.cert || !r.certExp) { alert('The notice has to show your ODP certificate number and its expiry date. Tap Edit and add them first.'); return; }
+        const doc = newDoc('LEAK TEST NOTICE'), leak = r.leak === 'leak';
+        doc.setFillColor(...(leak ? [200, 35, 51] : [23, 128, 61])); doc.rect(12, 41, 186, 20, 'F');
+        doc.setTextColor(255, 255, 255); doc.setFontSize(24); doc.text(leak ? 'LEAK FOUND' : 'NO LEAK FOUND', 105, 54.5, { align: 'center' }); doc.setTextColor(0);
+        let y = 68;
+        if (leak) {
+          doc.setFontSize(15);
+          const t = doc.splitTextToSize('No person shall add a refrigerant to this equipment until the leak is repaired.', 180);
+          doc.text(t, 105, y + 4, { align: 'center' }); y += t.length * 7 + 6;
+        }
+        y = rowsPdf(doc, y, [['Date of test', nice(r.date)], ['Tested by', r.tech], ['ODP certificate #', r.cert], ['Certificate expires', nice(r.certExp)], ['Employer', EMPLOYER], ['Equipment', r.unit], ['Address', r.address]], 13);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+        doc.text('Attach to the equipment. Do not remove except to put on a newer notice. O. Reg. 463/10, s. 23.', 105, y + 9, { align: 'center' });
+        return deliver(doc, `Leak_Test_Notice_${safe(r.address)}_${r.date}.pdf`);
+      }
+      function listPdf() {
+        const list = shown(), doc = newDoc('REFRIGERANT LOG', { orientation: 'landscape' });
+        doc.autoTable({ startY: 40, margin: { left: 12, right: 12 }, theme: 'grid',
+          head: [['Date', 'Address and unit', 'Done by', 'Work done', 'Refrigerant', 'Added', 'Recovered', 'Bought from', 'Released', 'Leak test']],
+          body: list.map(r => [nice(r.date), r.address + '\n' + r.unit, r.tech + '\n' + EMPLOYER, r.work, full(r.type), amt(r, 'added') || '-', r.recovered ? amt(r, 'recovered') + (r.recType ? ' ' + full(r.recType) : '') : '-',
+            r.bought ? amt(r, 'bought') + ', ' + r.supplier : '-', r.released ? amt(r, 'released') + ': ' + r.reason : '-', leakText(r)]),
+          headStyles: { fillColor: [60, 60, 60], textColor: 255, fontSize: 8.5 }, styles: { fontSize: 8, cellPadding: 1.6, textColor: [0, 0, 0], valign: 'top', overflow: 'linebreak' },
+          columnStyles: { 0: { cellWidth: 21 }, 1: { cellWidth: 48 }, 2: { cellWidth: 30 }, 3: { cellWidth: 44 }, 4: { cellWidth: 30 }, 5: { cellWidth: 16 } } });
+        return deliver(doc, `Refrigerant_Log_${localDateStr()}.pdf`);
+      }
+      const run = fn => Promise.resolve().then(fn).catch(err => alert('Could not make the PDF.\n\n' + (err && err.message || err)));
+
+      $('rlList').addEventListener('click', e => {
+        const b = e.target.closest('button[data-act]'); if (!b) return;
+        const r = loadAll().find(x => x.id === b.closest('.rt-card').dataset.id); if (!r) return;
+        if (b.dataset.act === 'pdf') run(() => recordPdf(r));
+        else if (b.dataset.act === 'notice') run(() => noticePdf(r));
+        else if (b.dataset.act === 'edit') openForm(r);
+        else if (confirm((r.date > monthsBefore(localDateStr(), 24) ? 'Ontario requires this record to be kept for 2 years, and it is newer than that.\n\n' : '') + `Delete the refrigerant record for ${r.address} from ${nice(r.date)}? This cannot be undone.`)) {
+          saveAll(loadAll().filter(x => x.id !== r.id)); renderList();
+        }
+      });
+      $('rlAllPdfBtn').addEventListener('click', () => run(listPdf));
+      $('rlSearch').addEventListener('input', renderList);
+      $('rlNewBtn').addEventListener('click', () => openForm(null));
+      const leave = () => !dirty || $('rlForm').hidden || confirm('Discard the changes to this record?');
+      $('rlCancelBtn').addEventListener('click', () => { if (leave()) showList(); });
+      function close() { if (!leave()) return; dirty = false; modal.classList.remove('show'); modal.setAttribute('aria-hidden', 'true'); }
+      $('rlCloseBtn').addEventListener('click', close);
+      modal.addEventListener('click', e => { if (e.target === modal) close(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('show')) close(); });
+      window.openRefrigerantLog = function (opts) {
+        only = opts || null; $('rlSearch').value = '';
+        showList();
+        modal.classList.add('show'); modal.setAttribute('aria-hidden', 'false');
+      };
+      $('moreRefrig').addEventListener('click', () => { window.closeMoreSheet(); window.openRefrigerantLog(); });
     })();
     </script>
 
