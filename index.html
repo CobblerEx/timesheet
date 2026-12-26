@@ -4060,10 +4060,12 @@
             <div class="eq-grid">
               <label>Type:
                 <select id="eqType">
-                  <option>Furnace</option><option>Boiler</option><option>Water Heater</option><option>Tankless Water Heater</option>
-                  <option>Air Conditioner</option><option>Heat Pump</option><option>Mini-Split</option><option>Rooftop Unit</option>
-                  <option>Pool Heater</option><option>Fireplace</option><option>Unit Heater</option><option>BBQ / Outdoor Gas</option>
-                  <option>Commercial Kitchen</option><option>Ice Machine</option><option>Other</option>
+                  <optgroup label="Heating"><option>Furnace</option><option>Boiler</option><option>Unit Heater</option><option>Fireplace</option></optgroup>
+                  <optgroup label="Cooling"><option>Air Conditioner</option><option>Heat Pump</option><option>Mini-Split</option><option>Rooftop Unit</option></optgroup>
+                  <optgroup label="Refrigeration" id="eqRefrigTypes"><option>Walk-in Cooler</option><option>Walk-in Freezer</option><option>Reach-in Cooler</option><option>Reach-in Freezer</option>
+                    <option>Refrigerated Prep Table</option><option>Condensing Unit</option><option>Evaporator</option><option>Ice Machine</option><option>Other Refrigeration</option></optgroup>
+                  <optgroup label="Water heating"><option>Water Heater</option><option>Tankless Water Heater</option><option>Pool Heater</option></optgroup>
+                  <optgroup label="Other"><option>BBQ / Outdoor Gas</option><option>Commercial Kitchen</option><option>Other</option></optgroup>
                 </select>
               </label>
               <label>Make: <input type="text" id="eqMake" autocomplete="off"></label>
@@ -14127,7 +14129,7 @@
           });
           $('svList').innerHTML = g[svcTab].map(x => {
             const c = contactFor(x.address), phone = String(c.phone || '').replace(/[^\d+]/g, ''), late = x.due <= t;
-            const what = x.units.map(u => (u.type || 'unit').toLowerCase()).join(' and ');
+            const what = x.units.map(u => u.type === 'Other' ? 'equipment' : u.type === 'Other Refrigeration' ? 'refrigeration equipment' : (u.type || 'unit').toLowerCase()).join(' and ');
             const msg = `Hi ${c.name || 'there'}, it's Archer's Equipment Repair. Your ${what} at ${x.address} ${x.units.length > 1 ? 'are' : 'is'} due for service. Would you like to book a time? 519-383-9654`;
             const contacted = x.units.map(u => u.contacted).filter(Boolean).sort().pop();
             return `<div class="rt-card ${late ? '' : 'not'}" data-addr="${h(x.address)}">
@@ -14216,7 +14218,8 @@
           if (u.lastService) bits.push('Last serviced ' + h(niceDay(u.lastService)));
           return bits.length ? `<div class="eq-meta">${bits.join(' · ')}</div>` : '';
         }
-        const usesRefrigerant = u => !!u.refrigerant || /^(Air Conditioner|Heat Pump|Mini-Split|Rooftop Unit|Ice Machine|Commercial Kitchen|Other)$/.test(u.type || '');
+        const isRefrigeration = type => [...$('eqRefrigTypes').children].some(o => o.value === type);
+        const usesRefrigerant = u => !!u.refrigerant || isRefrigeration(u.type) || /^(Air Conditioner|Heat Pump|Mini-Split|Rooftop Unit|Commercial Kitchen|Other)$/.test(u.type || '');
         window.usesRefrigerant = usesRefrigerant;
 
         function summary(u) {
@@ -14479,7 +14482,7 @@
           }
           if (/keep\s*-?rite|\bicp\b|international comfort|inter-?\s*city|tempstar|comfortmaker|\bheil\b/i.test(make)) {
             // KeepRite Refrigeration (walk-in coolers and freezers) is another company with its own numbers
-            if (/refrig/i.test(make) || /^(Commercial Kitchen|Ice Machine|Other)$/.test(type || '')) return null;
+            if (/refrig/i.test(make) || isRefrigeration(type) || /^(Commercial Kitchen|Other)$/.test(type || '')) return null;
             if ((m = /^[A-Z](\d\d)(\d\d)\d{5}$/.exec(s))) return inWeek(year(m[1]), m[2]);
             if (/comfortmaker|\bheil\b/i.test(make)) return {};
             if ((m = /^([89]\d)(\d\d)[A-Z]\d{5}$/.exec(s))) return inWeek(year(m[1]), m[2]);
@@ -14618,11 +14621,12 @@
 
         function platePrompt() {
           return [
-            'Read this HVAC / gas appliance data plate (rating plate) photo.',
+            'Read this HVAC / refrigeration / gas appliance data plate (rating plate) photo.',
             'Return ONLY JSON: {"type":"","make":"","model":"","serial":"","mfg":"","fuel":"","input":"","refrigerant":"","electrical":"","notes":""}',
             'Rules:',
             '- Copy model and serial numbers EXACTLY as printed (letters, digits, dashes). Do not guess characters; if a character is unreadable use "?".',
-            '- type: one of Furnace, Boiler, Water Heater, Tankless Water Heater, Air Conditioner, Heat Pump, Mini-Split, Rooftop Unit, Pool Heater, Fireplace, Unit Heater, BBQ / Outdoor Gas, Commercial Kitchen, Ice Machine, Other.',
+            `- type: one of ${[...$('eqType').options].map(o => o.value).join(', ')}.`,
+            '- Refrigeration plates: "Condensing Unit" for the compressor and condenser section (outdoors, on the roof or on top of the box), "Evaporator" for the unit cooler or coil inside a walk-in. A home or office air conditioner is "Air Conditioner".',
             '- make: the brand (e.g. Carrier, Lennox, Rheem, Bradford White, Navien, Mitsubishi).',
             '- mfg: manufacture date as YYYY-MM or YYYY ONLY if printed on the plate; otherwise "".',
             '- fuel: Natural Gas, Propane, Electric, Oil, or "".',
