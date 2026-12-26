@@ -16729,12 +16729,15 @@
           return (running = { v, date });
         }
 
+        // sw.js counts versions in whole numbers. People see 95 as 0.95, 100 as 1.00, 101 as 1.01.
+        const versionName = v => (Number(v) / 100).toFixed(2);
+
         function showVersion() {
           if (!window.caches || !window.readCacheVersions) return;
           findRunning().then(r => {
             const label = document.getElementById('appVersionLabel'), tag = document.getElementById('appBuildTag');
-            if (label) label.textContent = (r ? 'App version: v' + r.v : 'App version: —') + (updateReady ? ' · reload the app to finish updating' : '');
-            if (tag && r) tag.textContent = 'Version ' + r.v + (updateReady ? ' · new version ready' : r.date ? ' · ' + r.date : '');
+            if (label) label.textContent = (r ? 'App version: ' + versionName(r.v) : 'App version: —') + (updateReady ? ' · reload the app to finish updating' : '');
+            if (tag && r) tag.textContent = 'Version ' + versionName(r.v) + (updateReady ? ' · new version ready' : r.date ? ' · ' + r.date : '');
           }).catch(() => {});
         }
         window.showAppVersion = showVersion;
