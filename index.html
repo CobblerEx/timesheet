@@ -2065,6 +2065,15 @@
       .mo-pay input, .mo-pay select { margin:.2rem 0 0; }
       .mo-pay button { margin:0; }
       .mo-link { box-sizing:border-box; display:inline-flex; align-items:center; padding:.35rem .75rem; min-height:38px; font-size:.84rem; border-radius:8px; border:1px solid rgba(var(--acc-rgb),.45); color:var(--acc); text-decoration:none; font-weight:600; }
+      .ob-steps { margin:.4rem 0 .8rem; padding-left:1.3rem; line-height:1.5; font-size:.92rem; }
+      .ob-steps li { margin-bottom:.9rem; }
+      .ob-steps .mo-link { margin:.35rem 0; }
+      .ob-box { border:1px solid rgba(var(--hl-rgb),.16); border-left:4px solid #17803d; border-radius:10px; padding:.75rem .85rem; margin-bottom:.8rem; line-height:1.5; font-size:.93rem; }
+      .ob-box.bad { border-left-color:#dc3545; }
+      .ob-btns { display:flex; flex-wrap:wrap; gap:.5rem; margin:.3rem 0 .8rem; }
+      .ob-btns button { margin:0; }
+      .ob-list { display:grid; gap:.4rem; margin:.5rem 0 1rem; max-height:320px; overflow-y:auto; }
+      .ob-list button { margin:0; text-align:left; background:var(--sf2); color:var(--ink); border:1px solid rgba(var(--hl-rgb),.14); }
       .rt-empty { color:var(--ink2); text-align:center; padding:1.5rem .5rem; line-height:1.5; }
       .rt-empty i { font-size:1.8rem; color:var(--bad-tx); display:block; margin-bottom:.5rem; }
       .rt-ghost { background:transparent !important; color:var(--acc) !important; border:1px solid rgba(var(--acc-rgb),.45) !important; }
@@ -2225,7 +2234,7 @@
         #plenumModal .saved-materials-body { flex:1; padding:.75rem .75rem calc(2rem + env(safe-area-inset-bottom, 0px)); }
       }
       /* The app's button/label display rules would otherwise beat [hidden]. */
-      #plenumModal [hidden], .pl-zoom[hidden], #refrigModal [hidden] { display:none !important; }
+      #plenumModal [hidden], .pl-zoom[hidden], #refrigModal [hidden], #onlineModal [hidden] { display:none !important; }
       .pl-layout { display:grid; gap:1rem; }
       @media (min-width:900px) { .pl-layout { grid-template-columns:minmax(300px,360px) minmax(0,1fr); align-items:start; } }
       .pl-form label { margin-bottom:.55rem; }
@@ -2521,6 +2530,14 @@
         <div class="settings-divider"></div>
 
         <div class="settings-group-label">Data</div>
+        <button type="button" class="settings-btn" id="settingsOnlineBtn">
+          <span class="settings-btn-icon green"><i class="fas fa-cloud-arrow-up"></i></span>
+          <span class="settings-btn-text">
+            <span class="settings-btn-title">Automatic Backup</span>
+            <span class="settings-btn-desc" id="settingsOnlineDesc">Off. Saves a private copy online every day.</span>
+          </span>
+          <span class="settings-btn-arrow">›</span>
+        </button>
         <button type="button" class="settings-btn" id="settingsBackupBtn">
           <span class="settings-btn-icon green"><i class="fas fa-download"></i></span>
           <span class="settings-btn-text">
@@ -2603,6 +2620,50 @@
     </nav>
 
     <!-- ═══ Red tag records (unsafe condition) ═══ -->
+    <!-- ═══ Automatic backup ═══ -->
+    <div id="onlineModal" class="saved-materials-modal" aria-hidden="true" role="dialog" aria-labelledby="obTitle">
+      <div class="saved-materials-panel">
+        <div class="saved-materials-header">
+          <h3 id="obTitle">☁️ Automatic backup</h3>
+          <button type="button" id="obCloseBtn" class="mini-btn" style="background:#dc3545;">Close</button>
+        </div>
+        <div class="saved-materials-body">
+          <div id="obState" class="ob-box" role="status"></div>
+          <div id="obChoice" class="ob-btns" hidden>
+            <button type="button" id="obTakeBtn" style="background:#17803d;">Restore it to this phone</button>
+            <button type="button" id="obKeepBtn" style="background:#555;">Use what's on this phone</button>
+          </div>
+          <div id="obOn" hidden>
+            <div class="ob-btns">
+              <button type="button" id="obNowBtn" style="background:#17803d;">Back up now</button>
+              <button type="button" id="obPickBtn" style="background:#2d4a7a;">Restore a backup</button>
+              <button type="button" id="obNewKeyBtn" style="background:#555;">Change key</button>
+              <button type="button" id="obOffBtn" style="background:#555;">Turn off</button>
+            </div>
+            <div id="obList" class="ob-list" hidden></div>
+            <small class="muted-note" style="display:block;">Backs up once a day, when you open the app and have signal. Photos are only sent once. Older backups are kept.</small>
+          </div>
+          <form id="obSetup" novalidate>
+            <ol class="ob-steps">
+              <li id="obStepRepo"><b>Make a private place for it on GitHub.</b> The page is filled in already. Check that it says <b>Private</b>, then tap <b>Create repository</b>.<br>
+                <a class="mo-link" id="obRepoLink" target="_blank" rel="noopener">Open GitHub</a></li>
+              <li><b>Make a key that only opens that place.</b> Under <b>Repository access</b>, tap <b>Only select repositories</b> and pick <b id="obRepoName">timesheet-backup</b>. Leave the rest as it is. Then tap <b>Generate token</b> and copy the key.<br>
+                <a class="mo-link" id="obKeyLink" target="_blank" rel="noopener">Make the key</a></li>
+              <li><b>Paste the key here.</b>
+                <label>Key <input type="password" id="obKey" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+                <label>Repository <input type="text" id="obRepo" placeholder="your-name/timesheet-backup" autocomplete="off" autocapitalize="off" spellcheck="false"></label></li>
+            </ol>
+            <div id="obStatus" class="rt-status" role="alert"></div>
+            <div class="ob-btns">
+              <button type="submit" id="obConnectBtn" style="background:#17803d;">Turn on</button>
+              <button type="button" id="obSetupCancel" style="background:#555;" hidden>Cancel</button>
+            </div>
+            <small class="muted-note" style="display:block;">Use Wi-Fi the first time, because it sends every job photo. The key stays on this phone and is never put in a backup.</small>
+          </form>
+        </div>
+      </div>
+    </div>
+
     <!-- ═══ Service due ═══ -->
     <div id="serviceModal" class="saved-materials-modal" aria-hidden="true" role="dialog" aria-labelledby="serviceTitle">
       <div class="saved-materials-panel">
@@ -3270,7 +3331,8 @@
       </div>
 
       <div id="backupWarning" style="display:none;background:#8b1e1e;color:#fff;padding:.8rem 1rem;border-radius:8px;margin:0 auto 1rem;max-width:900px;text-align:center;">
-        You have not backed up your data in the last 7 days.
+        <span id="backupWarningText">You have not backed up your data in the last 7 days.</span>
+        <button type="button" id="backupFixButton" style="display:none;margin-left:.75rem;background:#fff;color:#8b1e1e;padding:.45rem .8rem;border:none;border-radius:6px;cursor:pointer;font-weight:700;">Fix it</button>
         <button type="button" id="backupNowButton" style="margin-left:.75rem;background:#fff;color:#8b1e1e;padding:.45rem .8rem;border:none;border-radius:6px;cursor:pointer;font-weight:700;">Backup Now</button>
       </div>
 
@@ -14803,12 +14865,13 @@
       // anything added to the app later alone. New keys: add them to a list above.
       // These live in plain localStorage, not in the app store.
       const LOCAL_ONLY_KEYS_V2 = ['qaRecentMaterials_v1', 'appTheme'];
-      // Left out on purpose: qtiAiCfg (holds the private AI key) and jobTimer
-      // (an old running clock would come back and log wrong hours).
+      // Left out on purpose: qtiAiCfg (holds the private AI key), onlineBackup
+      // (holds the GitHub key) and jobTimer (an old running clock would come
+      // back and log wrong hours).
 
       // Returns the file as a list of pieces (all photos as one text can be too
       // big for a phone). photoParts: each photo as JSON, or null if unreadable.
-      function buildBackupParts(photoParts){
+      function buildBackupData(){
         const storage = {}, local = {};
         ALL_BACKUP_KEYS.forEach(key => {
           const value = _ls.getItem(key);
@@ -14817,14 +14880,17 @@
         LOCAL_ONLY_KEYS_V2.forEach(key => {
           try { const value = localStorage.getItem(key); if (value !== null) local[key] = value; } catch (e) {}
         });
-        const head = JSON.stringify({
+        return {
           app: 'timesheet-blackiron-suite',
           version: 3,
           exportedAt: new Date().toISOString(),
           keys: ALL_BACKUP_KEYS,
           storage,
           local
-        });
+        };
+      }
+      function buildBackupParts(photoParts){
+        const head = JSON.stringify(buildBackupData());
         if (!Array.isArray(photoParts)) return [head];
         const parts = [head.slice(0, -1), ',"photos":['];
         photoParts.forEach((p, i) => { if (i) parts.push(','); parts.push(p); });
@@ -14839,6 +14905,11 @@
       }
 
       function checkBackupReminder(){
+        // Automatic backup on: only speak up when it needs something.
+        const auto = window.OnlineBackup ? window.OnlineBackup.status() : { on: false, attention: '' };
+        document.getElementById('backupWarningText').textContent = auto.attention || 'You have not backed up your data in the last 7 days.';
+        document.getElementById('backupFixButton').style.display = auto.attention ? '' : 'none';
+        if (auto.on) { setBackupReminderVisibility(!!auto.attention); return; }
         const lastBackup = _ls.getItem('lastBackupDate');
         if (!lastBackup) {
           setBackupReminderVisibility(true);
@@ -14900,42 +14971,7 @@
         const reader = new FileReader();
         reader.onload = async function(evt){
           try {
-            const payload = JSON.parse(String(evt.target.result || '{}'));
-            const storage = payload && payload.storage && typeof payload.storage === 'object' ? payload.storage : null;
-            if (!storage) throw new Error('Invalid backup file.');
-            const isV2 = payload.version >= 2;
-            const local = isV2 && payload.local && typeof payload.local === 'object' ? payload.local : {};
-            const photos = isV2 && Array.isArray(payload.photos) ? payload.photos.filter(isBackupPhoto) : null;
-            const when = new Date(payload.exportedAt);
-            const from = isNaN(when) ? '' : ' from ' + when.toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' });
-            const about = photos ? `It has ${photos.length} job photo${photos.length === 1 ? '' : 's'}.`
-              : isV2 ? 'It has no job photos, so the photos on this phone stay as they are.'
-              : 'It is an older backup, so your job templates, saved checklists and job photos on this phone stay as they are.';
-            if (!confirm(`Restore the backup${from}? This will replace the app data currently saved on this phone.\n\n${about}`)) return;
-
-            // Photos first: they are the part most likely to run out of space.
-            let photosFailed = false;
-            if (photos && (photos.length || (window.AppStore && window.AppStore.photos.available()))) {
-              try { await window.AppStore.photos.replaceAll(photos); }
-              catch (e) { console.error('[Restore] Photos not restored:', e); photosFailed = true; }
-            }
-
-            window._restoringBackup = true;   // the form on screen must not overwrite the restored one
-            const keys = Array.isArray(payload.keys) ? ALL_BACKUP_KEYS.filter(k => payload.keys.includes(k))
-              : isV2 ? APP_STORAGE_KEYS.concat(APP_STORAGE_KEYS_V2) : APP_STORAGE_KEYS;
-            keys.forEach(key => _ls.removeItem(key));
-            Object.entries(storage).forEach(([key, value]) => {
-              if (keys.includes(key) && typeof value === 'string') {
-                _ls.setItem(key, value);
-              }
-            });
-            LOCAL_ONLY_KEYS_V2.forEach(key => {
-              if (typeof local[key] === 'string') { try { localStorage.setItem(key, local[key]); } catch (e) {} }
-            });
-            alert(photosFailed
-              ? 'Your data was restored, but the job photos could not be saved on this phone. The app will now reload.'
-              : 'Backup restored successfully. The app will now reload.');
-            Promise.resolve(_ls.flush && _ls.flush()).then(() => location.reload());
+            await applyBackup(JSON.parse(String(evt.target.result || '{}')));
           } catch (err) {
             window._restoringBackup = false;
             console.error(err);
@@ -14945,10 +14981,63 @@
         reader.readAsText(file);
       }
 
+      // online (only from the automatic backup): { loadPhotos() -> { photos, missing }, done() }.
+      // There the backup lists its photos (photoIndex) and they are fetched after the person says yes.
+      // Returns false if they said no. Nothing is changed until every photo is here.
+      async function applyBackup(payload, online){
+        const storage = payload && payload.storage && typeof payload.storage === 'object' ? payload.storage : null;
+        if (!storage) throw new Error('Invalid backup file.');
+        const isV2 = payload.version >= 2;
+        const local = isV2 && payload.local && typeof payload.local === 'object' ? payload.local : {};
+        let photos = isV2 && Array.isArray(payload.photos) ? payload.photos.filter(isBackupPhoto) : null;
+        const listed = online && Array.isArray(payload.photoIndex) ? payload.photoIndex : photos;
+        const when = new Date(payload.exportedAt);
+        const from = isNaN(when) ? '' : ' from ' + when.toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' });
+        const about = listed ? `It has ${listed.length} job photo${listed.length === 1 ? '' : 's'}.`
+          : isV2 ? 'It has no job photos, so the photos on this phone stay as they are.'
+          : 'It is an older backup, so your job templates, saved checklists and job photos on this phone stay as they are.';
+        if (!confirm(`Restore the backup${from}? This will replace the app data currently saved on this phone.\n\n${about}`)) return false;
+
+        let missing = 0;
+        if (online && listed) {
+          const got = await online.loadPhotos(listed);
+          photos = got.photos.filter(isBackupPhoto);
+          missing = listed.length - photos.length;
+        }
+
+        // Photos first: they are the part most likely to run out of space.
+        let photosFailed = false;
+        if (photos && (photos.length || (window.AppStore && window.AppStore.photos.available()))) {
+          try { await window.AppStore.photos.replaceAll(photos); }
+          catch (e) { console.error('[Restore] Photos not restored:', e); photosFailed = true; }
+        }
+
+        window._restoringBackup = true;   // the form on screen must not overwrite the restored one
+        const keys = Array.isArray(payload.keys) ? ALL_BACKUP_KEYS.filter(k => payload.keys.includes(k))
+          : isV2 ? APP_STORAGE_KEYS.concat(APP_STORAGE_KEYS_V2) : APP_STORAGE_KEYS;
+        keys.forEach(key => _ls.removeItem(key));
+        Object.entries(storage).forEach(([key, value]) => {
+          if (keys.includes(key) && typeof value === 'string') {
+            _ls.setItem(key, value);
+          }
+        });
+        LOCAL_ONLY_KEYS_V2.forEach(key => {
+          if (typeof local[key] === 'string') { try { localStorage.setItem(key, local[key]); } catch (e) {} }
+        });
+        if (online) online.done();
+        alert(photosFailed
+          ? 'Your data was restored, but the job photos could not be saved on this phone. The app will now reload.'
+          : missing ? `Your data was restored, but ${missing} job photo${missing === 1 ? ' was' : 's were'} not in the online backup. The app will now reload.`
+          : 'Backup restored successfully. The app will now reload.');
+        Promise.resolve(_ls.flush && _ls.flush()).then(() => location.reload());
+        return true;
+      }
+
       window.downloadBackupData = downloadBackupData;
       window.openRestorePicker = openRestorePicker;
       window.restoreBackupData = restoreBackupData;
       window.checkBackupReminder = checkBackupReminder;
+      window.BackupFile = { build: buildBackupData, apply: applyBackup };   // for the automatic backup
 
       // ── Adding: sizes, tiles and the inline choices ─────────────────────────
       function oneTapPart(f){
@@ -16357,6 +16446,16 @@
         refresh,
         move: (from, to) => (loading = retag([...index].filter(([, i]) => i === from).map(([id]) => id), to)),
         ready: () => loading,
+        // Automatic backup: every photo's details without the picture, and one whole photo.
+        async list() {
+          await start; await saving;
+          const out = [], shown = new Map(jobPhotos.map(p => [p.id, p]));
+          const add = p => { const { dataUrl, ...about } = shown.get(p.id) || kept.get(p.id) || p; out.push(about); };
+          kept.forEach(add);
+          if (canStore()) await photoStore.each(p => { if (!kept.has(p.id)) add(p); });
+          return out;
+        },
+        read: getPhoto,
         // Backup Data: at once when every photo is in memory, else null (then use readForBackup)
         forBackup() { return started && index.size === jobPhotos.length ? jobPhotos.map(p => JSON.stringify(p)) : null; },
         async readForBackup() {
@@ -20383,6 +20482,319 @@
         modal.classList.add('show'); modal.setAttribute('aria-hidden', 'false');
       };
       $('moreRefrig').addEventListener('click', () => { window.closeMoreSheet(); window.openRefrigerantLog(); });
+    })();
+    </script>
+
+    <!-- ═══ Automatic backup ═══
+         Once a day, when the app is open, saves everything to the person's own
+         PRIVATE GitHub repository (checked every time before anything is sent):
+           backup.json   same as the Backup Data file, with photoIndex (photo details)
+                         in place of the pictures. Every version stays in the history.
+           photos/ID.txt each picture once, as a data URL. Never removed, so older
+                         backups can still be restored.
+           info.json     { device, at, invoices, photos, records } of the last backup
+         Settings are in "onlineBackup", which is left out of every backup because it
+         holds the key: { repo, key, device, lastOk, lastAt, lastHash, adopted, photosLeft, problem }
+         A backup made by another phone, or one with a lot more in it, is never
+         replaced without asking (problem.code 'choice'); "adopted" is the one they said yes to. -->
+    <script type="text/x-after-store">
+    (function () {
+      const CFG = 'onlineBackup', API = 'https://api.github.com/repos/', DAY = 86400000;
+      const BATCH_BYTES = 3e6, BATCH_PHOTOS = 20;   // photos sent in one go
+      const $ = id => document.getElementById(id);
+      const h = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const modal = $('onlineModal');
+      const many = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const photoFile = id => String(id).replace(/[^\w.-]/g, '_') + '.txt';
+      let running = null, step = '', lastTry = 0, editing = false;
+
+      function load() { try { return JSON.parse(_ls.getItem(CFG) || '') || {}; } catch (e) { return {}; } }
+      function save(patch) { const c = Object.assign(load(), patch); _ls.setItem(CFG, JSON.stringify(c)); return c; }
+      const isOn = c => !!(c && c.key && c.repo);
+      function niceTime(t) {
+        const d = new Date(t); if (isNaN(d)) return '';
+        const time = d.toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' });
+        return (localDateStr(d) === localDateStr() ? 'today' : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })) + ' at ' + time;
+      }
+
+      // ── GitHub ──
+      class Stop extends Error { constructor(code, text, info) { super(text); this.code = code; this.info = info; } }
+      // These need the person; anything else gets a few days to sort itself out.
+      const NEEDS_PERSON = ['key', 'access', 'write', 'public', 'files', 'choice'];
+      async function gh(c, path, opts) {
+        const o = opts || {}, ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), o.body ? 180000 : 60000);
+        let res, text;
+        try {
+          res = await fetch(API + c.repo + path, {
+            method: o.method || 'GET', cache: 'no-store', signal: ctl.signal,
+            headers: Object.assign({ Authorization: 'Bearer ' + c.key, Accept: o.raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json' },
+              o.body ? { 'Content-Type': 'application/json' } : {}),
+            body: o.body ? JSON.stringify(o.body) : undefined
+          });
+          text = await res.text();
+        } catch (e) {
+          throw new Stop('offline', 'The app could not reach GitHub. It will try again by itself.');
+        } finally { clearTimeout(timer); }
+        if (res.ok) return o.raw ? text : text ? JSON.parse(text) : null;
+        if (o.allow && o.allow.includes(res.status)) return null;
+        let msg = ''; try { msg = JSON.parse(text).message || ''; } catch (e) {}
+        if (res.status === 401) throw new Stop('key', 'GitHub does not accept the key. It may have expired or been cancelled. Make a new one and paste it in.');
+        if (res.status === 429 || (res.status === 403 && (/rate limit|abuse/i.test(msg) || res.headers.get('x-ratelimit-remaining') === '0'))) throw new Stop('busy', 'GitHub asked the app to slow down. It will carry on later by itself.');
+        if (res.status === 403 && o.body) throw new Stop('write', 'The key can look at the repository but not save to it. Make a new key with Contents set to "Read and write".');
+        if (res.status === 403 || res.status === 404) throw new Stop('access', `The key can't open ${c.repo}. Check the name, and that the key is allowed to use that repository.`);
+        throw new Stop('other', `GitHub had a problem (${res.status}${msg ? ': ' + msg.slice(0, 120) : ''}). It will try again by itself.`);
+      }
+      // Finds the repository and its newest commit. Refuses a public one.
+      async function look(c) {
+        const r = await gh(c, '');
+        if (r.private !== true) throw new Stop('public', `${c.repo} is public, so anyone could read your customers' information. Nothing was sent. Make it private on GitHub, or use another repository.`);
+        const branch = encodeURI(r.default_branch || 'main');
+        const ref = await gh(c, '/git/ref/heads/' + branch, { allow: [404, 409] });   // none yet in a new repository
+        return { branch, head: ref && ref.object.sha };
+      }
+      async function readTop(c, at) {
+        at.tree = (await gh(c, '/git/commits/' + at.head)).tree.sha;
+        const top = (await gh(c, '/git/trees/' + at.tree)).tree, sha = n => (top.find(x => x.path === n) || {}).sha;
+        at.photos = new Map();
+        if (sha('photos')) (await gh(c, '/git/trees/' + sha('photos'))).tree.forEach(x => at.photos.set(x.path, x.sha));
+        at.info = null;
+        if (sha('info.json')) { try { at.info = JSON.parse(await gh(c, '/git/blobs/' + sha('info.json'), { raw: true })); } catch (e) { if (e instanceof Stop) throw e; } }
+        if (!at.info && top.some(x => !/^(README(\.md)?|LICENSE|\.gitignore|info\.json|backup\.json|photos)$/i.test(x.path))) {
+          throw new Stop('files', `${c.repo} already has other files in it. Use a new, empty repository for the backup.`);
+        }
+        return at;
+      }
+      async function commit(c, at, files, message) {
+        const tree = await gh(c, '/git/trees', { method: 'POST', body: { base_tree: at.tree, tree: files.map(([path, content]) => ({ path, mode: '100644', type: 'blob', content })) } });
+        const made = await gh(c, '/git/commits', { method: 'POST', body: { message, tree: tree.sha, parents: [at.head] } });
+        await gh(c, '/git/refs/heads/' + at.branch, { method: 'PATCH', body: { sha: made.sha } });
+        at.head = made.sha; at.tree = tree.sha;
+      }
+
+      // ── Backing up ──
+      function count(key) { try { return Object.keys(JSON.parse(_ls.getItem(key) || '{}') || {}).length; } catch (e) { return 0; } }
+      async function hashOf(text) {
+        if (!(window.crypto && crypto.subtle)) return '';
+        return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      async function work() {
+        const c = load();
+        const same = () => { const n = load(); return n.key === c.key && n.repo === c.repo; };   // not turned off meanwhile
+        const keep = patch => { if (!same()) throw new Stop('off', ''); save(patch); };
+        if (window._restoringBackup) throw new Stop('off', '');
+        // Without its database the app may only see part of the data, and that must not become the newest backup.
+        if (!window.AppStore || window.AppStore.backend !== 'indexeddb') throw new Stop('storage', "The phone's storage did not open properly. Close the app fully and open it again.");
+        say('Checking GitHub…');
+        const at = await look(c);
+        if (!at.head) {
+          const first = await gh(c, '/contents/README.md', { method: 'PUT', body: { message: 'Start of the backup', content: btoa(
+            '# Timesheet app backup\n\nThe app puts its backups here. Keep this repository private: it holds customer information.\n\nTo restore, open the app: Settings > Automatic Backup > Restore a backup.\n') } });
+          at.head = first.commit.sha;
+        }
+        await readTop(c, at);
+        const records = ['savedInvoices', 'clientProfiles', 'equipmentRecords', 'materialCatalog'].reduce((n, k) => n + count(k), 0);
+        if (at.info && at.info.at !== c.adopted) {
+          if (at.info.device !== c.device) throw new Stop('choice', '', Object.assign({ kind: 'other' }, at.info));
+          if (at.info.records >= 10 && records < at.info.records / 2) throw new Stop('choice', '', Object.assign({ kind: 'less' }, at.info));
+        }
+
+        // The data first: it is small and matters most.
+        const data = window.BackupFile.build();
+        let index = null;
+        try { index = await window.JobPhotos.list(); } catch (e) { console.error('[Online backup] Photos not read:', e); }
+        if (index) data.photoIndex = index;
+        const hash = await hashOf(JSON.stringify([Object.assign({}, data.storage, { lastBackupDate: '' }), data.local, data.keys, index]));
+        if (!at.info || !hash || hash !== c.lastHash || at.info.at !== c.lastAt) {
+          say('Saving your data…');
+          const info = { device: c.device, at: data.exportedAt, invoices: count('savedInvoices'), photos: index ? index.length : 0, records };
+          if (!same()) throw new Stop('off', '');
+          await commit(c, at, [['backup.json', JSON.stringify(data)], ['info.json', JSON.stringify(info)]], 'Backup ' + localDateStr());
+          keep({ lastHash: hash, lastAt: info.at, adopted: '' });
+        }
+        const todo = (index || []).filter(p => !at.photos.has(photoFile(p.id)));
+        keep({ lastOk: new Date().toISOString(), photosLeft: todo.length, photos: index ? index.length : 0 });
+
+        // Then any photos not sent before, a few at a time. If it stops, the next run carries on.
+        let batch = [], bytes = 0;
+        for (let i = 0; i < todo.length; i++) {
+          const p = await window.JobPhotos.read(todo[i].id);
+          if (p && p.dataUrl) { batch.push(['photos/' + photoFile(p.id), p.dataUrl]); bytes += p.dataUrl.length; }
+          if (batch.length && (i === todo.length - 1 || bytes > BATCH_BYTES || batch.length >= BATCH_PHOTOS)) {
+            say(`Saving photos… ${i + 1} of ${todo.length}`);
+            await wait(1000);   // GitHub asks for a second between saves
+            if (!same()) throw new Stop('off', '');
+            await commit(c, at, batch, 'Photos');
+            batch = []; bytes = 0;
+            keep({ photosLeft: todo.length - i - 1 });
+          }
+        }
+        keep({ photosLeft: 0 });
+      }
+      function run() {
+        if (running) return running;
+        lastTry = Date.now();
+        running = work().then(() => { save({ problem: null }); }, e => {
+          if (e.code === 'off') return;
+          if (!e.code) console.error('[Online backup]', e);
+          save({ problem: { code: e.code || 'other', text: e.code ? e.message : 'Something went wrong. It will try again by itself.', info: e.info } });
+        }).finally(() => { running = null; step = ''; paint(); window.checkBackupReminder(); });
+        paint();
+        return running;
+      }
+      function say(t) { step = t; paint(); }
+      // Once a day, or to finish sending photos.
+      function maybeRun() {
+        const c = load();
+        if (!isOn(c) || running || document.hidden || window._restoringBackup || Date.now() - lastTry < 60000) return;
+        if (c.lastOk && localDateStr(new Date(c.lastOk)) === localDateStr() && !c.photosLeft && !c.problem) return;
+        run();
+      }
+      setTimeout(maybeRun, 4000);   // let the app finish opening first
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(maybeRun, 1500); });
+      window.addEventListener('online', () => { lastTry = 0; maybeRun(); });
+
+      // ── Restoring ──
+      async function restore(c, treeSha) {
+        say('Getting the backup…');
+        const file = (await gh(c, '/git/trees/' + treeSha)).tree.find(x => x.path === 'backup.json');
+        if (!file) throw new Stop('other', 'There is no backup there.');
+        const data = JSON.parse(await gh(c, '/git/blobs/' + file.sha, { raw: true }));
+        const at = await readTop(c, await look(c));   // the newest list of photos has every photo ever sent
+        return window.BackupFile.apply(data, {
+          async loadPhotos(list) {
+            const photos = new Array(list.length); let next = 0, done = 0;
+            const worker = async () => {
+              while (next < list.length) {
+                const i = next++, about = list[i], here = await window.JobPhotos.read(about.id), sha = at.photos.get(photoFile(about.id));
+                const dataUrl = here && here.dataUrl ? here.dataUrl : sha ? await gh(c, '/git/blobs/' + sha, { raw: true }) : null;
+                if (dataUrl) photos[i] = Object.assign({}, about, { dataUrl });
+                say(`Getting photos… ${++done} of ${list.length}`);
+              }
+            };
+            await Promise.all([worker(), worker(), worker(), worker()]);
+            return { photos: photos.filter(Boolean) };
+          },
+          done() { save({ adopted: at.info ? at.info.at : '', lastHash: '', problem: null }); }
+        });
+      }
+      async function doRestore(treeSha) {
+        const c = load();
+        if (running) { alert('A backup is still being saved. Try again when it is done.'); return; }
+        let off; running = new Promise(r => { off = r; });   // no automatic backup meanwhile
+        paint();
+        try { await restore(c, treeSha); }
+        catch (e) {
+          window._restoringBackup = false;
+          if (!e.code) console.error('[Online backup]', e);
+          alert('Nothing was restored. ' + (now(e) || 'The backup could not be read.'));
+        } finally { off(); running = null; step = ''; paint(); }
+      }
+
+      // ── Screen ──
+      function attention(c) {
+        const p = isOn(c) && c.problem; if (!p) return '';
+        if (p.code === 'choice') return 'The automatic backup has a question for you.';
+        if (NEEDS_PERSON.includes(p.code)) return 'The automatic backup has stopped. ' + p.text;
+        return c.lastOk && Date.now() - new Date(c.lastOk) < 3 * DAY ? '' : `The automatic backup has not worked${c.lastOk ? ' since ' + new Date(c.lastOk).toLocaleDateString('en-CA', { month: 'long', day: 'numeric' }) : ' yet'}. ${p.text}`;
+      }
+      function paint() {
+        const c = load(), on = isOn(c), p = on ? c.problem : null, ask = !!p && p.code === 'choice' && !running;
+        $('settingsOnlineDesc').textContent = !on ? 'Off. Saves a private copy online every day.' : running ? step || 'Working…'
+          : p && attention(c) ? 'Needs a look. Tap to see why.' : c.lastOk ? 'On. Last backup ' + niceTime(c.lastOk) : 'On. No backup yet.';
+        if (!modal.classList.contains('show')) return;
+        const setup = !on || editing;
+        $('obSetup').hidden = !setup; $('obOn').hidden = setup; $('obChoice').hidden = !ask || setup;
+        $('obNowBtn').hidden = ask; $('obStepRepo').hidden = on; $('obSetupCancel').hidden = !on;
+        $('obState').className = 'ob-box' + (p && !running ? ' bad' : '');
+        const last = c.lastOk ? `Last backup <b>${h(niceTime(c.lastOk))}</b> with ${many(c.photos || 0, 'job photo')}.` : 'No backup has been made yet.';
+        $('obState').innerHTML = !on ? 'Saves a copy of everything to <b>your own private place on GitHub</b> once a day. If this phone is lost, you can get it all back on a new one.'
+          : running ? `<b>${h(step || 'Working…')}</b><br>Keep the app open until this is done.`
+          : ask ? (p.info.kind === 'less'
+              ? `This phone has a lot less in it than the backup from <b>${h(niceTime(p.info.at))}</b>, which has ${many(p.info.invoices || 0, 'invoice')} and ${many(p.info.photos || 0, 'photo')}. Which one do you want to keep using?`
+              : `There is already a backup here from <b>${h(niceTime(p.info.at))}</b>, with ${many(p.info.invoices || 0, 'invoice')} and ${many(p.info.photos || 0, 'photo')}. It was not made by this phone. Which one do you want to use?`)
+          : p ? `${h(p.text)}<br>${last}`
+          : last + (c.photosLeft ? `<br>${many(c.photosLeft, 'photo')} still to send.` : '') + `<br>Saved to ${h(c.repo)}`;
+        ['obNowBtn', 'obPickBtn', 'obNewKeyBtn', 'obOffBtn', 'obConnectBtn'].forEach(id => { $(id).disabled = !!running; });
+      }
+      function links() {
+        const repo = cleanRepo($('obRepo').value), name = repo.split('/')[1] || 'timesheet-backup';
+        $('obRepoName').textContent = name;
+        $('obRepoLink').href = 'https://github.com/new?' + new URLSearchParams({ name, visibility: 'private', description: 'Private backup of my timesheet app' });
+        $('obKeyLink').href = 'https://github.com/settings/personal-access-tokens/new?' + new URLSearchParams({ name: 'Timesheet app backup', description: 'Lets the timesheet app save its backup', expires_in: '366', contents: 'write' });
+      }
+      const now = e => e.code ? e.message.replace(' It will try again by itself.', ' Try again in a moment.') : '';   // for something the person just tapped
+      const cleanRepo = v => String(v).trim().replace(/^https?:\/\/(www\.)?github\.com\//i, '').replace(/\/+$/, '').replace(/\.git$/i, '');
+      function open() {
+        const c = load(), owner = (/^([\w-]+)\.github\.io$/i.exec(location.hostname) || [])[1];
+        editing = false; $('obStatus').textContent = ''; $('obKey').value = ''; $('obList').hidden = true;
+        $('obRepo').value = c.repo || (owner ? owner + '/timesheet-backup' : '');
+        links();
+        modal.classList.add('show'); modal.setAttribute('aria-hidden', 'false');
+        paint();
+      }
+      function close() { modal.classList.remove('show'); modal.setAttribute('aria-hidden', 'true'); $('obKey').value = ''; }
+
+      $('obRepo').addEventListener('input', links);
+      $('obSetup').addEventListener('submit', async e => {
+        e.preventDefault();
+        if (running) return;
+        const repo = cleanRepo($('obRepo').value), key = $('obKey').value.trim(), old = load(), st = $('obStatus'), btn = $('obConnectBtn');
+        const bad = !key ? ['Paste the key first.', 'obKey'] : /^gh[a-z]_/.test(key) ? ['That kind of key opens all your repositories. Use "Make the key" above to make one that only opens the backup.', 'obKey']
+          : !/^github_pat_\w+$/.test(key) ? ['That does not look like a GitHub key. It starts with github_pat_', 'obKey']
+          : !/^[\w.-]+\/[\w.-]+$/.test(repo) ? ['Enter the repository as your-name/timesheet-backup.', 'obRepo'] : null;
+        st.className = 'rt-status';
+        if (bad) { st.textContent = bad[0]; $(bad[1]).focus(); return; }
+        btn.disabled = true; st.className = 'rt-status ok'; st.textContent = 'Checking…';
+        try {
+          await look({ repo, key });
+          const moved = repo.toLowerCase() !== String(old.repo || '').toLowerCase();
+          save(Object.assign({ repo, key, problem: null, device: old.device || generateEntryId() }, moved ? { lastOk: '', lastAt: '', lastHash: '', adopted: '', photosLeft: 0, photos: 0 } : {}));
+          $('obKey').value = ''; st.textContent = ''; editing = false;
+          run();
+        } catch (err) { st.className = 'rt-status'; st.textContent = now(err) || 'Something went wrong. Try again.'; }
+        finally { btn.disabled = false; paint(); }
+      });
+      $('obSetupCancel').addEventListener('click', () => { editing = false; $('obKey').value = ''; paint(); });
+      $('obNewKeyBtn').addEventListener('click', () => { editing = true; $('obStatus').textContent = ''; paint(); });
+      $('obNowBtn').addEventListener('click', () => { $('obList').hidden = true; run(); });
+      $('obKeepBtn').addEventListener('click', () => {
+        const p = load().problem; if (!p || !p.info) return;
+        if (!confirm("Use what's on this phone from now on? The older backup stays on GitHub, so you can still go back to it.")) return;
+        save({ adopted: p.info.at, problem: null }); run();
+      });
+      async function getList() {
+        const c = load(), at = await look(c);
+        return at.head ? (await gh(c, '/commits?path=backup.json&per_page=100')).map(x => ({ tree: x.commit.tree.sha, at: x.commit.committer.date })) : [];
+      }
+      $('obTakeBtn').addEventListener('click', async () => {
+        if (running) return;
+        try { const l = await getList(); if (l[0]) await doRestore(l[0].tree); else alert('There is no backup there.'); }
+        catch (e) { alert(now(e) || 'The backup could not be read.'); }
+      });
+      $('obPickBtn').addEventListener('click', async () => {
+        const box = $('obList');
+        if (!box.hidden) { box.hidden = true; return; }
+        box.hidden = false; box.textContent = 'Looking…';
+        try {
+          const l = await getList();
+          box.innerHTML = l.map(x => `<button type="button" data-tree="${h(x.tree)}">${h(niceTime(x.at).replace(/^t/, 'T'))}</button>`).join('') || 'No backups yet.';
+        } catch (e) { box.textContent = now(e) || 'The list could not be read.'; }
+      });
+      $('obList').addEventListener('click', e => { const b = e.target.closest('button[data-tree]'); if (b) doRestore(b.dataset.tree); });
+      $('obOffBtn').addEventListener('click', () => {
+        if (!confirm('Turn off the automatic backup? The key is removed from this phone. Backups already on GitHub stay there.')) return;
+        _ls.setItem(CFG, JSON.stringify({ device: load().device }));
+        $('obList').hidden = true; open(); window.checkBackupReminder();
+      });
+      $('obCloseBtn').addEventListener('click', close);
+      modal.addEventListener('click', e => { if (e.target === modal) close(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('show')) close(); });
+      $('settingsOnlineBtn').addEventListener('click', () => { $('closeSettingsBtn').click(); open(); });
+      $('backupFixButton').addEventListener('click', open);
+
+      window.OnlineBackup = { status: () => { const c = load(); return { on: isOn(c), attention: attention(c) }; }, run, open };
+      paint();
     })();
     </script>
 

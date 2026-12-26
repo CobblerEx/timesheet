@@ -60,6 +60,9 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(request.url);
 
+  // Private and always changing (the automatic backup): never keep a copy.
+  if (url.hostname === 'api.github.com' || request.cache === 'no-store') return;
+
   // Serve root or bare path from cached index.html
   if (url.pathname === '/' || url.pathname === '') {
     event.respondWith(caches.match('./index.html'));
