@@ -491,14 +491,19 @@
         pointer-events: none;
         transition: opacity .25s ease, transform .25s ease;
         z-index: 900;
-        white-space: nowrap;
+        width: max-content;
+        max-width: calc(100vw - 1.5rem);   /* long names wrap instead of running off the screen */
+        box-sizing: border-box;
       }
+      #undoToastMsg { min-width: 0; overflow-wrap: anywhere; }
       #undoToast.show {
         opacity: 1;
         pointer-events: auto;
         transform: translateX(-50%) translateY(0);
       }
       #undoToast button {
+        flex: none;
+        white-space: nowrap;
         background: var(--acc);
         color: #fff;
         border: none;
@@ -10545,14 +10550,17 @@
             saveInvoicesToStorage();
           }
 
+          let result;
           if (returnBlob) {
-            const blob = doc.output('blob');
-            loading.style.display = 'none';
-            return { blob, filename: pdfFilename };
-          }
-
-
-          deliverGeneratedPdf(doc, pdfFilename);
+            result = { blob: doc.output('blob'), filename: pdfFilename };
+            if (!emailCopy) return result;
+            // Emailing an invoice counts as invoicing it, the same as making the PDF below.
+            const inv = invoices[invoiceId];
+            if (inv && inv.status !== 'invoiced') {
+              const before = { uuid: currentInvoiceUuid, ledger: inventoryLedgers[currentInvoiceUuid], finalized: !!inv.inventoryFinalized };
+              result.undo = () => undoEmailedInvoice(invoiceId, before);
+            }
+          } else deliverGeneratedPdf(doc, pdfFilename);
 
           _ls.setItem('lastClient', JSON.stringify({
             name: clientName,
@@ -10591,12 +10599,28 @@
             refreshInvoiceDraftList();
             renderTable();
           }
+          return result;
         } catch (err) {
           alert((copyType === 'boss' ? 'Boss copy' : isQuote ? 'Quote' : 'Invoice') + ' generation failed. Please refresh and try again.');
           console.error(err);
         } finally {
           loading.style.display = 'none';
         }
+      }
+
+      // The email was not sent after all: make it a draft again and put it back on the screen.
+      function undoEmailedInvoice(id, before) {
+        const inv = invoices[id];
+        if (!inv || inv.uuid !== before.uuid) return;
+        inv.status = 'draft'; inv.inventoryFinalized = before.finalized;
+        delete inv.total; delete inv.invoiceDate;
+        if (before.ledger) { inventoryLedgers[before.uuid] = before.ledger; saveInventoryLedgers(); }
+        const linked = new Set((inv.linkedEntryIds || []).map(String));
+        entries = entries.map(e => linked.has(String(e.id)) ? { ...e, billingStatus: 'draft-linked', invoiceId: id } : e);
+        saveInvoicesToStorage(); saveData(); syncArchiveEntryStatuses();
+        renderTable();
+        loadInvoiceDraftById(id);
+        refreshInvoiceDraftList(id);
       }
 
       document.getElementById('generateInvoice').onclick = async () => {
@@ -10869,10 +10893,12 @@
 
         const quote = openQuoteOnScreen();   // email it as a quote until the customer says yes
         const word = quote ? 'Quote' : 'Invoice';
+        // Check these before the mail app opens
+        if (!invId) { alert('Give this invoice a name or number first, in the Invoice / Work Order box.'); document.getElementById('invoiceId').focus(); return; }
+        const addrs = getDistinctEntryAddresses(getSelectedInvoiceEntries());
+        if (addrs.length > 1) { alert('The checked entries are from different addresses:\n\n' + addrs.join('\n') + '\n\nUncheck one set, then email again.'); return; }
         const copy = quote ? '' : ' (Email Copy)';
-        const subject = invId
-          ? `${word} ${invId}${copy} — Archer's Equipment Repair`
-          : `${word}${copy} from Archer's Equipment Repair`;
+        const subject = `${word} ${invId}${copy} — Archer's Equipment Repair`;
 
         let body = `Hi ${name},\n\n${quote ? 'Please find your quote attached to this email.' : 'This is the email copy of your invoice. The PDF is attached.'}\n\n`;
         body += `${word} Total: ${total}\n`;
@@ -10905,7 +10931,11 @@
             a.click();
             setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
             // Small delay so the alert doesn't interfere with the mail app opening
-            setTimeout(() => alert(`📎 ${word} PDF downloaded — please attach "${result.filename}" to the email before sending.`), 800);
+            setTimeout(() => {
+              alert(`📎 ${word} PDF downloaded — please attach "${result.filename}" to the email before sending.` +
+                (quote ? '' : `\n\n"${invId}" is marked as invoiced. To send it again, open it from Money owed.`));
+              if (result.undo) showUndoToast(`"${invId}" marked as invoiced. Not sent? Tap Undo`, result.undo);
+            }, 800);
           }
         } catch (err) {
           console.warn('PDF generation skipped for email draft:', err);
@@ -16699,12 +16729,15 @@
           return (running = { v, date });
         }
 
+        // sw.js counts versions in whole numbers. People see 95 as 0.95, 100 as 1.00, 101 as 1.01.
+        const versionName = v => (Number(v) / 100).toFixed(2);
+
         function showVersion() {
           if (!window.caches || !window.readCacheVersions) return;
           findRunning().then(r => {
             const label = document.getElementById('appVersionLabel'), tag = document.getElementById('appBuildTag');
-            if (label) label.textContent = (r ? 'App version: v' + r.v : 'App version: —') + (updateReady ? ' · reload the app to finish updating' : '');
-            if (tag && r) tag.textContent = 'Version ' + r.v + (updateReady ? ' · new version ready' : r.date ? ' · ' + r.date : '');
+            if (label) label.textContent = (r ? 'App version: ' + versionName(r.v) : 'App version: —') + (updateReady ? ' · reload the app to finish updating' : '');
+            if (tag && r) tag.textContent = 'Version ' + versionName(r.v) + (updateReady ? ' · new version ready' : r.date ? ' · ' + r.date : '');
           }).catch(() => {});
         }
         window.showAppVersion = showVersion;
@@ -21176,7 +21209,7 @@
         }[tab];
         const q = $('moSearch').value.trim().toLowerCase();
         const list = lists[tab].filter(i => !q || [i.id, i.clientName, i.clientAddress].join(' ').toLowerCase().includes(q));
-        const none = { owed: 'Nobody owes you money.<br>Invoices show up here when you make the invoice PDF.', quotes: 'No open quotes.<br>Use <b>Customer Quote PDF</b> on the invoice screen to make one.', paid: 'No paid invoices yet.', older: 'No older invoices.' }[tab];
+        const none = { owed: 'Nobody owes you money.<br>Invoices show up here when you make the invoice PDF or email it.', quotes: 'No open quotes.<br>Use <b>Customer Quote PDF</b> on the invoice screen to make one.', paid: 'No paid invoices yet.', older: 'No older invoices.' }[tab];
         $('moList').innerHTML = list.length ? list.slice(0, 100).map(card).join('') + (list.length > 100 ? `<div class="rt-empty">Showing 100 of ${list.length}. Search to find the rest.</div>` : '')
           : `<div class="rt-empty">${q && lists[tab].length ? 'Nothing matches that search.' : none}</div>`;
       }
