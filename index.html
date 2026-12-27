@@ -445,7 +445,6 @@
       .selector-row {display:flex;align-items:center;padding:.7rem .8rem;border-bottom:1px solid var(--line);cursor:pointer;min-height:44px;transition:all .2s;}
       .selector-row:active {background:var(--sf3);}
       .selector-row input[type="checkbox"] {width:auto;margin-right:.55rem;vertical-align:middle;cursor:pointer;min-width:24px;min-height:24px;}
-      #showArchivedInvoices {all:unset;}
       .archive-toggle-wrap {display:flex;align-items:center;gap:.7rem;white-space:normal;padding-bottom:.35rem;cursor:pointer;user-select:none;-webkit-user-select:none;min-height:44px;}
       .archive-switch {position:relative;display:inline-flex;align-items:center;width:54px;height:30px;flex:0 0 auto;}
       .archive-switch input {position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;-webkit-appearance:none;appearance:none;}
@@ -515,7 +514,7 @@
         opacity: 0;
         pointer-events: none;
         transition: opacity .25s ease, transform .25s ease;
-        z-index: 900;
+        z-index: 2200;   /* above a pop-up: Saved Invoices deletes from inside one */
         width: max-content;
         max-width: calc(100vw - 1.5rem);   /* long names wrap instead of running off the screen */
         box-sizing: border-box;
@@ -1780,7 +1779,7 @@
 
       @media (prefers-reduced-motion: reduce) {
         .entry-row-new, .tab-panel.active, .tt-val.tt-pop, .saved-materials-modal.show, .saved-materials-modal.show .saved-materials-panel,
-        .ar-body { animation: none; }
+        .ar-body, .si-btns { animation: none; }
       }
 
       /* Empty table state */
@@ -2174,6 +2173,30 @@
       #wkSendBtn, #wkDaysBtn { width:100%; margin:.6rem 0 0; min-height:48px; }
       #wkDaysBtn { background:var(--sf2); color:var(--ink); border:1px solid rgba(var(--hl-rgb),.18); }
       #wkSendBtn:disabled, #wkDaysBtn:disabled { opacity:.45; }
+      .inv-note { margin:0 0 .9rem; padding:.65rem .8rem; border:1px solid var(--line); border-left:4px solid #e0a100; border-radius:10px; background:var(--sf2); font-size:.9rem; line-height:1.45; overflow-wrap:anywhere; }
+      .inv-note[hidden] { display:none; }
+      .si-card { margin-bottom:.45rem; background:var(--sf2); border:1px solid rgba(var(--hl-rgb),.1); border-radius:10px; overflow:hidden; }
+      .si-card.now { border-color:var(--acc); }
+      .si-row { display:flex; align-items:stretch; }
+      .si-row button { margin:0; background:transparent; color:var(--ink); border-radius:0; border:0; box-shadow:none; }
+      .si-row button:hover { transform:none; background:transparent; box-shadow:none !important; }   /* no highlight left behind after a tap */
+      .si-row button:active { background:rgba(var(--acc-rgb),.1); }
+      .si-open { display:block; flex:1 1 auto; min-width:0; padding:.6rem 0 .6rem .8rem; text-align:left; font-size:.95rem; font-weight:400; }
+      .si-top { display:flex; justify-content:space-between; gap:.75rem; }
+      .si-top b { min-width:0; overflow-wrap:anywhere; }
+      .si-open small { display:block; overflow-wrap:anywhere; margin-top:.12rem; color:var(--ink2); font-size:.8rem; line-height:1.4; }
+      .si-open small.warn { color:var(--warn-tx); font-weight:600; }
+      .si-open small.bad { color:var(--bad-tx); font-weight:600; }
+      .si-open small.good { color:var(--ok-tx); font-weight:600; }
+      .si-amt { white-space:nowrap; font-weight:700; }
+      .si-row .si-more { flex:none; width:48px; padding:0; color:var(--mute); }
+      .si-btns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.4rem; padding:0 .8rem .8rem; animation:fadeIn .2s ease-out; }
+      .si-btns button { margin:0; min-height:44px; padding:.4rem .5rem; font-size:.86rem; }
+      .si-btns p { grid-column:1/-1; margin:0; font-size:.82rem; color:var(--ink2); line-height:1.4; }
+      #siTabs { grid-template-columns:repeat(3,1fr); }
+      #siSearch { margin:0 0 .7rem; }
+      #siList { min-height:min(56vh,30rem); }   /* the tabs stay put when a tab has little in it */
+      #siMore { width:100%; margin:.3rem 0 0; }
       .mo-tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:.35rem; margin-bottom:.7rem; }
       .mo-tabs button { margin:0; padding:.45rem .3rem; min-height:42px; font-size:.86rem; background:var(--sf2); color:var(--ink); border:1px solid rgba(var(--hl-rgb),.14); }
       .mo-tabs button[aria-pressed="true"] { background:var(--acc); color:#fff; border-color:var(--acc); }
@@ -2927,6 +2950,22 @@
     </div>
 
     <!-- ═══ Money owed and quotes ═══ -->
+    <div id="savedInvModal" class="saved-materials-modal" aria-hidden="true" role="dialog" aria-labelledby="siTitle">
+      <div class="saved-materials-panel">
+        <div class="saved-materials-header">
+          <h3 id="siTitle">Saved invoices</h3>
+          <button type="button" id="siCloseBtn" class="btn2 mini-btn">Close</button>
+        </div>
+        <div class="saved-materials-body">
+          <div class="mo-tabs" id="siTabs" role="group" aria-label="What to show">
+            <button type="button" data-tab="drafts">Drafts</button><button type="button" data-tab="quotes">Quotes</button><button type="button" data-tab="sent">Sent</button>
+          </div>
+          <input type="search" id="siSearch" placeholder="Search name, number, address" autocomplete="off" aria-label="Search saved invoices">
+          <div id="siList"></div>
+        </div>
+      </div>
+    </div>
+
     <div id="moneyModal" class="saved-materials-modal" aria-hidden="true" role="dialog" aria-labelledby="moneyTitle">
       <div class="saved-materials-panel">
         <div class="saved-materials-header">
@@ -3625,44 +3664,23 @@
       <div id="invoiceBuilder">
         <h2>Quick Invoice Builder</h2>
 
-        <div class="inline-group" style="margin-bottom:1rem;">
-          <label style="flex:1;min-width:240px;">
-            Invoice / Work Order
-            <input type="text" id="invoiceId" placeholder="e.g. INV-1001 or Smith-Furnace">
-          </label>
-          <div class="btn-pair">
-            <button type="button" id="newInvoiceDraft" class="btn2 mini-btn">New Draft</button>
-            <button type="button" id="saveInvoiceDraft" class="mini-btn">Save Draft</button>
-          </div>
-        </div>
-
-        <div class="inline-group" style="margin-bottom:1rem;align-items:flex-end;gap:0.5rem;flex-wrap:wrap;">
-          <label style="flex:1;min-width:260px;">
-            Saved Drafts
-            <select id="invoiceDraftList">
-              <option value="">Select a saved draft...</option>
-            </select>
-          </label>
-          <label class="archive-toggle-wrap" for="showArchivedInvoices">
-            <span class="archive-switch">
-              <input type="checkbox" id="showArchivedInvoices">
-              <span class="archive-slider"></span>
-            </span>
-            <span class="archive-toggle-text">Show archived/invoiced</span>
-          </label>
-          <div class="btn-pair">
-            <button type="button" id="loadInvoiceDraft" class="btn2 mini-btn">Load Draft</button>
-            <button type="button" id="deleteInvoiceDraft" class="btnx mini-btn">Delete Draft</button>
-          </div>
-        </div>
-        <small class="muted-note" style="margin-top:-.35rem;margin-bottom:.85rem;">
-          To keep adding work on another day: load the draft, check the new timesheet entries, then click <b>Save Draft</b> again.
-        </small>
-        <div id="quoteBanner" style="display:none;margin:0 0 .85rem;padding:.65rem .8rem;border:1px solid var(--bd);border-radius:10px;background:var(--sf2);font-size:.9rem;">
+        <div id="invoiceNote" class="inv-note" hidden></div>
+        <div id="quoteBanner" class="inv-note" style="display:none;">
           <div id="quoteBannerText"></div>
           <button type="button" id="quoteYesBtn" class="mini-btn" style="margin:.5rem 0 0;">Customer said yes</button>
         </div>
-        <button type="button" id="openMoneyBtn" class="btn2 mini-btn" style="margin:0 0 1rem;width:100%;">Money owed and quotes</button>
+        <label style="margin-bottom:.75rem;">
+          Invoice / Work Order
+          <input type="text" id="invoiceId" placeholder="e.g. INV-1001 or Smith-Furnace">
+        </label>
+        <div class="btn-pair" style="margin-bottom:.5rem;">
+          <button type="button" id="newInvoiceDraft" class="btn2 mini-btn">New Draft</button>
+          <button type="button" id="saveInvoiceDraft" class="mini-btn">Save Draft</button>
+        </div>
+        <div class="btn-pair" style="margin-bottom:1.1rem;">
+          <button type="button" id="openSavedBtn" class="btn2 mini-btn">Saved Invoices</button>
+          <button type="button" id="openMoneyBtn" class="btn2 mini-btn">Money Owed</button>
+        </div>
 
         <label>Include Entries In This Invoice</label>
         <div class="inline-group" style="margin-bottom:.35rem;gap:.5rem;">
@@ -4541,7 +4559,7 @@
       let _undoRestoreFn = null;      // generic restore callback (materials / clients)
       let _undoTimer = null;
 
-      function showUndoToast(msg, restoreFn) {
+      function showUndoToast(msg, restoreFn, ms = 6000) {
         const toast = document.getElementById('undoToast');
         const label = document.getElementById('undoToastMsg');
         if (!toast) return;
@@ -4560,7 +4578,7 @@
           toast.classList.remove('show');
           _deletedEntryBuffer = null;
           _undoRestoreFn = null;
-        }, 6000);
+        }, ms);
       }
 
       function hideUndoToast() {
@@ -4672,6 +4690,9 @@
       // correctly and prevents double-deducting when a draft is reopened.
       let inventoryLedgers = JSON.parse(_ls.getItem('inventoryLedgers') || '{}');
       let currentInvoiceUuid = null;
+      let openInvoiceId = '';      // the saved invoice the form was opened from or last saved as ('' = not saved yet)
+      let copiedFromId = '';       // the invoice this new one was copied from, until it is saved
+      let invoiceSavedState = null; // the form as it was when last opened, saved or cleared
       let currentInvoiceInventoryLocked = false;
 
       function saveInventoryLedgers() {
@@ -4943,22 +4964,31 @@
       }
 
       // Invoice abandoned/deleted before being finalized — put the stock back.
-      function restoreInventoryForCurrentInvoice() {
-        if (!currentInvoiceUuid) return;
-        const ledger = inventoryLedgers[currentInvoiceUuid];
-        if (ledger) {
-          let changed = false;
-          Object.entries(ledger).forEach(([key, entry]) => {
-            const qty = ledgerTaken(entry);
-            if (materialCatalog[key] && qty) {
-              materialCatalog[key].qty = (materialCatalog[key].qty || 0) + qty;
-              changed = true;
-            }
-          });
-          delete inventoryLedgers[currentInvoiceUuid];
-          saveInventoryLedgers();
-          if (changed) saveMaterialCatalog();
-        }
+      function restoreInventoryForCurrentInvoice() { putStockBack(currentInvoiceUuid); }
+      function putStockBack(uuid) {
+        const ledger = uuid && inventoryLedgers[uuid];
+        if (!ledger) return;
+        delete inventoryLedgers[uuid];
+        moveStock(ledger, 1);
+      }
+      // A deleted draft was brought back: its parts come off the truck again.
+      function takeStockAgain(uuid, ledger) {
+        inventoryLedgers[uuid] = ledger;
+        moveStock(ledger, -1);
+      }
+      function moveStock(ledger, dir) {
+        let changed = false;
+        Object.entries(ledger).forEach(([key, entry]) => {
+          const qty = ledgerTaken(entry);
+          if (materialCatalog[key] && qty) {
+            materialCatalog[key].qty = Math.max(0, (materialCatalog[key].qty || 0) + dir * qty);
+            changed = true;
+          }
+        });
+        saveInventoryLedgers();
+        if (!changed) return;
+        saveMaterialCatalog();
+        if (document.getElementById('inventoryTab')?.classList.contains('active')) renderInventoryList(document.getElementById('invSearch')?.value || '');
       }
 
       // Invoice PDF generated — the parts are genuinely gone. Stop tracking
@@ -5490,69 +5520,134 @@
       function saveInvoicesToStorage() {
         _ls.setItem('savedInvoices', JSON.stringify(invoices));
       }
-      function shouldShowArchivedInvoices() {
-        return !!document.getElementById('showArchivedInvoices')?.checked;
+
+      // The saved invoice on the form keeps its own number until Save, even while a new one is being typed.
+      function invoiceIdInForm() {
+        return openInvoiceId && invoices[openInvoiceId] ? openInvoiceId : document.getElementById('invoiceId').value.trim();
       }
 
-      function getSortedInvoiceDraftIds(includeArchived = shouldShowArchivedInvoices()) {
-        return Object.values(invoices)
-          .filter(inv => includeArchived || inv.status !== 'invoiced')
-          .sort((a, b) => {
-            const aTime = new Date(a.updatedAt || a.createdAt || 0).getTime();
-            const bTime = new Date(b.updatedAt || b.createdAt || 0).getTime();
-            return bTime - aTime || String(a.id || '').localeCompare(String(b.id || ''));
-          })
-          .map(inv => inv.id)
-          .filter(Boolean);
+      // Same sum as the invoice screen and the PDF: every line, plus HST
+      function invoiceLinesTotal(inv) {
+        const sub = (inv.items || []).reduce((s, l) => s + (+l.qty || 0) * (+l.customerPrice || +l.price || 0), 0);
+        return Math.round((sub + sub * (inv.hstRate ?? DEFAULT_HST_RATE)) * 100) / 100;
+      }
+      function invoiceOwing(inv) {
+        return Math.max(0, Math.round(((+inv.total || 0) - (+inv.deposit || 0) - invoicePaidTotal(inv)) * 100) / 100);
+      }
+      const dollars = v => '$' + (Number(v) || 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const longDate = d => isYmd(d) ? ymdWords(d, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+      const sentWords = inv => (inv.clientName ? ` to ${inv.clientName}` : '') + (longDate(inv.invoiceDate) ? ` on ${longDate(inv.invoiceDate)}` : '');
+
+      // ── Unsaved changes: the form now against the form when it was opened, saved or cleared ──
+      function invoiceFormState() {
+        const boxes = ['invoiceId', 'clientName', 'clientPhone', 'clientEmail', 'clientAddress', 'hourlyRate', 'overtimeRate', 'hstRate', 'depositAmount', 'laborDescription'];
+        return JSON.stringify([boxes.map(id => document.getElementById(id).value.trim()), !!document.getElementById('groupMaterialsToggle')?.checked,
+          getSelectedInvoiceEntryIds().map(String).sort(), collectInvoiceItems(), formSignature()]);
+      }
+      function markInvoiceClean() { invoiceSavedState = invoiceFormState(); }
+      function invoiceHasUnsavedWork() {
+        if (invoiceFormState() === invoiceSavedState) return false;
+        return !!(openInvoiceId || copiedFromId || ['invoiceId', 'clientName', 'clientAddress'].some(id => document.getElementById(id).value.trim())
+          || getSelectedInvoiceEntryIds().length || [...document.querySelectorAll('#itemsTableBody .item-row')].some(isMaterialInvoiceRow)
+          || formSignature());
+      }
+      function okToLeaveInvoice(doing) {
+        if (!invoiceHasUnsavedWork()) return true;
+        const name = document.getElementById('invoiceId').value.trim() || document.getElementById('clientName').value.trim();
+        return confirm(openInvoiceId ? `Your changes to "${openInvoiceId}" are not saved.\n\n${doing} and lose them?`
+          : `The new invoice on the screen${name ? ` ("${name}")` : ''} is not saved.\n\n${doing} and lose it?`);
       }
 
-      function refreshInvoiceDraftList(selectedId = '') {
-        const select = document.getElementById('invoiceDraftList');
-        if (!select) return;
-
-        const previous = selectedId || select.value || document.getElementById('invoiceId')?.value?.trim() || '';
-        const includeArchived = shouldShowArchivedInvoices();
-        select.innerHTML = '<option value="">Select a saved draft...</option>';
-
-        getSortedInvoiceDraftIds(includeArchived).forEach(id => {
-          const inv = invoices[id] || {};
-          const option = document.createElement('option');
-          option.value = id;
-          const client = inv.clientName ? ' — ' + inv.clientName : '';
-          const status = inv.status === 'invoiced' ? ' [Archived]' : isOpenQuote(inv) ? (inv.quote.declined ? ' [Quote: said no]' : ' [Quote]') : '';
-          option.textContent = `${id}${client}${status}`;
-          select.appendChild(option);
-        });
-
-        if (previous && invoices[previous] && (includeArchived || invoices[previous].status !== 'invoiced')) {
-          select.value = previous;
+      // Before anything is saved under the number in the box: a changed number renames the
+      // open invoice, and a number that belongs to another invoice is never written over.
+      function settleInvoiceNumber(id) {
+        if (!id) return true;
+        const open = invoices[openInvoiceId], other = invoices[id];
+        if (open && openInvoiceId !== id) {
+          if (other) { alert(`"${id}" is already used${other.clientName ? ` for ${other.clientName}` : ''}. Pick a different number.`); return false; }
+          if (!confirm(`Change the number from "${openInvoiceId}" to "${id}"?${open.status === 'invoiced' ? `\n\nIt was already sent${sentWords(open)} as "${openInvoiceId}".` : ''}\n\nTo make a second invoice instead, tap Cancel. Then open Saved Invoices and tap Copy to New Invoice.`)) return false;
+          invoices[id] = { ...open, id };
+          delete invoices[openInvoiceId];
+          openInvoiceId = id;
+          saveInvoicesToStorage();
+          syncEntryStatusesFromInvoices();
+          renderTable();
+          renderInvoiceEntrySelector();
+        } else if (!open && other && other.status === 'invoiced') {
+          alert(`"${id}" is already used. It was sent${sentWords(other)}.\n\nUse a different number for this one. To change the old one, open it from Saved Invoices.`);
+          return false;
         }
+        return true;
+      }
+      // A name filled in for you must not be one that was already sent: "Smith - Furnace" becomes "Smith - Furnace 2".
+      function freeInvoiceName(name) {
+        let free = name;
+        for (let n = 2; invoices[free] && invoices[free].status === 'invoiced'; n++) free = `${name} ${n}`;
+        return free;
+      }
+
+      function refreshInvoiceDraftList() { if (window.SavedInvoices) window.SavedInvoices.refresh(); }
+
+      // The note above the form: this one was already sent, or it is a fresh copy.
+      function renderInvoiceNote() {
+        const box = document.getElementById('invoiceNote'), inv = invoices[openInvoiceId], sent = !!inv && inv.status === 'invoiced';
+        let text = '';
+        if (sent) {
+          text = `Already sent${sentWords(inv)}`;
+          if (inv.total == null) text += '. It is from before payments were tracked.';
+          else {
+            const owing = invoiceOwing(inv), now = invoiceLinesTotal({ items: collectInvoiceItems(), hstRate: readHstRate() });
+            text += ` for ${dollars(inv.total)}. ${owing > 0 ? dollars(owing) + ' is still owing.' : 'It is paid in full.'}`;
+            if (Math.abs(now - inv.total) > .004) text += ` It now adds up to ${dollars(now)}. Tap Save Changes, then send the customer a new copy.`;
+          }
+        } else if (copiedFromId) text = `Copied from "${copiedFromId}". Give it a new number, check the parts and prices, then pick the jobs to bill.`;
+        if (box.textContent !== text) box.textContent = text;
+        box.hidden = !text;
+        document.getElementById('saveInvoiceDraft').textContent = sent ? 'Save Changes' : 'Save Draft';
       }
 
       function deleteInvoiceDraftById(invoiceId) {
         const inv = invoices[invoiceId];
         if (!inv) {
           alert('Invoice draft not found.');
-          return;
+          return false;
         }
+        const sent = inv.status === 'invoiced', quote = isOpenQuote(inv), jobs = (inv.linkedEntryIds || []).length, paid = invoicePaidTotal(inv);
+        const lines = [];
+        if (sent) {
+          lines.push(`"${invoiceId}" was already sent${sentWords(inv)}.`);
+          if (inv.total != null) lines.push(invoiceOwing(inv) > 0 ? `${dollars(invoiceOwing(inv))} of ${dollars(inv.total)} is still owing.` : `It is paid in full (${dollars(inv.total)}).`);
+          if (paid > 0) lines.push(`Its record of ${dollars(paid)} in payments is deleted too.`);
+        } else lines.push(`Delete the ${quote ? 'quote' : 'draft'} "${invoiceId}"${inv.clientName ? ` for ${inv.clientName}` : ''} (${dollars(quote ? inv.quote.total : invoiceLinesTotal(inv))})?`);
+        if (jobs) lines.push(`Its ${jobCount(jobs)} go${jobs === 1 ? 'es' : ''} back to unbilled.`);
+        if (sent) lines.push('Delete it anyway?');
+        if (!confirm(lines.join('\n\n'))) return false;
 
-        if (!confirm(`Delete invoice draft "${invoiceId}"?`)) return;
-
+        const wasOpen = invoiceIdInForm() === invoiceId, ledger = inventoryLedgers[inv.uuid];
         delete invoices[invoiceId];
         saveInvoicesToStorage();
+        if (!isSavedInvoiceUuid(inv.uuid)) putStockBack(inv.uuid);   // a draft's parts go back on the truck
         syncEntryStatusesFromInvoices();
+        if (wasOpen) clearInvoice(true);
         renderTable();
-        renderInvoiceEntrySelector([]);
+        renderInvoiceEntrySelector();
         updateInvoiceSummary();
         refreshInvoiceDraftList();
+        refreshJobPhotos();
 
-        if (document.getElementById('invoiceId').value.trim() === invoiceId) {
-          clearInvoice(true);
-        } else {
+        showUndoToast(`"${invoiceId}" deleted`, () => {
+          if (invoices[invoiceId]) { alert(`"${invoiceId}" was used again, so the old one can't be put back.`); return; }
+          invoices[invoiceId] = inv;
+          saveInvoicesToStorage();
+          if (ledger && !inventoryLedgers[inv.uuid]) takeStockAgain(inv.uuid, ledger);
+          syncEntryStatusesFromInvoices();
+          renderTable();
+          if (wasOpen && !invoiceHasUnsavedWork()) loadInvoiceDraftById(invoiceId);
+          else { renderInvoiceEntrySelector(); updateInvoiceSummary(); }
+          refreshInvoiceDraftList();
           refreshJobPhotos();
-        }
-
-        alert(`Invoice draft "${invoiceId}" deleted.`);
+        }, 10000);
+        return true;
       }
 
       function saveData() {
@@ -5563,6 +5658,12 @@
         };
         _ls.setItem('timesheetData', JSON.stringify(data));
         _ls.setItem('addressHistory', JSON.stringify(addressHistory));
+      }
+
+      // Before the signature pad has started (page load), the saved one.
+      function formSignature() {
+        if (window.InvoiceSignature) return window.InvoiceSignature.get() || null;
+        try { return JSON.parse(_ls.getItem('invoiceSession') || 'null').signature || null; } catch (e) { return null; }
       }
 
       function saveInvoiceSession() {
@@ -5582,17 +5683,22 @@
           selectedEntryIds: getSelectedInvoiceEntryIds(),
           groupMaterials: !!document.getElementById('groupMaterialsToggle')?.checked,
           items,
-          // Before the signature pad has started (page load), keep the saved one.
-          signature: window.InvoiceSignature
-            ? (window.InvoiceSignature.get() || null)
-            : ((() => { try { return JSON.parse(_ls.getItem('invoiceSession') || 'null').signature || null; } catch (e) { return null; } })()),
+          signature: formSignature(),
           _invUuid: currentInvoiceUuid,
-          _invLocked: currentInvoiceInventoryLocked
+          _invLocked: currentInvoiceInventoryLocked,
+          _openId: openInvoiceId,
+          _copiedFrom: copiedFromId,
+          _clean: !invoiceHasUnsavedWork()
         };
         _ls.setItem('invoiceSession', JSON.stringify(session));
       }
 
+      let sessionWasClean = true;    // the restored form had nothing unsaved on it
+      let sessionRestored = false;   // an invoice that was open when the app closed is back on the form
       function loadInvoiceSession() {
+        // Closed while a saved invoice was being printed or emailed: go back to the one that was on the screen.
+        const parked = _ls.getItem('invoiceSessionParked');
+        if (parked) { _ls.setItem('invoiceSession', parked); _ls.removeItem('invoiceSessionParked'); }
         const raw = _ls.getItem('invoiceSession');
         if (!raw) return;
         try {
@@ -5620,6 +5726,11 @@
           // when rows are rebuilt below.
           currentInvoiceUuid = s._invUuid || null;
           currentInvoiceInventoryLocked = !!s._invLocked;
+          openInvoiceId = s._openId && invoices[s._openId] ? s._openId
+            : s._invUuid && invoices[(s.invoiceId || '').trim()]?.uuid === s._invUuid ? s.invoiceId.trim() : '';
+          copiedFromId = s._copiedFrom || '';
+          sessionWasClean = !!s._clean;
+          sessionRestored = Array.isArray(s.items) && s.items.length > 0 && !!((s.invoiceId || '').trim() || (s.clientName || '').trim() || (s.selectedEntryIds || []).length || openInvoiceId || copiedFromId);
 
           if (Array.isArray(s.items) && s.items.length) {
             const tbody = document.querySelector('#itemsTableBody');
@@ -5643,9 +5754,7 @@
           }
 
           // Re-check the previously selected entries
-          if (Array.isArray(s.selectedEntryIds) && s.selectedEntryIds.length) {
-            renderInvoiceEntrySelector(s.selectedEntryIds);
-          }
+          renderInvoiceEntrySelector(Array.isArray(s.selectedEntryIds) ? s.selectedEntryIds : []);
 
           updateInvoiceSummary();
           updateInvoiceRunningTotal();
@@ -8276,6 +8385,7 @@
         if (el('rtHstPct')) el('rtHstPct').textContent = Math.round(hstRate * 100) + '%';
         if (el('rtBalance')) el('rtBalance').textContent = '$' + formatMoney(balance);
         if (el('rtBalanceWrap')) el('rtBalanceWrap').style.display = deposit > 0 ? 'block' : 'none';
+        if (openInvoiceId) renderInvoiceNote();
         syncInventoryDeduction();
       }
 
@@ -8548,7 +8658,7 @@
 
         updateInvoiceSummary();
         updateInvoiceRunningTotal();
-        refreshInvoiceDraftList(existingDraft.id || '');
+        refreshInvoiceDraftList();
         return mergedIds;
       }
 
@@ -8612,7 +8722,7 @@
         const box = document.getElementById('invoiceEntrySelector');
         if (!box) return;
 
-        const currentInvoiceId = document.getElementById('invoiceId').value.trim();
+        const currentInvoiceId = invoiceIdInForm();
         const currentIds = selectedIds ?? getSelectedInvoiceEntryIds();
         const currentIdStrs = currentIds.map(String);
         const normalizedLockedDraftAddress = getActiveInvoiceAddressLock(
@@ -8862,7 +8972,7 @@
                 const invoiceIdField = document.getElementById('invoiceId');
                 if (!invoiceIdField.value.trim() && entry.jobName) {
                   const prefix = entry.customerName ? entry.customerName.trim() + ' - ' : '';
-                  invoiceIdField.value = prefix + entry.jobName.trim();
+                  invoiceIdField.value = freeInvoiceName(prefix + entry.jobName.trim());
                 }
                 if (entry.customerName) {
                   const clientNameField = document.getElementById('clientName');
@@ -8895,7 +9005,7 @@
                   const invoiceIdField = document.getElementById('invoiceId');
                   if (!invoiceIdField.value.trim() && entry.jobName) {
                     const prefix = entry.customerName ? entry.customerName.trim() + ' - ' : '';
-                    invoiceIdField.value = prefix + entry.jobName.trim();
+                    invoiceIdField.value = freeInvoiceName(prefix + entry.jobName.trim());
                   }
                   if (entry.customerName) {
                     const clientNameField = document.getElementById('clientName');
@@ -8925,7 +9035,7 @@
       // re-rendering, so scroll position and expanded groups are untouched.
       function applyInvoiceAddressLock(box) {
         if (!box) return;
-        const currentInvoiceId = document.getElementById('invoiceId').value.trim();
+        const currentInvoiceId = invoiceIdInForm();
         const checkedIds = new Set([...box.querySelectorAll('.invoice-entry-check:checked')].map(cb => String(cb.value)));
         const checkedEntries = getAllEntriesForInvoicing().filter(e => checkedIds.has(String(e.id)));
         const lock = getActiveInvoiceAddressLock(currentInvoiceId, checkedEntries);
@@ -9019,7 +9129,7 @@
         // won't be in the live `entries` array.  Without this, checking a new
         // checkbox fires this function and overwrites the table with only the
         // current day's hours, silently wiping all prior days' work.
-        const currentInvoiceId = document.getElementById('invoiceId').value.trim();
+        const currentInvoiceId = invoiceIdInForm();
         const existingDraft = currentInvoiceId ? (invoices[currentInvoiceId] || null) : null;
         let archivedRegular  = 0;
         let archivedOvertime = 0;
@@ -9094,7 +9204,7 @@
         }
 
         updateInvoiceSummary();
-        refreshInvoiceDraftList(currentInvoiceId);
+        refreshInvoiceDraftList();
       }
 
       // HST rate from the form. 0 is a real rate (tax-exempt customer); only an
@@ -9118,6 +9228,7 @@
         }
         currentInvoiceUuid = null;
         currentInvoiceInventoryLocked = false;
+        openInvoiceId = copiedFromId = '';
 
         _ls.removeItem('invoiceSession');
         if (window.InvoiceSignature) window.InvoiceSignature.clear({ silent: true });
@@ -9141,6 +9252,7 @@
         updateInvoiceSummary();
         updateInvoiceRunningTotal();
         refreshJobPhotos();
+        markInvoiceClean();
       }
 
       // Job photos follow the invoice that is open. Call after its uuid changes.
@@ -9158,7 +9270,7 @@
       const QUOTE_DAYS = 30;
       function isOpenQuote(inv) { return !!(inv && inv.quote && !inv.quote.accepted && inv.status !== 'invoiced'); }
       function openQuoteOnScreen() {
-        const inv = invoices[document.getElementById('invoiceId').value.trim()];
+        const inv = invoices[invoiceIdInForm()];
         return isOpenQuote(inv) && inv.uuid === currentInvoiceUuid ? inv : null;
       }
       function addDays(ymd, n) { const [y, m, d] = ymd.split('-').map(Number); return localDateStr(new Date(y, m - 1, d + n)); }
@@ -9173,8 +9285,9 @@
         renderQuoteBanner();
       }
       function renderQuoteBanner() {
+        renderInvoiceNote();
         const box = document.getElementById('quoteBanner');
-        const inv = invoices[document.getElementById('invoiceId').value.trim()];
+        const inv = invoices[invoiceIdInForm()];
         const q = inv && inv.uuid === currentInvoiceUuid && inv.status !== 'invoiced' ? inv.quote : null;
         box.style.display = q ? 'block' : 'none';
         if (!q) return;
@@ -9205,9 +9318,10 @@
       function saveCurrentInvoiceDraft() {
         const invoiceId = document.getElementById('invoiceId').value.trim();
         if (!invoiceId) {
-          alert('Enter or load an Invoice / Work Order ID first.');
+          alert('Give this invoice a name or number first, in the Invoice / Work Order box.');
           return;
         }
+        if (!settleInvoiceNumber(invoiceId)) return;
         const _pickedIds = getSelectedInvoiceEntryIds();
         const _pickedAddrs = getDistinctEntryAddresses(getAllEntriesForInvoicing().filter(e => _pickedIds.includes(e.id)));
         if (_pickedAddrs.length > 1) {
@@ -9323,8 +9437,13 @@
           createdAt: invoices[invoiceId]?.createdAt || new Date().toISOString(),
           updatedAt: new Date().toISOString()
         };
+        const saved = invoices[invoiceId], oldTotal = existingDraft?.total;
+        const sent = saved.status === 'invoiced';
+        if (sent && oldTotal != null) saved.total = invoiceLinesTotal(saved);   // what is owed follows the change
         const uuidBeforeSave = currentInvoiceUuid;
-        currentInvoiceUuid = invoices[invoiceId].uuid;
+        currentInvoiceUuid = saved.uuid;
+        openInvoiceId = invoiceId;
+        copiedFromId = '';
         moveJobPhotosToCurrent(uuidBeforeSave);
 
         saveInvoicesToStorage();
@@ -9332,8 +9451,14 @@
         renderTable();
         renderInvoiceEntrySelector(selectedIds);
         updateInvoiceSummary();
-        refreshInvoiceDraftList(invoiceId);
-        const message = !existingDraft
+        refreshInvoiceDraftList();
+        markInvoiceClean();
+        saveInvoiceSession();
+        const message = sent
+          ? `"${invoiceId}" saved.` + (oldTotal == null ? '' : Math.abs(saved.total - oldTotal) > .004
+            ? `\n\nThe total was ${dollars(oldTotal)} and is now ${dollars(saved.total)}. ${invoiceOwing(saved) > 0 ? dollars(invoiceOwing(saved)) + ' is owing.' : 'Nothing is owing.'}\n\nThe customer has the old one, so send a new copy.`
+            : ' The total is the same.')
+          : !existingDraft
           ? `Invoice draft "${invoiceId}" saved.`
           : isAppendingToExistingDraft
             ? `Invoice draft "${invoiceId}" updated with the newly selected work.`
@@ -9341,35 +9466,71 @@
         alert(message);
       }
 
-      function loadInvoiceDraftById(invoiceId) {
+      function loadInvoiceDraftById(invoiceId, { ask = true } = {}) {
         const inv = invoices[invoiceId];
         if (!inv) {
           alert('Invoice draft not found.');
-          return;
+          return false;
         }
+        if (ask && !okToLeaveInvoice(`Open "${invoiceId}"`)) return false;
+        showInvoiceInForm(inv, invoiceId);
+        markInvoiceClean();
+        saveInvoiceSession();
+        return true;
+      }
 
-        // Warn if the form has a different draft loaded with actual content
-        const currentId = document.getElementById('invoiceId').value.trim();
-        const currentClient = document.getElementById('clientName').value.trim();
-        const hasContent = (currentId && currentId !== invoiceId) || currentClient;
-        if (hasContent) {
-          if (!confirm(`Load draft "${invoiceId}"? Any unsaved changes to the current invoice will be lost.`)) return;
-        }
+      // A new invoice with the same customer, rates and parts. Hours come from the jobs picked
+      // for it, unless the old one had its hours typed in by hand.
+      function copyInvoiceToNew(id) {
+        const src = invoices[id];
+        if (!src || !okToLeaveInvoice(`Copy "${id}" to a new invoice`)) return false;
+        const byHand = !(src.linkedEntryIds || []).length;
+        const labour = i => /^(labor-|regular-labor|overtime-labor)/.test(i.type || '');
+        const { clientName, clientPhone, clientEmail, clientAddress, hourlyRate, overtimeRate, hstRate, groupMaterials } = src;
+        showInvoiceInForm({ clientName, clientPhone, clientEmail, clientAddress, hourlyRate, overtimeRate, hstRate, groupMaterials,
+          uuid: generateEntryId(), id: '', linkedEntryIds: [], deposit: 0,
+          laborDescription: byHand ? src.laborDescription : '',
+          regularHours: byHand ? src.regularHours : 0, overtimeHours: byHand ? src.overtimeHours : 0,
+          items: (src.items || []).filter(i => byHand || !labour(i)) }, '');
+        copiedFromId = id;
+        invoiceSavedState = '';   // nothing of it is saved yet
+        renderInvoiceNote();
+        saveInvoiceSession();
+        return true;
+      }
 
-        // If the form currently holds tentative deductions for an invoice that
-        // was never actually saved as a draft, put that stock back before
-        // switching identity — otherwise it would be silently stranded.
-        const prevFormId = document.getElementById('invoiceId').value.trim();
-        if (currentInvoiceUuid && currentInvoiceUuid !== inv.uuid && (!prevFormId || !invoices[prevFormId])) {
-          restoreInventoryForCurrentInvoice();
+      // Print or email a saved invoice, then put back whatever was on the form.
+      async function withSavedInvoice(id, job) {
+        saveInvoiceSession();
+        const parked = _ls.getItem('invoiceSession');
+        _ls.setItem('invoiceSessionParked', parked);   // in case the phone closes the app while the mail or share screen is up
+        try {
+          if (loadInvoiceDraftById(id, { ask: false })) await job(invoices[id]);
+        } finally {
+          clearInvoice(true);
+          _ls.removeItem('invoiceSessionParked');
+          _ls.setItem('invoiceSession', parked);
+          loadInvoiceSession();
+          if (sessionWasClean) markInvoiceClean();
+          refreshJobPhotos();
+          renderQuoteBanner();
         }
+      }
+
+      function showInvoiceInForm(inv, id) {
+        // If the form holds tentative deductions for an invoice that was never
+        // actually saved as a draft, put that stock back before switching
+        // identity — otherwise it would be silently stranded.
+        if (currentInvoiceUuid !== inv.uuid && !isSavedInvoiceUuid(currentInvoiceUuid)) restoreInventoryForCurrentInvoice();
+        openInvoiceId = id;
+        copiedFromId = '';
 
         // Adopt this draft's stable identity for inventory tracking purposes
         // *before* rows are rebuilt below, so reopening a draft doesn't
         // re-trigger deductions for materials already accounted for.
         currentInvoiceUuid = inv.uuid || generateEntryId();
         if (inv.uuid !== currentInvoiceUuid) { inv.uuid = currentInvoiceUuid; saveInvoicesToStorage(); }
-        currentInvoiceInventoryLocked = !!inv.inventoryFinalized;
+        currentInvoiceInventoryLocked = !!inv.inventoryFinalized || inv.status === 'invoiced';   // its parts are long gone from the truck
         refreshJobPhotos();
 
         document.getElementById('invoiceId').value = inv.id || '';
@@ -9425,8 +9586,8 @@
 
         // Always write resolved hours back to the in-memory draft so append can find them
         // even if the stored draft pre-dates the regularHours field
-        invoices[invoiceId].regularHours  = resolvedRegular;
-        invoices[invoiceId].overtimeHours = resolvedOvertime;
+        inv.regularHours  = resolvedRegular;
+        inv.overtimeHours = resolvedOvertime;
 
         clearLaborRows();
         if (resolvedRegular > 0) {
@@ -9442,7 +9603,6 @@
 
         updateInvoiceSummary();
         updateInvoiceRunningTotal();
-        saveInvoiceSession();
       }
 
       function getStatusMarkup(entry) {
@@ -9515,6 +9675,7 @@
           const hasInvoiceInProgress = !!document.getElementById('invoiceId').value.trim()
             || !!document.getElementById('clientName').value.trim();
 
+          const filledInForYou = !hasInvoiceInProgress && !invoiceHasUnsavedWork();
           if (!hasInvoiceInProgress) {
             populateInvoiceFromEntries();
           }
@@ -9524,23 +9685,24 @@
 
           // Auto-fill Invoice/Work Order from job name only when the user
           // explicitly navigates to the tab (not on initial page load)
-          if (_invoiceTabUserVisited) {
+          if (_invoiceTabUserVisited && !copiedFromId) {
             const invoiceIdField = document.getElementById('invoiceId');
             if (!invoiceIdField.value.trim()) {
               const uniqueJobs = [...new Set(entries.map(e => (e.jobName || '').trim()).filter(Boolean))];
               // Pick the first customer name found across entries
               const firstCustomer = entries.map(e => (e.customerName || '').trim()).find(Boolean) || '';
               if (uniqueJobs.length === 1) {
-                invoiceIdField.value = firstCustomer ? firstCustomer + ' - ' + uniqueJobs[0] : uniqueJobs[0];
+                invoiceIdField.value = freeInvoiceName(firstCustomer ? firstCustomer + ' - ' + uniqueJobs[0] : uniqueJobs[0]);
               } else if (uniqueJobs.length > 1) {
                 const firstDate = entries.map(e => e.dateStr).filter(Boolean).sort()[0];
                 const clientName = firstCustomer || document.getElementById('clientName').value.trim();
-                if (clientName) invoiceIdField.value = clientName + (firstDate ? '-' + firstDate : '');
+                if (clientName) invoiceIdField.value = freeInvoiceName(clientName + (firstDate ? '-' + firstDate : ''));
               }
               renderInvoiceEntrySelector();
               updateInvoiceSummary();
             }
           }
+          if (filledInForYou) markInvoiceClean();   // the app filled this in, so nothing is lost by leaving it
 
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -9863,7 +10025,7 @@
           entries[i].billingStatus = 'unbilled';
           entries[i].invoiceId = '';
 
-          const currentInvoiceId = document.getElementById('invoiceId').value.trim();
+          const currentInvoiceId = invoiceIdInForm();
           if (currentInvoiceId && invoices[currentInvoiceId]) {
             invoices[currentInvoiceId].linkedEntryIds = (invoices[currentInvoiceId].linkedEntryIds || []).filter(id => id !== entries[i].id);
             invoices[currentInvoiceId].updatedAt = new Date().toISOString();
@@ -9890,9 +10052,9 @@
           });
 
           // Remove from invoice links
-          Object.values(invoices).forEach(inv => {
-            inv.linkedEntryIds = (inv.linkedEntryIds || []).filter(id => id !== entry.id);
-            inv.updatedAt = new Date().toISOString();
+          Object.keys(invoiceSnapshot).forEach(invId => {
+            invoices[invId].linkedEntryIds = invoices[invId].linkedEntryIds.filter(id => id !== entry.id);
+            invoices[invId].updatedAt = new Date().toISOString();
           });
           saveInvoicesToStorage();
 
@@ -10189,37 +10351,14 @@
         renderInvoiceEntrySelector();
       });
 
-      document.getElementById('showArchivedInvoices').addEventListener('change', () => {
-        refreshInvoiceDraftList(document.getElementById('invoiceId').value.trim());
-      });
-
-      document.getElementById('loadInvoiceDraft').onclick = () => {
-        const chosen = document.getElementById('invoiceDraftList').value.trim();
-        if (!chosen) {
-          alert('Select a saved draft first.');
-          return;
-        }
-        loadInvoiceDraftById(chosen);
-      };
-
-      document.getElementById('deleteInvoiceDraft').onclick = () => {
-        const chosen = document.getElementById('invoiceDraftList').value.trim();
-        if (!chosen) {
-          alert('Select a saved draft first.');
-          return;
-        }
-        deleteInvoiceDraftById(chosen);
-      };
-
       document.getElementById('newInvoiceDraft').onclick = () => {
+        if (!okToLeaveInvoice('Start a new invoice')) return;
         // Put back any stock tentatively pulled for an invoice that was never
         // actually saved, before wiping the form for a fresh start.
-        const prevId = document.getElementById('invoiceId').value.trim();
-        if (currentInvoiceUuid && (!prevId || !invoices[prevId])) {
-          restoreInventoryForCurrentInvoice();
-        }
+        if (!isSavedInvoiceUuid(currentInvoiceUuid)) restoreInventoryForCurrentInvoice();
         currentInvoiceUuid = null;
         currentInvoiceInventoryLocked = false;
+        openInvoiceId = copiedFromId = '';
 
         _ls.removeItem('invoiceSession');
         if (window.InvoiceSignature) window.InvoiceSignature.clear({ silent: true });
@@ -10238,12 +10377,15 @@
         updateInvoiceSummary();
         updateInvoiceRunningTotal();
         refreshJobPhotos();
+        markInvoiceClean();
       };
 
       document.getElementById('hstRate').addEventListener('input', () => { updateInvoiceRunningTotal(); saveInvoiceSession(); });
 
       document.getElementById('invoiceId').addEventListener('input', () => {
-        renderInvoiceEntrySelector();
+        // Typing INV-12 passes through INV-1: don't keep that one's jobs ticked.
+        const now = invoiceIdInForm(), taken = new Set(getAllEntriesForInvoicing().filter(e => e.invoiceId && e.invoiceId !== now).map(e => String(e.id)));
+        renderInvoiceEntrySelector(openInvoiceId ? null : getSelectedInvoiceEntryIds().filter(id => !taken.has(String(id))));
         updateInvoiceSummary();
         saveInvoiceSession();
       });
@@ -10423,6 +10565,7 @@
             alert(`"${formId}" has already been invoiced, so it can't be made into a quote.`);
             return;
           }
+          if (!settleInvoiceNumber(formId)) return;
           if (copyType === 'customer' && openQuoteOnScreen()) {
             if (!confirm('This is still a quote. Did the customer say yes?\n\nOK makes the invoice now.')) return;
             acceptQuote(formId);
@@ -10471,6 +10614,8 @@
               regularHours:  rRow ? (+rRow.querySelector('.item-qty').value  || 0) : 0,
               overtimeHours: oRow ? (+oRow.querySelector('.item-qty').value || 0) : 0,
               linkedEntryIds: selectedIds,
+              groupMaterials: isMergeMaterialsEnabled(),   // so a copy made later looks the same
+              ...(pdfLinkedEntries.length ? { serviceDate: getServiceDateForEntries(pdfLinkedEntries), serviceDateLabel: getServiceDateLabelForEntries(pdfLinkedEntries) } : {}),
               items: collectInvoiceItems(),
               signature: (window.InvoiceSignature && window.InvoiceSignature.get()) || null,
               status: invoices[invoiceIdForSave]?.status || 'draft',
@@ -10479,6 +10624,9 @@
             };
             const uuidBeforeSave = currentInvoiceUuid;
             currentInvoiceUuid = invoices[invoiceIdForSave].uuid;
+            openInvoiceId = invoiceIdForSave;
+            copiedFromId = '';
+            markInvoiceClean();
             await moveJobPhotosToCurrent(uuidBeforeSave);
             saveInvoicesToStorage();
           }
@@ -10861,18 +11009,14 @@
             saveInvoicesToStorage();
           }
 
-          if (isQuote) {
-            refreshInvoiceDraftList(invoiceId);
+          if (copyType !== 'customer') {
+            refreshInvoiceDraftList();
             renderQuoteBanner();
           }
           if (copyType === 'customer') {
             markSelectedEntriesAsInvoiced(invoiceId);
             clearInvoice(true, true);
-            // The Saved Drafts dropdown was built before this draft became
-            // invoiced — rebuild it so the archived draft drops out of the list
-            const draftSel = document.getElementById('invoiceDraftList');
-            if (draftSel) draftSel.value = '';
-            refreshInvoiceDraftList();
+            refreshInvoiceDraftList();   // it moved from Drafts to Sent
             renderTable();
           }
           return result;
@@ -10896,14 +11040,14 @@
         saveInvoicesToStorage(); saveData(); syncArchiveEntryStatuses();
         renderTable();
         loadInvoiceDraftById(id);
-        refreshInvoiceDraftList(id);
+        refreshInvoiceDraftList();
       }
 
       document.getElementById('generateInvoice').onclick = async () => {
         generateInvoicePdf('customer');
       };
       document.getElementById('generateQuote').onclick = () => generateInvoicePdf('quote');
-      document.getElementById('quoteYesBtn').onclick = () => acceptQuote(document.getElementById('invoiceId').value.trim());
+      document.getElementById('quoteYesBtn').onclick = () => acceptQuote(invoiceIdInForm());
       document.getElementById('generateBossCopy').onclick = async () => {
         generateInvoicePdf('boss');
       };
@@ -11159,13 +11303,12 @@
       document.getElementById('depositAmount').addEventListener('input', () => { updateInvoiceRunningTotal(); saveInvoiceSession(); });
 
       // Email Copy button — opens mailto first (preserves user-gesture), then generates & downloads PDF
-      document.getElementById('emailDraftBtn').addEventListener('click', async function() {
+      async function emailInvoiceCopy() {
         const to      = (document.getElementById('clientEmail').value || '').trim();
         const name    = (document.getElementById('clientName').value  || 'there').trim();
         const invId   = (document.getElementById('invoiceId').value   || '').trim();
         const total   = document.getElementById('rtTotal')?.textContent   || '$0.00';
         const deposit = parseFloat(document.getElementById('depositAmount')?.value || '0') || 0;
-        const balance = document.getElementById('rtBalance')?.textContent || total;
 
         const quote = openQuoteOnScreen();   // email it as a quote until the customer says yes
         const word = quote ? 'Quote' : 'Invoice';
@@ -11173,17 +11316,21 @@
         if (!invId) { alert('Give this invoice a name or number first, in the Invoice / Work Order box.'); document.getElementById('invoiceId').focus(); return; }
         const addrs = getDistinctEntryAddresses(getSelectedInvoiceEntries());
         if (addrs.length > 1) { alert('The checked entries are from different addresses:\n\n' + addrs.join('\n') + '\n\nUncheck one set, then email again.'); return; }
+        if (!settleInvoiceNumber(invId)) return;
+        const inv = invoices[invId], sentBefore = !!inv && inv.status === 'invoiced', paid = sentBefore ? invoicePaidTotal(inv) : 0;
+        const balance = Math.max(0, (parseFloat(total.replace(/[^\d.]/g, '')) || 0) - deposit - paid);
         const copy = quote ? '' : ' (Email Copy)';
         const subject = `${word} ${invId}${copy} — Archer's Equipment Repair`;
 
         let body = `Hi ${name},\n\n${quote ? 'Please find your quote attached to this email.' : 'This is the email copy of your invoice. The PDF is attached.'}\n\n`;
         body += `${word} Total: ${total}\n`;
         if (quote) body += `Prices are good until ${formatDate(addDays(localDateStr(), QUOTE_DAYS))}. Reply to this email to go ahead.\n\n`;
-        else if (deposit > 0) {
-          body += `Deposit Received: -$${deposit.toFixed(2)}\n`;
-          body += `Balance Due: ${balance}\n`;
+        else if (deposit > 0 || paid > 0) {
+          if (deposit > 0) body += `Deposit Received: -$${deposit.toFixed(2)}\n`;
+          if (paid > 0) body += `Payments Received: -$${paid.toFixed(2)}\n`;
+          body += `Balance Due: $${formatMoney(balance)}\n`;
         }
-        if (!quote) body += `\ne-Transfer accepted at Jason@archerser.ca\n\n`;
+        if (!quote) body += balance > 0 ? `\ne-Transfer accepted at Jason@archerser.ca\n\n` : '\n';
         body += `Thank you for choosing Archer's Equipment Repair!\n\nArcher's Equipment Repair Ltd.\nPhone: 519-383-9654`;
         body += `\n\n[PDF ${quote ? 'quote' : 'invoice email copy'} attached]`;
 
@@ -11209,14 +11356,15 @@
             // Small delay so the alert doesn't interfere with the mail app opening
             setTimeout(() => {
               alert(`${word} PDF downloaded — please attach "${result.filename}" to the email before sending.` +
-                (quote ? '' : `\n\n"${invId}" is marked as invoiced. To send it again, open it from Money owed.`));
+                (quote || sentBefore ? '' : `\n\n"${invId}" is marked as invoiced. To send it again, find it in Saved Invoices.`));
               if (result.undo) showUndoToast(`"${invId}" marked as invoiced. Not sent? Tap Undo`, result.undo);
             }, 800);
           }
         } catch (err) {
           console.warn('PDF generation skipped for email draft:', err);
         }
-      });
+      }
+      document.getElementById('emailDraftBtn').addEventListener('click', emailInvoiceCopy);
 
 
       function getClientProfiles() {
@@ -12747,12 +12895,17 @@
       loadData();
       clearForm();
       restoreJobDraft();
-      ensureServiceChargeRow();
-      ensureRegularLaborRow();
-      renderInvoiceEntrySelector([]);
-      populateInvoiceFromEntries();
+      // Set up a blank invoice, unless the one that was open came back: then leave its
+      // hours, jobs, description and charges as they were.
+      if (!sessionRestored) {
+        ensureServiceChargeRow();
+        ensureRegularLaborRow();
+        renderInvoiceEntrySelector([]);
+        populateInvoiceFromEntries();
+      }
       updateInvoiceSummary();
       refreshInvoiceDraftList();
+      if (sessionWasClean) markInvoiceClean();
       // Check for low-stock parts after a brief delay
       setTimeout(checkLowStockAlerts, 1300);
 
@@ -21523,6 +21676,136 @@
     })();
     </script>
 
+    <!-- ═══ Saved invoices: drafts, quotes and sent invoices ═══ -->
+    <script type="text/x-after-store">
+    (function () {
+      const $ = id => document.getElementById(id), modal = $('savedInvModal'), PAGE = 40;
+      const LABEL = { drafts: 'Drafts', quotes: 'Quotes', sent: 'Sent' };
+      let tab = 'drafts', openRow = '', shown = PAGE, busy = false;
+
+      const kind = inv => inv.status === 'invoiced' ? 'sent' : isOpenQuote(inv) ? 'quotes' : 'drafts';
+      const jobDay = inv => isYmd(inv.serviceDate) ? inv.serviceDate : '';
+      // The day it goes under. Very old invoices have no invoice date: the job's date is the next best.
+      const dayOf = { drafts: inv => jobDay(inv) || localDateStr(inv.createdAt || inv.updatedAt), quotes: inv => inv.quote.date || '',
+        sent: inv => inv.invoiceDate || jobDay(inv) || localDateStr(inv.updatedAt) };
+      const amount = inv => kind(inv) === 'quotes' ? inv.quote.total : inv.total != null && kind(inv) === 'sent' ? inv.total : invoiceLinesTotal(inv);
+
+      function lists() {
+        const words = $('siSearch').value.toLowerCase().split(/\s+/).filter(Boolean), out = { drafts: [], quotes: [], sent: [] };
+        Object.values(invoices).forEach(inv => {
+          if (!inv || !inv.id) return;
+          const k = kind(inv), d = dayOf[k](inv);
+          if (words.length) {
+            const text = [inv.id, inv.clientName, inv.clientAddress, inv.clientPhone, inv.clientEmail, inv.laborDescription, d, arDateText(d)].join(' ').toLowerCase();
+            // A short number is a day or a house number, not any 5 inside a phone number
+            if (!words.every(w => /^\d{1,2}$/.test(w) ? new RegExp(`(^|\\D)${w}(\\D|$)`).test(text) : text.includes(w))) return;
+          }
+          out[k].push(inv);
+        });
+        const late = f => (a, b) => String(f(b) || '').localeCompare(String(f(a) || '')) || String(a.id).localeCompare(String(b.id), undefined, { numeric: true });
+        out.drafts.sort(late(i => i.updatedAt || i.createdAt));
+        out.quotes.sort((a, b) => !!a.quote.declined - !!b.quote.declined || late(dayOf.quotes)(a, b));
+        out.sent.sort((a, b) => late(dayOf.sent)(a, b));
+        return out;
+      }
+
+      function statusLine(inv, k) {
+        if (k === 'sent') {
+          if (inv.total == null) return ['', 'From before payments were tracked'];
+          const owing = invoiceOwing(inv);
+          return owing > 0 ? ['warn', dollars(owing) + ' owing'] : ['good', 'Paid'];
+        }
+        if (k === 'quotes') {
+          if (inv.quote.declined) return ['bad', 'Said no'];
+          return localDateStr() > inv.quote.goodUntil ? ['bad', `Ran out ${longDate(inv.quote.goodUntil)}`] : ['warn', `Good until ${longDate(inv.quote.goodUntil)}`];
+        }
+        return inv.quote && inv.quote.accepted ? ['good', 'Customer said yes to the quote'] : ['', ''];
+      }
+
+      function card(inv, k) {
+        const now = openInvoiceId === inv.id, more = openRow === inv.id, [tone, status] = statusLine(inv, k), jobs = (inv.linkedEntryIds || []).length;
+        const work = jobDay(inv) ? `Work on ${longDate(jobDay(inv))}` : '';
+        const when = k === 'quotes' ? `Sent ${longDate(dayOf.quotes(inv))}` : k === 'drafts' ? work || `Started ${longDate(dayOf.drafts(inv))}` : longDate(inv.invoiceDate) || work || 'No date';
+        return `<div class="si-card${now ? ' now' : ''}" data-id="${esc(inv.id)}"><div class="si-row">
+            <button type="button" class="si-open" data-act="open"><span class="si-top"><b>${esc(inv.clientName || inv.id)}</b><span class="si-amt">${dollars(amount(inv))}</span></span>
+              <small>${inv.clientName ? esc(inv.id) + ' · ' : ''}${esc(when)}${k === 'drafts' && jobs ? ` · ${jobCount(jobs)}` : ''}</small>
+              ${inv.clientAddress ? `<small>${esc(inv.clientAddress)}</small>` : ''}${status ? `<small class="${tone}">${esc(status)}</small>` : ''}${now ? '<small>Open on the invoice screen now</small>' : ''}</button>
+            <button type="button" class="si-more" data-act="more" aria-expanded="${more}" aria-label="More for ${esc(inv.id)}"><i class="fas fa-chevron-${more ? 'up' : 'down'}"></i></button></div>
+          ${more ? `<div class="si-btns">${k === 'drafts' ? '' : `<button type="button" data-act="pdf">${k === 'quotes' ? 'Quote PDF' : 'Invoice PDF'}</button><button type="button" data-act="email">Email Again</button>`}
+            <button class="btn2" type="button" data-act="copy">Copy to New Invoice</button><button class="btnx" type="button" data-act="delete">Delete</button>
+            ${k === 'quotes' ? `<p>A new copy is dated today and good for ${QUOTE_DAYS} days.</p>` : ''}</div>` : ''}</div>`;
+      }
+
+      function render() {
+        const all = lists(), list = all[tab], searching = !!$('siSearch').value.trim();
+        $('siTabs').querySelectorAll('button').forEach(b => {
+          b.setAttribute('aria-pressed', String(b.dataset.tab === tab));
+          b.textContent = `${LABEL[b.dataset.tab]} (${all[b.dataset.tab].length})`;
+        });
+        if (!list.length) {
+          const found = searching ? Object.keys(LABEL).filter(k => all[k].length).map(k => `${LABEL[k]} (${all[k].length})`) : [];
+          $('siList').innerHTML = `<div class="rt-empty">${searching ? found.length ? `Nothing in ${LABEL[tab]}. Look in ${found.join(' or ')}.` : 'Nothing found. Try fewer words, or part of the name.'
+            : { drafts: 'No drafts. Tap Save Draft on the invoice screen to keep one here.', quotes: 'No open quotes. Use Customer Quote PDF on the invoice screen to make one.', sent: 'Nothing sent yet. An invoice moves here when you make its PDF or email it.' }[tab]}</div>`;
+          return;
+        }
+        let html = '', month = null;
+        const cents = l => l.reduce((s, i) => s + Math.round(amount(i) * 100), 0) / 100;
+        list.slice(0, shown).forEach(inv => {
+          const m = tab === 'sent' ? dayOf.sent(inv).slice(0, 7) : '';
+          if (m && m !== month) { month = m; html += `<div class="ar-week"><span>${ymdWords(m + '-01', { month: 'long', year: 'numeric' })}</span><span>${dollars(cents(list.filter(i => dayOf.sent(i).slice(0, 7) === m)))}</span></div>`; }
+          html += card(inv, tab);
+        });
+        if (list.length > shown) html += `<button class="btn2" type="button" id="siMore" data-act="page">Show more (${list.length - shown})</button>`;
+        if (tab === 'drafts' && !searching) html += '<div class="rt-empty">To add another day\'s work, open the draft, check the new jobs and tap Save Draft.</div>';
+        $('siList').innerHTML = html;
+      }
+
+      const isOpen = () => modal.classList.contains('show');
+      function open(which) {
+        if (LABEL[which]) tab = which;
+        openRow = ''; shown = PAGE; $('siSearch').value = '';
+        render();
+        modal.classList.add('show'); modal.setAttribute('aria-hidden', 'false');
+        modal.querySelector('.saved-materials-body').scrollTop = 0;
+      }
+      function close() { modal.classList.remove('show'); modal.setAttribute('aria-hidden', 'true'); }
+
+      // Another copy of a sent invoice should say what the first one said.
+      function sameTotal(inv) {
+        const now = invoiceLinesTotal({ items: collectInvoiceItems(), hstRate: readHstRate() });
+        return inv.status !== 'invoiced' || inv.total == null || Math.abs(now - inv.total) < .005
+          || confirm(`"${inv.id}" was sent for ${dollars(inv.total)}, but it now adds up to ${dollars(now)}. Its hours or rates were changed since.\n\nMake the new copy for ${dollars(now)}?`);
+      }
+
+      async function act(name, id) {
+        const inv = invoices[id];
+        if (!inv || busy) return;
+        if (name === 'more') { openRow = openRow === id ? '' : id; render(); return; }
+        if (name === 'open') { if (openInvoiceId === id || loadInvoiceDraftById(id)) { close(); window.scrollTo(0, 0); } return; }
+        if (name === 'copy') { if (copyInvoiceToNew(id)) { close(); window.scrollTo(0, 0); } return; }
+        if (name === 'delete') { if (deleteInvoiceDraftById(id)) openRow = ''; render(); return; }
+        busy = true;
+        // Nothing may wait before this: the phone only opens mail straight from a tap.
+        try { await withSavedInvoice(id, i => sameTotal(i) ? name === 'email' ? emailInvoiceCopy() : generateInvoicePdf(isOpenQuote(i) ? 'quote' : 'customer') : null); }
+        catch (e) { console.error(e); alert('That did not work. Open the invoice and try from there.'); }
+        finally { busy = false; render(); }
+      }
+
+      $('siTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.tab; openRow = ''; shown = PAGE; render(); } });
+      $('siSearch').addEventListener('input', () => { openRow = ''; shown = PAGE; render(); });
+      $('siList').addEventListener('click', e => {
+        const b = e.target.closest('button[data-act]'); if (!b) return;
+        if (b.dataset.act === 'page') { shown += PAGE; render(); return; }
+        act(b.dataset.act, b.closest('.si-card').dataset.id);
+      });
+      $('siCloseBtn').addEventListener('click', close);
+      modal.addEventListener('click', e => { if (e.target === modal) close(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()) close(); });
+      $('openSavedBtn').addEventListener('click', () => open());
+      window.SavedInvoices = { open, refresh: () => { if (isOpen() && !busy) render(); } };
+    })();
+    </script>
+
     <!-- ═══ Money owed and quotes: unpaid invoices, payments, open quotes ═══
          Reads and writes savedInvoices. An invoice is tracked once its PDF was
          made with this version (inv.total is set). Invoices from before that sit
@@ -21543,14 +21826,13 @@
       const ago = n => n <= 0 ? 'today' : n === 1 ? '1 day ago' : n + ' days ago';
 
       const all = () => Object.values(invoices).filter(Boolean);
-      const owing = inv => Math.max(0, r2(inv.total - (+inv.deposit || 0) - invoicePaidTotal(inv)));
+      const owing = invoiceOwing;
       const tracked = inv => inv.status === 'invoiced' && inv.total != null;
       const unpaid = () => all().filter(i => tracked(i) && owing(i) > 0).sort((a, b) => String(a.invoiceDate).localeCompare(String(b.invoiceDate)));
       const quotes = () => all().filter(i => isOpenQuote(i) && !i.quote.declined).sort((a, b) => String(a.quote.date).localeCompare(String(b.quote.date)));
       const lastPaid = i => (i.payments || []).reduce((d, p) => p.date > d ? p.date : d, i.invoiceDate || '');
       const older = () => all().filter(i => i.status === 'invoiced' && i.total == null).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
-      // Same sum as the invoice screen: every saved line, plus HST
-      const totalFromLines = inv => r2((inv.items || []).reduce((s, l) => s + (+l.qty || 0) * (+l.customerPrice || +l.price || 0), 0) * (1 + (inv.hstRate ?? 0.13)));
+      const totalFromLines = invoiceLinesTotal;
 
       function contactBtns(inv, msg) {
         const phone = String(inv.clientPhone || '').replace(/[^\d+]/g, ''), mail = String(inv.clientEmail || '').trim();
@@ -21633,7 +21915,7 @@
         const b = e.target.closest('button[data-act]'); if (!b) return;
         const box = b.closest('.rt-card'), id = box.dataset.id, inv = invoices[id]; if (!inv) return;
         const act = b.dataset.act;
-        if (act === 'open') { close(); window.setActiveTab('invoiceTab'); loadInvoiceDraftById(id); refreshInvoiceDraftList(id); return; }
+        if (act === 'open') { close(); window.setActiveTab('invoiceTab'); loadInvoiceDraftById(id); refreshInvoiceDraftList(); return; }
         if (act === 'pay') { payingId = id; render(); return; }
         if (act === 'cancelpay') { payingId = null; render(); return; }
         if (act === 'savepay') {
