@@ -2123,6 +2123,19 @@
       .rl-cert button { flex:none; margin:0; }
       .rt-card.good { border-left-color:#28a745; }
       .rt-badge.good { background:rgba(40,167,69,.16); color:var(--ok-tx); }
+      .wk-nav { display:flex; align-items:center; gap:.5rem; margin-bottom:.7rem; }
+      .wk-nav b { flex:1; text-align:center; line-height:1.35; }
+      .wk-nav button { margin:0; min-width:48px; min-height:44px; padding:0; font-size:1.5rem; line-height:1; background:var(--sf2); color:var(--ink); border:1px solid rgba(var(--hl-rgb),.14); }
+      .wk-nav button:disabled { opacity:.35; }
+      .wk-day { display:flex; justify-content:space-between; gap:.75rem; padding:.5rem .2rem; border-bottom:1px solid var(--line); }
+      .wk-day small { display:block; color:var(--ink2); font-size:.8rem; }
+      .wk-day.none { color:var(--mute); }
+      .wk-day.total { border-bottom:0; font-weight:700; font-size:1.05rem; }
+      .wk-note { margin:.3rem 0 .2rem; font-size:.86rem; line-height:1.45; color:var(--warn-tx); }
+      .wk-note.ok { color:var(--ok-tx); }
+      #weekModal [hidden] { display:none; }
+      #wkSendBtn { width:100%; margin:.6rem 0 0; min-height:48px; }
+      #wkSendBtn:disabled { opacity:.45; }
       .mo-tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:.35rem; margin-bottom:.7rem; }
       .mo-tabs button { margin:0; padding:.45rem .3rem; min-height:42px; font-size:.86rem; background:var(--sf2); color:var(--ink); border:1px solid rgba(var(--hl-rgb),.14); }
       .mo-tabs button[aria-pressed="true"] { background:var(--acc); color:#fff; border-color:var(--acc); }
@@ -2729,6 +2742,27 @@
             </div>
             <small class="muted-note" style="display:block;">Use Wi-Fi the first time, because it sends every job photo. The key stays on this phone and is never put in a backup.</small>
           </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ Send a week of timesheets ═══ -->
+    <div id="weekModal" class="saved-materials-modal" aria-hidden="true" role="dialog" aria-labelledby="weekTitle">
+      <div class="saved-materials-panel">
+        <div class="saved-materials-header">
+          <h3 id="weekTitle">📅 Send a week</h3>
+          <button type="button" id="wkCloseBtn" class="mini-btn" style="background:#dc3545;">Close</button>
+        </div>
+        <div class="saved-materials-body">
+          <div class="wk-nav">
+            <button type="button" id="wkPrev" aria-label="Week before">‹</button>
+            <b id="wkRange" role="status"></b>
+            <button type="button" id="wkNext" aria-label="Week after">›</button>
+          </div>
+          <label id="wkNameWrap" hidden>Whose timesheets: <select id="wkName"></select></label>
+          <div id="wkDays"></div>
+          <div id="wkNote" class="wk-note" role="status" hidden></div>
+          <button type="button" id="wkSendBtn" style="background:#17803d;">📤 Send Week (Excel)</button>
         </div>
       </div>
     </div>
@@ -3414,6 +3448,7 @@
 
       <div style="text-align:center;margin:2rem 0;">
         <button id="generateExcel">Generate Excel</button>
+        <button id="sendWeekButton" type="button">Send Week</button>
         <button id="goToInvoice" type="button">Go To Invoice</button>
         <button id="toggleArchiveButton" type="button">Archived Timesheets ▼</button>
         <button id="clearAllButton" type="button">Clear All Entries</button>
@@ -4422,7 +4457,7 @@
         const after = [...sel.options].find(o => o.value > mil);
         sel.add(opt, after || null);
       }
-      document.getElementById('sessionDate').value = new Date().toISOString().split('T')[0];
+      document.getElementById('sessionDate').value = localDateStr();
 
       document.getElementById('jobType').addEventListener('change', function() {
         const selected = this.value;
@@ -5587,7 +5622,7 @@
           const d = JSON.parse(saved);
           // savedEmployeeName always wins — it's the explicitly chosen name
           document.getElementById('employee').value = _ls.getItem('savedEmployeeName') || d.employee || '';
-          document.getElementById('sessionDate').value = d.date || new Date().toISOString().split('T')[0];
+          document.getElementById('sessionDate').value = d.date || localDateStr();
           entries = (d.entries || []).map(e => ({
             id: e.id || generateEntryId(),
             billingStatus: e.billingStatus || 'unbilled',
@@ -5804,7 +5839,7 @@
       // ─────────────────────────────────────────────────────────────────────
 
       function getTodayDateString() {
-        return new Date().toISOString().split('T')[0];
+        return localDateStr(); // the UTC date is already tomorrow in the evening
       }
 
       function getNextDateString(dateStr) {
@@ -6347,6 +6382,122 @@
           // Non-blocking — new day still proceeds
         }
       }
+
+      // ── Send a week (Sunday to Saturday) ─────────────────────────────────────
+      // Archived days plus whatever is on the open timesheet, in one Excel file
+      // with the same columns as the daily one.
+      (function () {
+        const $ = id => document.getElementById(id);
+        const modal = $('weekModal');
+        const DAY = { weekday: 'short', month: 'short', day: 'numeric' };
+        const nameKey = n => String(n || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        const addDays = (ymd, n) => { const [y, m, d] = ymd.split('-').map(Number); return localDateStr(new Date(y, m - 1, d + n, 12)); };
+        const words = (ymd, opt) => { const [y, m, d] = ymd.split('-').map(Number); return new Date(y, m - 1, d, 12).toLocaleDateString('en-CA', opt); };
+        const sundayOf = ymd => { const [y, m, d] = ymd.split('-').map(Number); return addDays(ymd, -new Date(y, m - 1, d, 12).getDay()); };
+        let start = '';
+
+        // Every job from the archive and the open timesheet: [{ e, date, name, open }]
+        function allJobs() {
+          const openIds = new Set(entries.map(e => String(e.id))), seen = new Set(), out = [];
+          const openDate = $('sessionDate').value, openName = $('employee').value || _ls.getItem('savedEmployeeName') || '';
+          const add = (e, date, name, open) => {
+            const id = e.id == null ? '' : String(e.id);
+            if (id && seen.has(id)) return;
+            if (id) seen.add(id);
+            out.push({ e, date: e.dateStr || date || '', name: String(name || '').trim(), open });
+          };
+          entries.forEach(e => add(e, openDate, openName, true));
+          getArchivedDays().forEach(day => {
+            // A day brought back with Restore is on the open timesheet now, with any changes made since
+            if ((day.entries || []).some(e => openIds.has(String(e.id)))) return;
+            (day.entries || []).forEach(e => add(e, day.date, day.employee, false));
+          });
+          return out;
+        }
+        function hoursOf(e) {
+          if (!e.timeIn || !e.timeOut) return 0;
+          const a = timeToDecimal(e.timeIn), b = timeToDecimal(e.timeOut), d = b >= a ? b - a : b - a + 24;
+          return Number.isFinite(d) ? d : 0;
+        }
+        function readWeek() {
+          const end = addDays(start, 6), jobs = allJobs().filter(j => j.date >= start && j.date <= end);
+          const names = [...new Map(jobs.filter(j => j.name).map(j => [nameKey(j.name), j.name]).reverse()).values()]; // newest spelling
+          const pick = names.length > 1 ? $('wkName').value : '';
+          const mine = pick && names.some(n => nameKey(n) === pick) ? jobs.filter(j => !j.name || nameKey(j.name) === pick) : jobs;
+          const days = Array.from({ length: 7 }, (_, i) => {
+            const date = addDays(start, i), list = mine.filter(j => j.date === date).sort((a, b) => String(a.e.timeIn || '').localeCompare(String(b.e.timeIn || '')));
+            return { date, list, hours: list.reduce((t, j) => t + hoursOf(j.e), 0) };
+          });
+          return { end, names, pick, days, count: mine.length, total: days.reduce((t, d) => t + d.hours, 0),
+            who: (pick ? names.filter(n => nameKey(n) === pick) : names).join(' and ') || $('employee').value || _ls.getItem('savedEmployeeName') || '' };
+        }
+
+        function render() {
+          let w = readWeek();
+          const sel = $('wkName'), was = sel.value;
+          sel.innerHTML = '<option value="">Everyone</option>' + w.names.map(n => `<option value="${esc(nameKey(n))}">${esc(n)}</option>`).join('');
+          sel.value = w.names.some(n => nameKey(n) === was) ? was : '';
+          $('wkNameWrap').hidden = w.names.length < 2;
+          w = readWeek();
+          $('wkRange').textContent = `${words(start, DAY)} to ${words(w.end, { ...DAY, year: 'numeric' })}`;
+          $('wkNext').disabled = addDays(start, 7) > localDateStr();
+          $('wkDays').innerHTML = w.days.map(d => `<div class="wk-day${d.list.length ? '' : ' none'}"><span>${esc(words(d.date, DAY))}<small>${d.list.length
+            ? `${d.list.length} job${d.list.length === 1 ? '' : 's'}${d.list.some(j => j.open) ? ', on the open timesheet' : ''}` : 'Nothing entered'}</small></span><span>${d.list.length ? formatHours(d.hours) : '—'}</span></div>`).join('')
+            + `<div class="wk-day total"><span>Week total</span><span>${formatHours(w.total)}</span></div>`;
+          const noTime = w.days.flatMap(d => d.list).filter(j => !hoursOf(j.e)).length;
+          note(!w.count ? 'There are no timesheets in this week.' : noTime ? `${noTime} job${noTime === 1 ? ' has' : 's have'} no hours. Check the times before you send it.` : '');
+          $('wkSendBtn').disabled = !w.count;
+        }
+        function note(msg, ok) { const n = $('wkNote'); n.textContent = msg; n.className = 'wk-note' + (ok ? ' ok' : ''); n.hidden = !msg; }
+
+        function buildWeekWorkbook(w) {
+          const several = w.names.length > 1 && !w.pick, extra = several ? ['Name'] : [];
+          const head = ['Date', 'Job Name', 'Address', 'Time In', 'Time Out', 'Hours', 'Description', 'Status', 'Invoice ID', 'Customer', ...extra];
+          const line = (label, hours) => [label, '', '', '', '', hours];
+          const data = [[`Weekly Timesheet - ${w.who}`, '', `${words(start, { ...DAY, year: 'numeric' })} to ${words(w.end, { ...DAY, year: 'numeric' })}`], [], head];
+          w.days.filter(d => d.list.length).forEach(d => {
+            d.list.forEach(({ e, name }) => data.push([words(d.date, { ...DAY, year: 'numeric' }), e.jobName || '', e.address || '', e.timeIn ? to12hr(e.timeIn) : '', e.timeOut ? to12hr(e.timeOut) : '',
+              formatHours(hoursOf(e)), e.description || '', e.billingStatus || 'unbilled', e.invoiceId || '', e.customerName || '', ...(several ? [name] : [])]));
+            data.push(line(`${words(d.date, { weekday: 'long' })} total`, formatHours(d.hours)), []);
+          });
+          data.push(line('WEEK TOTAL', formatHours(w.total)));
+          const ws = XLSX.utils.aoa_to_sheet(data);
+          ws['!cols'] = [20, 20, 30, 12, 12, 10, 40, 14, 18, 24, 18].map(wch => ({ wch }));
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, 'Week');
+          return wb;
+        }
+
+        async function send() {
+          const w = readWeek(); if (!w.count) return;
+          let bytes;
+          try {
+            if (typeof XLSX === 'undefined') throw new Error('XLSX not loaded');
+            bytes = XLSX.write(buildWeekWorkbook(w), { bookType: 'xlsx', type: 'array' });
+          } catch (err) { console.error(err); note('The file could not be made. Close the app, open it again and try once more.'); return; }
+          const file = timesheetExcelFilename(w.who, `Week_${start}_to_${w.end}`);
+          const done = await deliverGeneratedFile(bytes, file, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+          if (done) note(`✓ ${file} is ready.`, true);
+        }
+
+        function open() {
+          // Sunday to Tuesday you are most likely sending the week that just ended
+          const today = localDateStr(), sun = sundayOf(today);
+          start = today <= addDays(sun, 2) ? addDays(sun, -7) : sun;
+          render();
+          modal.classList.add('show'); modal.setAttribute('aria-hidden', 'false');
+        }
+        function close() { modal.classList.remove('show'); modal.setAttribute('aria-hidden', 'true'); }
+        const move = n => { start = addDays(start, n); render(); };
+        $('sendWeekButton').addEventListener('click', open);
+        $('wkCloseBtn').addEventListener('click', close);
+        $('wkPrev').addEventListener('click', () => move(-7));
+        $('wkNext').addEventListener('click', () => move(7));
+        $('wkName').addEventListener('change', render);
+        $('wkSendBtn').addEventListener('click', send);
+        modal.addEventListener('click', e => { if (e.target === modal) close(); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('show')) close(); });
+      })();
 
       // ── Timesheet Day PDF ─────────────────────────────────────────────────────
       async function generateTimesheetDayPdf(dateStr, dayEntries, employee) {
@@ -7512,6 +7663,10 @@
 
         const a1 = grid?.[0]?.[0];
         const b1 = grid?.[0]?.[1];
+        if (/^Weekly Timesheet/i.test(String(a1 || ''))) {
+          alert('This file is a whole week, and Import fills one day. Nothing was changed.\n\nThe days are still in Archived Timesheets.');
+          return;
+        }
 
         let date = parseDateFromDateLabel(b1) || parseDateFromFilename(file.name);
         if (!date) {
