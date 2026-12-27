@@ -6393,6 +6393,12 @@
         const nameKey = n => String(n || '').trim().toLowerCase().replace(/\s+/g, ' ');
         const addDays = (ymd, n) => { const [y, m, d] = ymd.split('-').map(Number); return localDateStr(new Date(y, m - 1, d + n, 12)); };
         const words = (ymd, opt) => { const [y, m, d] = ymd.split('-').map(Number); return new Date(y, m - 1, d, 12).toLocaleDateString('en-CA', opt); };
+        // "Dec 20-26", or "Dec 27-Jan 2" across two months
+        const fileDates = (a, b) => {
+          const part = ymd => { const [y, m, d] = ymd.split('-').map(Number); return [new Date(y, m - 1, d, 12).toLocaleDateString('en-US', { month: 'short' }), d]; };
+          const [m1, d1] = part(a), [m2, d2] = part(b);
+          return `${m1} ${d1}-${m1 === m2 ? '' : m2 + ' '}${d2}`;
+        };
         const sundayOf = ymd => { const [y, m, d] = ymd.split('-').map(Number); return addDays(ymd, -new Date(y, m - 1, d, 12).getDay()); };
         let start = '';
 
@@ -6475,7 +6481,7 @@
             if (typeof XLSX === 'undefined') throw new Error('XLSX not loaded');
             bytes = XLSX.write(buildWeekWorkbook(w), { bookType: 'xlsx', type: 'array' });
           } catch (err) { console.error(err); note('The file could not be made. Close the app, open it again and try once more.'); return; }
-          const file = timesheetExcelFilename(w.who, `Week_${start}_to_${w.end}`);
+          const file = timesheetExcelFilename(w.who, fileDates(start, w.end));
           const done = await deliverGeneratedFile(bytes, file, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
           if (done) note(`✓ ${file} is ready.`, true);
         }
