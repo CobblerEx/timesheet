@@ -2134,8 +2134,9 @@
       .wk-note { margin:.3rem 0 .2rem; font-size:.86rem; line-height:1.45; color:var(--warn-tx); }
       .wk-note.ok { color:var(--ok-tx); }
       #weekModal [hidden] { display:none; }
-      #wkSendBtn { width:100%; margin:.6rem 0 0; min-height:48px; }
-      #wkSendBtn:disabled { opacity:.45; }
+      #wkSendBtn, #wkDaysBtn { width:100%; margin:.6rem 0 0; min-height:48px; }
+      #wkDaysBtn { background:var(--sf2); color:var(--ink); border:1px solid rgba(var(--hl-rgb),.18); }
+      #wkSendBtn:disabled, #wkDaysBtn:disabled { opacity:.45; }
       .mo-tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:.35rem; margin-bottom:.7rem; }
       .mo-tabs button { margin:0; padding:.45rem .3rem; min-height:42px; font-size:.86rem; background:var(--sf2); color:var(--ink); border:1px solid rgba(var(--hl-rgb),.14); }
       .mo-tabs button[aria-pressed="true"] { background:var(--acc); color:#fff; border-color:var(--acc); }
@@ -2763,6 +2764,7 @@
           <div id="wkDays"></div>
           <div id="wkNote" class="wk-note" role="status" hidden></div>
           <button type="button" id="wkSendBtn" style="background:#17803d;">📤 Send Week (Excel)</button>
+          <button type="button" id="wkDaysBtn">📄 Download Each Day</button>
         </div>
       </div>
     </div>
@@ -6317,6 +6319,35 @@
         return true;
       }
 
+      // Several files at once: one share sheet with all of them in the installed app,
+      // one download after another in a browser tab. files: [{ name, data }]
+      // Same rule as above: no await before navigator.share().
+      // Returns true, false (share sheet closed) or 'cannot' (this iPhone will not take them).
+      async function deliverGeneratedFiles(files, mimeType) {
+        if (isStandalonePwa()) {
+          try {
+            const list = files.map(f => new File([f.data], f.name, { type: mimeType }));
+            if (navigator.canShare && navigator.canShare({ files: list })) {
+              await navigator.share({ files: list });
+              return true;
+            }
+          } catch (err) {
+            if (err?.name === 'AbortError') return false;
+            console.warn('Sharing several files failed:', err);
+          }
+          if (window.navigator.standalone === true) return 'cannot'; // a download link would take over the app's window
+        }
+        for (const f of files) {
+          const url = URL.createObjectURL(new Blob([f.data], { type: mimeType }));
+          const a = document.createElement('a');
+          a.href = url; a.download = f.name;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 60000);
+          await new Promise(r => setTimeout(r, 300)); // browsers drop downloads started together
+        }
+        return true;
+      }
+
       // ── Timesheet Excel (shared by Generate Excel and New Day) ──────────────
       // ONE builder for the sheet layout, so the Generate Excel button and the
       // New Day file can never drift apart. Takes plain values (not form fields)
@@ -6452,7 +6483,9 @@
             + `<div class="wk-day total"><span>Week total</span><span>${formatHours(w.total)}</span></div>`;
           const noTime = w.days.flatMap(d => d.list).filter(j => !hoursOf(j.e)).length;
           note(!w.count ? 'There are no timesheets in this week.' : noTime ? `${noTime} job${noTime === 1 ? ' has' : 's have'} no hours. Check the times before you send it.` : '');
-          $('wkSendBtn').disabled = !w.count;
+          $('wkSendBtn').disabled = $('wkDaysBtn').disabled = !w.count;
+          const n = dayFiles(w).length;
+          $('wkDaysBtn').textContent = '📄 Download Each Day' + (n ? ` (${n} file${n === 1 ? '' : 's'})` : '');
         }
         function note(msg, ok) { const n = $('wkNote'); n.textContent = msg; n.className = 'wk-note' + (ok ? ' ok' : ''); n.hidden = !msg; }
 
@@ -6474,15 +6507,45 @@
           return wb;
         }
 
+        const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+        const NO_FILE = 'The file could not be made. Close the app, open it again and try once more.';
+
+        // One per day worked (and per person, if there are several): [{ name, date, list }]
+        function dayFiles(w) {
+          return w.days.flatMap(d => {
+            const people = new Map();
+            d.list.forEach(j => {
+              const who = w.names.find(n => nameKey(n) === nameKey(j.name)) || (w.names.length > 1 && !w.pick ? '' : w.who);
+              people.set(who, [...(people.get(who) || []), j.e]);
+            });
+            return [...people].map(([name, list]) => ({ name, date: d.date, list }));
+          });
+        }
+        // The same file Generate Excel makes for a day, so Import can read it back
+        async function sendDays() {
+          const w = readWeek(); if (!w.count) return;
+          let files;
+          try {
+            if (typeof XLSX === 'undefined') throw new Error('XLSX not loaded');
+            files = dayFiles(w).map(f => ({ name: timesheetExcelFilename(f.name, f.date),
+              data: XLSX.write(buildTimesheetWorkbook(f.name, f.date, f.list), { bookType: 'xlsx', type: 'array' }) }));
+          } catch (err) { console.error(err); note(NO_FILE); return; }
+          $('wkDaysBtn').disabled = true;
+          let done;
+          try { done = await deliverGeneratedFiles(files, XLSX_TYPE); } finally { $('wkDaysBtn').disabled = false; }
+          if (done === 'cannot') note('This phone would not take several files at once. Use Send Week instead: it has every day in one file.');
+          else if (done) note(files.length === 1 ? `✓ ${files[0].name} is ready.` : `✓ ${files.length} files are ready, one for each day.`, true);
+        }
+
         async function send() {
           const w = readWeek(); if (!w.count) return;
           let bytes;
           try {
             if (typeof XLSX === 'undefined') throw new Error('XLSX not loaded');
             bytes = XLSX.write(buildWeekWorkbook(w), { bookType: 'xlsx', type: 'array' });
-          } catch (err) { console.error(err); note('The file could not be made. Close the app, open it again and try once more.'); return; }
+          } catch (err) { console.error(err); note(NO_FILE); return; }
           const file = timesheetExcelFilename(w.who, fileDates(start, w.end));
-          const done = await deliverGeneratedFile(bytes, file, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+          const done = await deliverGeneratedFile(bytes, file, XLSX_TYPE);
           if (done) note(`✓ ${file} is ready.`, true);
         }
 
@@ -6501,6 +6564,7 @@
         $('wkNext').addEventListener('click', () => move(7));
         $('wkName').addEventListener('change', render);
         $('wkSendBtn').addEventListener('click', send);
+        $('wkDaysBtn').addEventListener('click', sendDays);
         modal.addEventListener('click', e => { if (e.target === modal) close(); });
         document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('show')) close(); });
       })();
