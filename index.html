@@ -36,7 +36,7 @@
       var DB_NAME = 'timesheet-app', DB_VERSION = 1;
       var KV = 'kv', PHOTOS = 'photos', META = 'meta';
       // Keys still read with localStorage directly elsewhere in the app.
-      var LS_ONLY = { appTheme: 1, appAccent: 1, qtiAiCfg: 1, jobTimer: 1, qaRecentMaterials_v1: 1, qtiMinimized: 1, __t: 1 };
+      var LS_ONLY = { appTheme: 1, appAccent: 1, party100: 1, qtiAiCfg: 1, jobTimer: 1, qaRecentMaterials_v1: 1, qtiMinimized: 1, __t: 1 };
 
       var mem = new Map();
       var db = null;
@@ -332,12 +332,12 @@
       html[data-accent="flame"] { --acc:#2b7fff; --acc-rgb:43,127,255; --acc-dk:#1259c9; --acc-hi:#ff8f3f; --acc-pale:#ffc79a; --bg2:#17335e; } /* a gas flame: blue with orange tips */
       html[data-accent="blue"] { --acc:#2b7fff; --acc-rgb:43,127,255; --acc-dk:#1259c9; --acc-hi:#6ba8ff; --acc-pale:#b5d3ff; --bg2:#17335e; }
       html[data-accent="green"] { --acc:#15693a; --acc-tx:#1f9d55; --acc-rgb:28,132,72; --acc-dk:#0e4a28; --acc-hi:#35b870; --acc-pale:#8fdcb2; --bg2:#11301f; }
-      html[data-accent="purple"] { --acc:#9d61f7; --acc-rgb:157,97,247; --acc-dk:#6f36c9; --acc-hi:#bb8fff; --acc-pale:#dcc7ff; --bg2:#33265a; }
+      html[data-accent="purple"] { --acc:#5f33ab; --acc-tx:#9a6bf0; --acc-rgb:112,66,196; --acc-dk:#43227d; --acc-hi:#b08cf5; --acc-pale:#cdb8f7; --bg2:#231940; }
       html[data-accent="pink"] { --acc:#ec3f86; --acc-rgb:236,63,134; --acc-dk:#b81f60; --acc-hi:#ff7cb0; --acc-pale:#ffc2db; --bg2:#4a2038; }
       html[data-accent="flame"][data-theme="daylight"] { --acc:#1d63d8; --acc-rgb:29,99,216; --acc-dk:#174fae; --acc-hi:#b84300; --acc-pale:#8f3600; --bg1:#f3f6fb; --bg2:#dbe5f3; }
       html[data-accent="blue"][data-theme="daylight"] { --acc:#1d63d8; --acc-rgb:29,99,216; --acc-dk:#174fae; --acc-hi:#1a58c2; --acc-pale:#16489c; --bg1:#f3f6fb; --bg2:#dbe5f3; }
       html[data-accent="green"][data-theme="daylight"] { --acc:#115c32; --acc-tx:#115c32; --acc-rgb:17,92,50; --acc-dk:#0c4525; --acc-hi:#0f5330; --acc-pale:#0b4024; --bg1:#f1f7f3; --bg2:#d5e6db; }
-      html[data-accent="purple"][data-theme="daylight"] { --acc:#7a3fe0; --acc-rgb:122,63,224; --acc-dk:#5f2cb8; --acc-hi:#6d35cb; --acc-pale:#55289f; --bg1:#f6f4fb; --bg2:#e5ddf3; }
+      html[data-accent="purple"][data-theme="daylight"] { --acc:#4f2499; --acc-tx:#4f2499; --acc-rgb:79,36,153; --acc-dk:#3b1a74; --acc-hi:#472089; --acc-pale:#3a1a70; --bg1:#f4f1fa; --bg2:#ddd3ee; }
       html[data-accent="pink"][data-theme="daylight"] { --acc:#cc2569; --acc-rgb:204,37,105; --acc-dk:#a51a53; --acc-hi:#b81f5e; --acc-pale:#8f1648; --bg1:#fbf4f7; --bg2:#f1dde6; }
       * {
         -webkit-tap-highlight-color: rgba(var(--acc-rgb), 0.3);
@@ -1784,7 +1784,65 @@
         to { transform: rotate(360deg); }
       }
       .entry-row-new {
-        animation: rowSlideIn .28s ease forwards;
+        animation: rowSlideIn .28s ease backwards, rowGlow 1.4s ease-out;
+      }
+
+      /* ── Motion ─────────────────────────────────────────────────────────
+         Short, and only opacity and transform where it can be, so it stays
+         smooth. Nothing waits for an animation and none of it catches taps.
+         Do not leave a transform behind (no "forwards"): it would trap the
+         fixed bars inside. All of it is off when the phone is set to Reduce Motion. */
+      @keyframes rowGlow {
+        0%, 25% { box-shadow: inset 0 0 0 2px rgba(var(--acc-rgb), .9), 0 0 22px rgba(var(--acc-rgb), .7); }
+        100%    { box-shadow: inset 0 0 0 2px rgba(var(--acc-rgb), 0), 0 0 22px rgba(var(--acc-rgb), 0); }
+      }
+      @keyframes fadeIn { from { opacity: 0; } }
+      @keyframes riseIn { from { opacity: 0; transform: translateY(26px); } 65% { opacity: 1; transform: translateY(-4px); } }
+      @keyframes tabPop { 0% { transform: scale(.75); } 55% { transform: scale(1.18); } }
+      @keyframes ttPop  { 0% { transform: scale(1); } 35% { transform: scale(1.22); } }
+      @keyframes chipPop { 40% { transform: scale(1.35) rotate(-6deg); } }
+      @keyframes flicker {
+        0%, 100% { transform: scale(1, .72); opacity: .55; }
+        22% { transform: scale(1.03, 1); opacity: .95; }
+        41% { transform: scale(.98, .8); opacity: .65; }
+        63% { transform: scale(1.02, 1.12); opacity: 1; }
+        82% { transform: scale(1, .84); opacity: .7; }
+      }
+      @keyframes wash { from { opacity: .55; transform: scale(0); } to { opacity: 0; transform: scale(1); } }
+      @keyframes partyCard { 0% { opacity: 0; transform: translateY(24px) scale(.8); } 12% { opacity: 1; transform: translateY(-5px) scale(1.05); } 18%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-20px); } }
+
+      #jobTimerStartBtn { position: relative; isolation: isolate; overflow: hidden; }
+      #jobTimerStartBtn::before, #jobTimerStartBtn::after { content: ''; position: absolute; z-index: -1; pointer-events: none; }
+      /* flame tongues along the bottom edge: two layers cut from one shape, flickering out of step */
+      #jobTimerStartBtn::before, #jobTimerStartBtn::after {
+        --tongues: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 24' preserveAspectRatio='none'%3E%3Cpath d='M0 24V16C4 16 8 11 7 4C13 8 14 13 16 17C21 13 23 7 22 0C30 6 31 13 32 17C36 15 38 12 38 8C43 11 45 15 46 18C52 15 55 9 54 2C62 7 64 13 65 17C68 16 70 13 70 9C76 12 78 15 79 17C84 14 87 9 86 4C92 8 94 12 96 16V24Z'/%3E%3C/svg%3E");
+        --fl1: var(--acc-hi); --fl2: var(--acc-pale);
+        left: -12px; right: -12px; bottom: -1px; transform-origin: 50% 100%;
+        -webkit-mask: var(--tongues) 0 100%/96px 100% repeat-x; mask: var(--tongues) 0 100%/96px 100% repeat-x;
+      }
+      #jobTimerStartBtn::before { height: 25px; background: linear-gradient(0deg, var(--fl1), rgba(var(--acc-rgb), .1)); animation: flicker 2.3s ease-in-out infinite; }
+      #jobTimerStartBtn::after { height: 14px; background: linear-gradient(0deg, var(--fl2), var(--fl1)); -webkit-mask-position: 41px 100%; mask-position: 41px 100%; -webkit-mask-size: 78px 100%; mask-size: 78px 100%; animation: flicker 1.5s ease-in-out -.6s infinite; }
+      /* the bright shades are dark ones in Daylight, so the flames get their own */
+      html[data-theme="daylight"] #jobTimerStartBtn::before, html[data-theme="daylight"] #jobTimerStartBtn::after { --fl1: rgba(255,255,255,.4); --fl2: rgba(255,255,255,.75); }
+      html[data-theme="daylight"][data-accent="flame"] #jobTimerStartBtn::before, html[data-theme="daylight"][data-accent="flame"] #jobTimerStartBtn::after { --fl1: #ff8f3f; --fl2: #ffc79a; }
+      .tab-panel.active { animation: fadeIn .22s ease-out; }
+      #tabBar .active i { animation: tabPop .34s ease-out; }
+      .tt-val.tt-pop { display: inline-block; transform-origin: 100% 50%; animation: ttPop .45s ease-out; }
+      .saved-materials-modal.show { animation: fadeIn .16s ease-out; }
+      .saved-materials-modal.show .saved-materials-panel { animation: riseIn .3s ease-out; }
+      .theme-pick button.picked .tp-sw { animation: chipPop .4s ease-out; }
+
+      .fx { position: fixed; inset: 0; z-index: 4000; overflow: hidden; pointer-events: none; }
+      .fx i { position: absolute; width: 9px; height: 9px; margin: -4px; border-radius: 50% 50% 50% 0; }
+      .fx .wash { width: 240vmax; height: 240vmax; margin: -120vmax; border-radius: 50%; background: radial-gradient(circle, rgba(var(--acc-rgb),.25) 40%, var(--acc)); animation: wash .75s ease-out both; }
+      .party { position: absolute; top: 24%; left: 0; right: 0; margin: auto; width: max-content; max-width: 88vw; box-sizing: border-box; padding: 1.1rem 1.7rem; text-align: center; line-height: 1.35;
+        border-radius: 16px; background: var(--sf); color: var(--ink); border: 2px solid var(--acc); box-shadow: 0 0 40px rgba(var(--acc-rgb),.6); animation: partyCard 3.4s ease-out both; }
+      .party b { display: block; font-size: 1.7rem; color: var(--acc-hi); }
+
+      @media (prefers-reduced-motion: reduce) {
+        .entry-row-new, .tab-panel.active, #tabBar .active i, .tt-val.tt-pop, .saved-materials-modal.show, .saved-materials-modal.show .saved-materials-panel,
+        .theme-pick button.picked .tp-sw, #jobTimerStartBtn::before, #jobTimerStartBtn::after { animation: none; }
+        .party { animation-name: fadeIn; }
       }
 
       /* Empty table state */
@@ -2637,7 +2695,7 @@
           <button type="button" role="radio" data-accent-pref="orange"><span class="tp-sw" style="background:#ff4500"></span>Orange</button>
           <button type="button" role="radio" data-accent-pref="blue"><span class="tp-sw" style="background:#2b7fff"></span>Blue</button>
           <button type="button" role="radio" data-accent-pref="green"><span class="tp-sw" style="background:#15693a"></span>Green</button>
-          <button type="button" role="radio" data-accent-pref="purple"><span class="tp-sw" style="background:#9d61f7"></span>Purple</button>
+          <button type="button" role="radio" data-accent-pref="purple"><span class="tp-sw" style="background:#5f33ab"></span>Purple</button>
           <button type="button" role="radio" data-accent-pref="pink"><span class="tp-sw" style="background:#ec3f86"></span>Pink</button>
         </div>
         <div class="settings-group-label">Dark or light</div>
@@ -21710,7 +21768,74 @@
         if (!b || typeof window.setAppAccent !== 'function') return;
         window.setAppAccent(b.dataset.accentPref);
         markPick();
+        b.classList.remove('picked'); void b.offsetWidth; b.classList.add('picked');
+        const q = b.querySelector('.tp-sw').getBoundingClientRect();
+        colourWash(q.left + q.width / 2, q.top + q.height / 2);
       });
+
+      // ── Sparks, colour wash and the 1.00 party (looks are under "Motion" in the styles) ──
+      const calm = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+      function fxLayer(ms) {
+        const d = document.createElement('div');
+        d.className = 'fx'; d.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(d);
+        setTimeout(() => d.remove(), ms);
+        return d;
+      }
+      function colourWash(x, y) {
+        if (calm.matches) return;
+        const w = document.createElement('span');
+        w.className = 'wash'; w.style.cssText = `position:absolute;left:${x}px;top:${y}px`;
+        fxLayer(900).appendChild(w);
+      }
+      function sparks(x, y, count, reach) {
+        if (calm.matches || !document.body.animate) return;
+        const layer = fxLayer(1900), css = getComputedStyle(document.documentElement);
+        const colours = ['--acc', '--acc-hi', '--acc-pale', '--acc-hi'].map(n => css.getPropertyValue(n).trim());
+        for (let i = 0; i < count; i++) {
+          const s = document.createElement('i'), a = -Math.PI / 2 + (Math.random() - .5) * Math.PI * 1.25, d = reach * (.35 + Math.random() * .65);
+          const dx = Math.cos(a) * d, dy = Math.sin(a) * d, big = .5 + Math.random() * .9;
+          s.style.cssText = `left:${x}px;top:${y}px;background:${colours[i % colours.length]}`;
+          layer.appendChild(s);
+          s.animate([
+            { transform: `translate(0,0) rotate(135deg) scale(${big})`, opacity: 1 },
+            { transform: `translate(${dx * .8}px,${dy}px) rotate(200deg) scale(${big * .9})`, opacity: 1, offset: .5 },
+            { transform: `translate(${dx}px,${dy + reach * .45}px) rotate(320deg) scale(.1)`, opacity: 0 }
+          ], { duration: 750 + Math.random() * 850, easing: 'cubic-bezier(.15,.7,.45,1)', fill: 'both' });
+        }
+      }
+      // Capture: the button hides itself as soon as its own handler runs
+      document.addEventListener('click', e => {
+        const b = e.target.closest && e.target.closest('#jobTimerStartBtn'); if (!b) return;
+        const q = b.getBoundingClientRect();
+        sparks(q.left + q.width / 2, q.top + q.height / 2, 26, 170);
+      }, true);
+
+      const total = $('totalTime');
+      let lastTotal = total.textContent;
+      new MutationObserver(() => {
+        if (total.textContent === lastTotal) return;
+        lastTotal = total.textContent;
+        const v = total.querySelector('.tt-val'); if (v) v.classList.add('tt-pop');
+      }).observe(total, { childList: true });
+
+      function party(name) {
+        const W = window.innerWidth, H = window.innerHeight, card = document.createElement('div');
+        card.className = 'party';
+        card.innerHTML = `🎉<b>${name}</b>Pick your colour in Settings.`;
+        fxLayer(3500).appendChild(card);
+        [[.5, .3, 0], [.2, .45, 350], [.8, .45, 600], [.5, .4, 1000]].forEach(([x, y, wait]) => setTimeout(() => sparks(W * x, H * y, 24, 210), wait));
+      }
+      const versionNow = () => (/^Version \d+\.\d+/.exec($('appBuildTag').textContent) || [''])[0];
+      $('appBuildTag').addEventListener('click', () => { const v = versionNow(); if (v) party(v); });
+      // Once, the first time 1.00 opens. Later versions do not show it.
+      setTimeout(() => {
+        try {
+          if (versionNow() !== 'Version 1.00' || localStorage.getItem('party100') || !_ls.getItem('savedEmployeeName')) return;
+          localStorage.setItem('party100', '1');
+        } catch (e) { return; }
+        party('Version 1.00');
+      }, 1500);
       pick.addEventListener('click', e => {
         const b = e.target.closest('button[data-theme-pref]');
         if (!b || typeof window.setAppTheme !== 'function') return;
