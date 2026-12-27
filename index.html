@@ -1841,7 +1841,7 @@
 
       @media (prefers-reduced-motion: reduce) {
         .entry-row-new, .tab-panel.active, #tabBar .active i, .tt-val.tt-pop, .saved-materials-modal.show, .saved-materials-modal.show .saved-materials-panel,
-        .theme-pick button.picked .tp-sw, #jobTimerStartBtn::before, #jobTimerStartBtn::after { animation: none; }
+        .theme-pick button.picked .tp-sw, .ar-body, #jobTimerStartBtn::before, #jobTimerStartBtn::after { animation: none; }
         .party { animation-name: fadeIn; }
       }
 
@@ -2209,6 +2209,32 @@
       .rt-card.good { border-left-color:#28a745; }
       .rt-badge.good { background:rgba(40,167,69,.16); color:var(--ok-tx); }
       #sendWeekButton { display:block; width:100%; max-width:420px; margin:0 auto 1rem; min-height:48px; }
+      #arSummary { margin:0 0 .6rem; font-size:.84rem; }
+      #arSummary:empty { display:none; }
+      #archivePanel [hidden] { display:none; }
+      #arList { margin-bottom:1rem; }
+      .ar-week { display:flex; justify-content:space-between; gap:.75rem; margin:1rem .1rem .45rem; font-size:.82rem; font-weight:700; letter-spacing:.02em; color:var(--acc-hi); }
+      .ar-week:first-child { margin-top:.2rem; }
+      .ar-day { margin-bottom:.45rem; background:var(--sf2); border:1px solid rgba(var(--hl-rgb),.1); border-radius:10px; overflow:hidden; }
+      .ar-day.open { border-color:var(--acc); }
+      .ar-day > button { display:flex; justify-content:space-between; align-items:center; gap:.75rem; width:100%; margin:0; padding:.6rem .8rem; min-height:54px; background:transparent; color:var(--ink); text-align:left; font-size:.95rem; border-radius:0; }
+      .ar-day > button:hover, .ar-day > button:active { transform:none; box-shadow:none; background:rgba(var(--acc-rgb),.08); }
+      .ar-day > button > span:first-child { min-width:0; }
+      .ar-day small { display:block; margin-top:.12rem; color:var(--ink2); font-size:.8rem; font-weight:400; line-height:1.4; overflow-wrap:anywhere; }
+      .ar-day small.ar-owe { color:var(--warn-tx); font-weight:600; }
+      .ar-hrs { white-space:nowrap; font-weight:700; }
+      .ar-hrs i { margin-left:.55rem; font-size:.72rem; color:var(--mute); }
+      .ar-body { padding:0 .8rem .8rem; animation:fadeIn .2s ease-out; }
+      .ar-job { padding:.6rem 0; border-top:1px solid var(--line); }
+      .ar-job-top { display:flex; justify-content:space-between; align-items:flex-start; gap:.6rem; }
+      .ar-job-top > div:first-child { min-width:0; overflow-wrap:anywhere; }
+      .ar-job .desc-cell { margin-top:.3rem; font-size:.86rem; color:var(--ink2); }
+      .ar-job button.ar-mark { margin:.45rem 0 0; padding:.3rem .7rem; min-height:40px; font-size:.82rem; background:var(--sf3); color:var(--ink); border:1px solid rgba(var(--hl-rgb),.16); }
+      .ar-total { display:flex; justify-content:space-between; padding:.55rem 0; border-top:1px solid var(--line); font-weight:700; }
+      .ar-btns { display:flex; flex-wrap:wrap; gap:.4rem; }
+      .ar-btns button { margin:0; padding:.4rem .8rem; min-height:44px; font-size:.86rem; }
+      #arMore { width:100%; margin:.3rem 0 0; min-height:46px; background:var(--sf2); color:var(--ink); border:1px solid rgba(var(--hl-rgb),.14); }
+      .ar-none { padding:1.4rem .5rem; text-align:center; color:var(--ink2); line-height:1.5; }
       .wk-nav { display:flex; align-items:center; gap:.5rem; margin-bottom:.7rem; }
       .wk-nav b { flex:1; text-align:center; line-height:1.35; }
       .wk-nav button { margin:0; min-width:48px; min-height:44px; padding:0; font-size:1.5rem; line-height:1; background:var(--sf2); color:var(--ink); border:1px solid rgba(var(--hl-rgb),.14); }
@@ -3640,36 +3666,13 @@
             <button type="button" id="hideArchiveButton" class="mini-btn" style="background:#555;">Hide Archive ▲</button>
           </div>
           <button type="button" id="sendWeekButton">📅 Send Week</button>
-          <div class="inline-group" style="margin-bottom:1rem;align-items:flex-end;gap:.5rem;flex-wrap:wrap;">
-            <label style="flex:1;min-width:260px;">
-              Archived Days:
-              <select id="archiveDates">
-                <option value="">Select an archived day...</option>
-              </select>
-            </label>
-            <button type="button" id="loadArchiveButton" class="mini-btn">Load</button>
-            <button type="button" id="deleteArchiveButton" class="mini-btn" style="background:#dc3545;">Delete</button>
-            <button type="button" id="restoreArchiveButton" class="mini-btn" style="background:#17a2b8;">Restore to Timesheet</button>
-            <button type="button" id="downloadArchiveCSVButton" class="mini-btn" style="background:#28a745;" title="Download the selected archive day as a CSV file"><i class="fas fa-download"></i> Download Selected</button>
-            <button type="button" id="downloadAllArchivesButton" class="mini-btn" style="background:#6f42c1;" title="Download all archived timesheets as a ZIP of CSV files"><i class="fas fa-file-archive"></i> Download All (ZIP)</button>
+          <input type="search" id="arSearch" placeholder="Search customer, address or job" aria-label="Search archived timesheets" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+          <div class="mo-tabs" id="arFilter" role="group" aria-label="Which days to show" style="grid-template-columns:1fr 1fr;">
+            <button type="button" data-show="all" aria-pressed="true">All days</button><button type="button" data-show="unbilled" aria-pressed="false">Unbilled</button>
           </div>
-          <div id="archiveMeta" class="muted-note" style="margin-bottom:1rem;">No archived day selected.</div>
-          <table id="archiveTable" class="jobs-table">
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Job / Address</th>
-                <th>Time In</th>
-                <th>Time Out</th>
-                <th>Hours</th>
-                <th>Description</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><td colspan="7" style="text-align:center;opacity:.8;">No archived timesheet loaded.</td></tr>
-            </tbody>
-          </table>
+          <div id="arSummary" class="muted-note" role="status"></div>
+          <div id="arList"></div>
+          <button type="button" id="downloadAllArchivesButton" class="mini-btn" style="background:#6f42c1;"><i class="fas fa-file-archive"></i>&nbsp;Download All (ZIP)</button>
         </div>
       </div>
 
@@ -6022,7 +6025,7 @@
           (day.entries || []).forEach((e, i) => {
             const sid = String(e.id);
             const linked = linkedMap[sid];
-            const newStatus    = linked ? linked.status    : 'unbilled';
+            const newStatus    = linked ? linked.status    : markedByHand(e) ? 'invoiced' : 'unbilled';
             const newInvoiceId = linked ? linked.invoiceId : '';
             if (e.billingStatus !== newStatus || (e.invoiceId || '') !== newInvoiceId) {
               day.entries[i] = { ...e, billingStatus: newStatus, invoiceId: newInvoiceId };
@@ -6048,133 +6051,122 @@
         if (changed) saveArchivedDays(archive);
       }
 
-      function getArchiveLabel(day) {
-        if (!day) return '';
-        const employee = day.employee ? ` — ${day.employee}` : '';
-        const count = Array.isArray(day.entries) ? day.entries.length : 0;
-        const jobLabel = count === 1 ? 'entry' : 'entries';
-        return `${day.date || 'Unknown Date'}${employee} (${count} ${jobLabel})`;
+      // ── Archived Timesheets: a list of days by week, newest first, with search and an unbilled filter ──
+      const arView = { show: 'all', find: '', open: '', weeks: 6 };
+      const isYmd = d => /^\d{4}-\d\d-\d\d$/.test(d || '');
+      const jobCount = n => `${n} job${n === 1 ? '' : 's'}`;
+      const dayWords = d => isYmd(d) ? ymdWords(d, { weekday: 'short', month: 'short', day: 'numeric', ...(d.slice(0, 4) === localDateStr().slice(0, 4) ? {} : { year: 'numeric' }) }) : 'No date';
+
+      const arDates = new Map();   // "2026-12-22" -> "tuesday, december 22, 2026": slow to work out, so kept
+      function arDateText(d) {
+        if (!isYmd(d)) return '';
+        if (!arDates.has(d)) arDates.set(d, ymdWords(d, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }));
+        return arDates.get(d);
       }
 
-      function refreshArchiveList(selectedKey = '') {
-        const select = document.getElementById('archiveDates');
-        if (!select) return;
+      // Every word typed has to be in the same job (or its date)
+      function arMatch(day, e, words) {
+        if (arView.show === 'unbilled' && e.billingStatus === 'invoiced') return false;
+        if (!words.length) return true;
+        const d = e.dateStr || day.date;
+        const text = [e.jobName, e.customerName, e.address, e.description, e.invoiceId, d, arDateText(d)]
+          .join(' ').toLowerCase();
+        return words.every(w => text.includes(w));
+      }
 
+      function refreshArchiveList() {
+        const box = document.getElementById('arList'), panel = document.getElementById('archivePanel');
+        if (!box || !panel || panel.dataset.open !== 'true') return;   // drawn when the drawer opens
+        const archive = getArchivedDays(), words = arView.find.toLowerCase().split(/\s+/).filter(Boolean);
+        const narrowed = arView.show === 'unbilled' || words.length > 0;
+        const owed = archive.reduce((n, d) => n + (d.entries || []).filter(e => e.billingStatus !== 'invoiced').length, 0);
+        document.querySelectorAll('#arFilter button').forEach(b => {
+          b.setAttribute('aria-pressed', String(b.dataset.show === arView.show));
+          if (b.dataset.show === 'unbilled') b.textContent = `Unbilled (${owed})`;
+        });
+        document.getElementById('downloadAllArchivesButton').hidden = !archive.length;
+
+        const people = new Set(archive.map(d => (d.employee || '').trim().toLowerCase()).filter(Boolean)).size;
+        const found = archive.map(day => ({ day, hits: (day.entries || []).filter(e => arMatch(day, e, words)) }))
+          .filter(x => narrowed ? x.hits.length : true)
+          .sort((a, b) => String(b.day.date || '').localeCompare(String(a.day.date || '')) || String(b.day.archivedAt || '').localeCompare(String(a.day.archivedAt || '')));
+        const hoursIn = list => list.reduce((t, e) => t + entryHours(e), 0);
+
+        const hits = found.reduce((n, x) => n + x.hits.length, 0);
+        document.getElementById('arSummary').textContent = narrowed && hits
+          ? `${jobCount(hits)} on ${found.length} day${found.length === 1 ? '' : 's'}, ${formatHours(found.reduce((t, x) => t + hoursIn(x.hits), 0))} hours. Hours below are for ${hits === 1 ? 'this job' : 'these jobs'} only.` : '';
+        if (!found.length) {
+          box.innerHTML = `<div class="ar-none">${!archive.length ? 'No archived days yet. Tap New Day when you finish a day and it is saved here.'
+            : words.length ? 'Nothing found. Try fewer words, or part of the name.' : 'Every archived job is invoiced.'}</div>`;
+          return;
+        }
+
+        const weeks = new Map();
+        found.forEach(x => { const k = isYmd(x.day.date) ? sundayOfYmd(x.day.date) : ''; weeks.set(k, [...(weeks.get(k) || []), x]); });
+        const shown = [...weeks].slice(0, arView.weeks);
+        const range = k => { const end = addDaysYmd(k, 6), o = { month: 'short', day: 'numeric' }; return `${ymdWords(k, o)} to ${ymdWords(end, end.slice(0, 4) === localDateStr().slice(0, 4) ? o : { ...o, year: 'numeric' })}`; };
+        box.innerHTML = shown.map(([k, list]) => `<div class="ar-week"><span>${k ? esc(range(k)) : 'No date'}</span><span>${formatHours(list.reduce((t, x) => t + hoursIn(x.hits), 0))}</span></div>`
+          + list.map(x => arDayHtml(x, narrowed, people > 1)).join('')).join('')
+          + (weeks.size > shown.length ? `<button type="button" id="arMore" data-act="more">Show older weeks (${weeks.size - shown.length})</button>` : '');
+      }
+
+      function arDayHtml({ day, hits }, narrowed, showName) {
+        const all = day.entries || [], open = arView.open === day.id, owe = all.filter(e => e.billingStatus !== 'invoiced').length;
+        const lines = narrowed && !open ? hits.slice(0, 3).map(e => esc([e.jobName, e.customerName, e.address].filter(Boolean).join(' · '))).join('<br>') + (hits.length > 3 ? `<br>and ${hits.length - 3} more` : '') : '';
+        return `<div class="ar-day${open ? ' open' : ''}" data-id="${esc(day.id)}">
+          <button type="button" data-act="toggle" aria-expanded="${open}"><span><b>${esc(dayWords(day.date))}</b>${showName && day.employee ? ` · ${esc(day.employee)}` : ''}
+            <small>${jobCount(all.length)}</small>${owe ? `<small class="ar-owe">${owe} unbilled</small>` : ''}${lines ? `<small>${lines}</small>` : ''}</span>
+            <span class="ar-hrs">${formatHours(hits.reduce((t, e) => t + entryHours(e), 0))}<i class="fas fa-chevron-${open ? 'up' : 'down'}"></i></span></button>
+          ${open ? arOpenHtml(day, all) : ''}</div>`;
+      }
+
+      function arOpenHtml(day, all) {
+        const jobs = all.map(e => {
+          const time = e.timeIn && e.timeOut ? `${to12hr(e.timeIn)} to ${to12hr(e.timeOut)} · ${formatHours(entryHours(e))}` : 'No times';
+          const mark = markedByHand(e) ? 'Mark unbilled' : !e.invoiceId && e.billingStatus !== 'invoiced' ? '✓ Mark invoiced' : '';
+          return `<div class="ar-job"><div class="ar-job-top"><div><strong>${esc(e.jobName || '')}</strong>${jobSubHtml(e)}
+              <small>${esc(e.dateStr && e.dateStr !== day.date ? dayWords(e.dateStr) + ' · ' : '')}${esc(time)}</small></div>${getStatusMarkup(e)}</div>
+            ${e.description ? `<div class="desc-cell">${buildDescCell(e.description)}</div>` : ''}
+            ${mark && e.id != null ? `<button type="button" class="ar-mark" data-act="mark" data-job="${esc(String(e.id))}">${mark}</button>` : ''}</div>`;
+        }).join('');
+        return `<div class="ar-body">${jobs || '<div class="ar-none">This day has no jobs.</div>'}
+          <div class="ar-total"><span>Day total</span><span>${formatHours(all.reduce((t, e) => t + entryHours(e), 0))}</span></div>
+          <div class="ar-btns"><button type="button" data-act="excel" style="background:#17803d;">📄 Download Excel</button>
+            <button type="button" data-act="restore" style="background:#0f7285;">Restore to Timesheet</button>
+            <button type="button" data-act="delete" style="background:#c82333;">Delete</button></div></div>`;
+      }
+
+      function markArchivedJob(id) {
         const archive = getArchivedDays();
-        const previous = selectedKey || select.value || '';
-        select.innerHTML = '<option value="">Select an archived day...</option>';
-
-        archive.forEach((day) => {
-          const option = document.createElement('option');
-          option.value = day.id;
-          option.textContent = getArchiveLabel(day);
-          select.appendChild(option);
-        });
-
-        if (previous && archive.some(d => d.id === previous)) {
-          select.value = previous;
-        }
-      }
-
-      function renderArchiveTable(day) {
-        const tbody = document.querySelector('#archiveTable tbody');
-        const meta = document.getElementById('archiveMeta');
-        if (!tbody || !meta) return;
-
-        if (!day) {
-          meta.textContent = 'No archived day selected.';
-          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;opacity:.8;">No archived timesheet loaded.</td></tr>';
-          return;
-        }
-
-        const count = Array.isArray(day.entries) ? day.entries.length : 0;
-        const archivedAt = day.archivedAt ? new Date(day.archivedAt).toLocaleString() : 'Unknown';
-        meta.textContent = `${day.date || 'Unknown Date'} — ${day.employee || 'Unknown Employee'} — ${count} ${count === 1 ? 'entry' : 'entries'} — archived ${archivedAt}`;
-
-        if (!count) {
-          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;opacity:.8;">This archived day has no entries.</td></tr>';
-          return;
-        }
-
-        tbody.innerHTML = '';
-        day.entries.forEach(entry => {
-          const inDec = timeToDecimal(entry.timeIn);
-          const outDec = timeToDecimal(entry.timeOut);
-          const duration = outDec >= inDec ? outDec - inDec : outDec - inDec + 24;
-          const tr = document.createElement('tr');
-          tr.innerHTML = `
-            <td>${esc(formatDate(entry.dateStr || day.date || ''))}</td>
-            <td><strong>${esc(entry.jobName || '')}</strong>${jobSubHtml(entry)}</td>
-            <td>${esc(entry.timeIn ? to12hr(entry.timeIn) : '')}</td>
-            <td>${esc(entry.timeOut ? to12hr(entry.timeOut) : '')}</td>
-            <td>${esc(Number.isFinite(duration) ? formatHours(duration) : '')}</td>
-            <td>${buildDescCell(entry.description)}</td>
-            <td>${getStatusMarkup(entry)}</td>`;
-          tbody.appendChild(tr);
-        });
-        // desc-toggle delegation for archive table
-        tbody.onclick = (ev) => {
-          const btn = ev.target.closest('.desc-toggle');
-          if (!btn) return;
-          ev.stopPropagation();
-          const textEl = btn.previousElementSibling;
-          if (!textEl) return;
-          const expanded = textEl.classList.toggle('expanded');
-          btn.textContent = expanded ? 'See less' : 'See more';
+        let to = '';
+        const flip = e => {
+          if (String(e.id) !== id) return e;
+          to = to || (e.billingStatus === 'invoiced' ? 'unbilled' : 'invoiced');
+          return { ...e, billingStatus: to, invoiceId: '' };
         };
+        archive.forEach(day => { day.entries = (day.entries || []).map(flip); });
+        if (!to) return;
+        saveArchivedDays(archive);
+        if (entries.some(e => String(e.id) === id)) { entries = entries.map(flip); saveData(); renderTable(); }   // the day is also open
+        else renderInvoiceEntrySelector();
+        refreshArchiveList();
       }
 
-      function getSelectedArchiveDay() {
-        const select = document.getElementById('archiveDates');
-        const archive = getArchivedDays();
-        const id = select ? select.value : '';
-        if (!id) return null;
-        const index = archive.findIndex(d => d.id === id);
-        if (index < 0) return null;
-        return { day: archive[index], index, archive };
+      function deleteArchiveDay(id) {
+        const archive = getArchivedDays(), i = archive.findIndex(d => d.id === id);
+        if (i < 0) return;
+        const day = archive[i];
+        if (!confirm(`Delete ${dayWords(day.date)} (${jobCount((day.entries || []).length)}) from the archive?\n\nThis cannot be undone.`)) return;
+        archive.splice(i, 1);
+        saveArchivedDays(archive);
+        if (arView.open === id) arView.open = '';
+        refreshArchiveList();
       }
 
-      function loadArchiveDay() {
-        const selected = getSelectedArchiveDay();
-        renderArchiveTable(selected ? selected.day : null);
-        const panel = document.getElementById('archivePanel');
-        if (panel && panel.dataset.open === 'true') {
-          requestAnimationFrame(() => {
-            panel.style.maxHeight = panel.scrollHeight + 40 + 'px';
-          });
-        }
-      }
-
-      function deleteArchiveDay() {
-        const selected = getSelectedArchiveDay();
-        if (!selected) {
-          alert('Select an archived day to delete.');
-          return;
-        }
-
-        const label = getArchiveLabel(selected.day);
-        if (!confirm(`Delete archived timesheet "${label}"?`)) return;
-
-        selected.archive.splice(selected.index, 1);
-        saveArchivedDays(selected.archive);
-        refreshArchiveList('');
-        renderArchiveTable(null);
-
-        // Recalculate drawer height so content isn't clipped after removal
-        const panel = document.getElementById('archivePanel');
-        if (panel && panel.dataset.open === 'true') {
-          requestAnimationFrame(() => { panel.style.maxHeight = panel.scrollHeight + 40 + 'px'; });
-        }
-
-        alert('Archived timesheet deleted.');
-      }
-
-      function restoreArchiveDay() {
-        const selected = getSelectedArchiveDay();
-        if (!selected) {
-          alert('Select an archived day to restore.');
-          return;
-        }
+      function restoreArchiveDay(id) {
+        const day = getArchivedDays().find(d => d.id === id);
+        if (!day) return;
+        const selected = { day };
 
         if (entries.length > 0) {
           const msg = `You have ${entries.length} entr${entries.length === 1 ? 'y' : 'ies'} on the current timesheet.\n\nRestoring will replace them. Continue?`;
@@ -6233,51 +6225,55 @@
         return 'timesheet_' + date + '_' + employee + '.csv';
       }
 
-      function downloadSelectedArchiveCSV() {
-        const selected = getSelectedArchiveDay();
-        if (!selected) { alert('Select an archived day first, then click Download Selected.'); return; }
-        const csv  = archiveDayToCSV(selected.day);
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-        const url  = URL.createObjectURL(blob);
-        const a    = document.createElement('a');
-        a.href = url;
-        a.download = archiveSafeFilename(selected.day);
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const NO_HANDOVER = 'This phone would not take the file. Try again, or use Backup Data in Settings.';
+
+      // The same file Generate Excel makes for a day
+      async function downloadArchiveDay(id) {
+        const day = getArchivedDays().find(d => d.id === id);
+        if (!day) return;
+        let data;
+        try {
+          if (typeof XLSX === 'undefined') throw new Error('XLSX not loaded');
+          data = XLSX.write(buildTimesheetWorkbook(day.employee, day.date, day.entries), { bookType: 'xlsx', type: 'array' });
+        } catch (err) { console.error(err); alert('The file could not be made. Close the app, open it again and try once more.'); return; }
+        const done = await deliverGeneratedFiles([{ name: timesheetExcelFilename(day.employee, day.date), data }], 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        if (done === 'cannot') alert(NO_HANDOVER);
       }
 
+      let zipReady = null;   // { data, at }: built, waiting for a second tap
       async function downloadAllArchivesZip() {
         const archive = getArchivedDays();
         if (!archive.length) { alert('No archived timesheets found.'); return; }
-
         if (typeof JSZip === 'undefined') {
           alert('ZIP library not loaded yet — please try again in a moment.');
           return;
         }
-
-        const zip   = new JSZip();
-        const seen  = {};
-        archive.forEach(day => {
-          let name = archiveSafeFilename(day);
-          // Deduplicate filenames in case two days share the same date+employee
-          if (seen[name]) { seen[name]++; name = name.replace('.csv', '_' + seen[name] + '.csv'); }
-          else { seen[name] = 1; }
-          zip.file(name, archiveDayToCSV(day));
-        });
-
+        const again = zipReady && Date.now() - zipReady.at < 120000 ? zipReady : null;
+        zipReady = null;
         try {
-          const blob  = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
-          const stamp = new Date().toISOString().slice(0, 10);
-          const url   = URL.createObjectURL(blob);
-          const a     = document.createElement('a');
-          a.href = url;
-          a.download = 'timesheets_archive_' + stamp + '.zip';
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 2000);
+          let data = again && again.data;
+          if (!data) {
+            const zip = new JSZip(), seen = {};
+            archive.forEach(day => {
+              let name = archiveSafeFilename(day);
+              // Deduplicate filenames in case two days share the same date+employee
+              if (seen[name]) { seen[name]++; name = name.replace('.csv', '_' + seen[name] + '.csv'); }
+              else { seen[name] = 1; }
+              zip.file(name, archiveDayToCSV(day));
+            });
+            data = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+            // The share sheet only opens straight from a tap. If making the ZIP took too long, ask for one more.
+            if (isStandalonePwa() && navigator.userActivation && !navigator.userActivation.isActive) {
+              zipReady = { data, at: Date.now() };
+              alert('Your ZIP is ready. Tap Download All once more to save it.');
+              return;
+            }
+          }
+          const done = await deliverGeneratedFiles([{ name: 'timesheets_archive_' + localDateStr() + '.zip', data }], 'application/zip');
+          if (done !== 'cannot') return;
+          if (again) { alert(NO_HANDOVER); return; }
+          zipReady = { data, at: Date.now() };
+          alert('Your ZIP is ready. Tap Download All once more to save it.');
         } catch (err) {
           console.error(err);
           alert('ZIP creation failed: ' + err.message);
@@ -6512,20 +6508,26 @@
       // ── Send a week (Sunday to Saturday) ─────────────────────────────────────
       // Archived days plus whatever is on the open timesheet, in one Excel file
       // with the same columns as the daily one.
+      function addDaysYmd(ymd, n) { const [y, m, d] = ymd.split('-').map(Number); return localDateStr(new Date(y, m - 1, d + n, 12)); }
+      function ymdWords(ymd, opt) { const [y, m, d] = ymd.split('-').map(Number); return new Date(y, m - 1, d, 12).toLocaleDateString('en-CA', opt); }
+      function sundayOfYmd(ymd) { const [y, m, d] = ymd.split('-').map(Number); return addDaysYmd(ymd, -new Date(y, m - 1, d, 12).getDay()); }
+      function entryHours(e) {
+        if (!e.timeIn || !e.timeOut) return 0;
+        const a = timeToDecimal(e.timeIn), b = timeToDecimal(e.timeOut), d = b >= a ? b - a : b - a + 24;
+        return Number.isFinite(d) ? d : 0;
+      }
       (function () {
         const $ = id => document.getElementById(id);
+        const addDays = addDaysYmd, words = ymdWords, sundayOf = sundayOfYmd, hoursOf = entryHours;
         const modal = $('weekModal');
         const DAY = { weekday: 'short', month: 'short', day: 'numeric' };
         const nameKey = n => String(n || '').trim().toLowerCase().replace(/\s+/g, ' ');
-        const addDays = (ymd, n) => { const [y, m, d] = ymd.split('-').map(Number); return localDateStr(new Date(y, m - 1, d + n, 12)); };
-        const words = (ymd, opt) => { const [y, m, d] = ymd.split('-').map(Number); return new Date(y, m - 1, d, 12).toLocaleDateString('en-CA', opt); };
         // "Dec 20-26", or "Dec 27-Jan 2" across two months
         const fileDates = (a, b) => {
           const part = ymd => { const [y, m, d] = ymd.split('-').map(Number); return [new Date(y, m - 1, d, 12).toLocaleDateString('en-US', { month: 'short' }), d]; };
           const [m1, d1] = part(a), [m2, d2] = part(b);
           return `${m1} ${d1}-${m1 === m2 ? '' : m2 + ' '}${d2}`;
         };
-        const sundayOf = ymd => { const [y, m, d] = ymd.split('-').map(Number); return addDays(ymd, -new Date(y, m - 1, d, 12).getDay()); };
         let start = '';
 
         // Every job from the archive and the open timesheet: [{ e, date, name, open }]
@@ -6545,11 +6547,6 @@
             (day.entries || []).forEach(e => add(e, day.date, day.employee, false));
           });
           return out;
-        }
-        function hoursOf(e) {
-          if (!e.timeIn || !e.timeOut) return 0;
-          const a = timeToDecimal(e.timeIn), b = timeToDecimal(e.timeOut), d = b >= a ? b - a : b - a + 24;
-          return Number.isFinite(d) ? d : 0;
         }
         function readWeek() {
           const end = addDays(start, 6), jobs = allJobs().filter(j => j.date >= start && j.date <= end);
@@ -8617,6 +8614,9 @@
         return mergedIds;
       }
 
+      // Mark Invoiced puts no invoice number on the job. A number with no invoice behind it means the invoice was deleted.
+      function markedByHand(e) { return e.billingStatus === 'invoiced' && !e.invoiceId; }
+
       function syncEntryStatusesFromInvoices() {
         const linkedMap = {};
 
@@ -8639,11 +8639,7 @@
               invoiceId: linked.invoiceId
             };
           }
-          return {
-            ...entry,
-            billingStatus: 'unbilled',
-            invoiceId: ''
-          };
+          return { ...entry, billingStatus: markedByHand(entry) ? 'invoiced' : 'unbilled', invoiceId: '' };
         });
 
         saveData();
@@ -9527,6 +9523,7 @@
         return `<span class="status-pill status-unbilled">Unbilled</span>`;
       }
 
+      let _archiveFitTimer = null;
       function toggleArchiveDrawer(forceOpen = null) {
         const panel = document.getElementById('archivePanel');
         const button = document.getElementById('toggleArchiveButton');
@@ -9536,15 +9533,21 @@
         const shouldOpen = forceOpen === null ? !isOpen : !!forceOpen;
 
         if (shouldOpen) {
-          refreshArchiveList();
-          loadArchiveDay();
           panel.dataset.open = 'true';
+          syncArchiveEntryStatuses();
+          refreshArchiveList();
           panel.style.maxHeight = panel.scrollHeight + 40 + 'px';
+          // Once it is open, let it grow with the list
+          clearTimeout(_archiveFitTimer);
+          _archiveFitTimer = setTimeout(() => { if (panel.dataset.open === 'true') panel.style.maxHeight = 'none'; }, 370);
           panel.style.opacity = '1';
           panel.style.transform = 'translateY(0)';
           button.textContent = 'Archived Timesheets ▲';
         } else {
           panel.dataset.open = 'false';
+          clearTimeout(_archiveFitTimer);
+          panel.style.maxHeight = panel.scrollHeight + 'px';   // from a real height, so it slides shut
+          void panel.offsetHeight;
           panel.style.maxHeight = '0';
           panel.style.opacity = '0';
           panel.style.transform = 'translateY(-6px)';
@@ -9563,6 +9566,7 @@
         if (panel) panel.classList.add('active');
         if (btn) btn.classList.add('active');
 
+        if (tabId === 'timesheetTab') refreshArchiveList();   // invoicing on the other tab changes what is unbilled
         if (tabId === 'invoiceTab') {
           syncArchiveEntryStatuses();
           renderInvoiceEntrySelector();
@@ -9641,17 +9645,24 @@
         if (panel && panel.dataset.open === 'true') scrollToArchivePanel();
       });
       document.getElementById('hideArchiveButton')?.addEventListener('click', () => toggleArchiveDrawer(false));
-      document.getElementById('archiveDates').addEventListener('change', () => {
-        loadArchiveDay();
-        const panel = document.getElementById('archivePanel');
-        if (panel && panel.dataset.open === 'true') {
-          panel.style.maxHeight = panel.scrollHeight + 40 + 'px';
-        }
+      document.getElementById('arSearch').addEventListener('input', e => { arView.find = e.target.value; arView.open = ''; arView.weeks = 6; refreshArchiveList(); });
+      document.getElementById('arSearch').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+      document.getElementById('arFilter').addEventListener('click', e => {
+        const b = e.target.closest('button[data-show]'); if (!b) return;
+        arView.show = b.dataset.show; arView.weeks = 6; refreshArchiveList();
       });
-      document.getElementById('loadArchiveButton').addEventListener('click', loadArchiveDay);
-      document.getElementById('deleteArchiveButton').addEventListener('click', deleteArchiveDay);
-      document.getElementById('restoreArchiveButton').addEventListener('click', restoreArchiveDay);
-      document.getElementById('downloadArchiveCSVButton').addEventListener('click', downloadSelectedArchiveCSV);
+      document.getElementById('arList').addEventListener('click', e => {
+        const more = e.target.closest('.desc-toggle');
+        if (more) { more.textContent = more.previousElementSibling.classList.toggle('expanded') ? 'See less' : 'See more'; return; }
+        const b = e.target.closest('button[data-act]'); if (!b) return;
+        const act = b.dataset.act, box = b.closest('.ar-day'), id = box ? box.dataset.id : '';
+        if (act === 'toggle') { arView.open = arView.open === id ? '' : id; refreshArchiveList(); }
+        else if (act === 'more') { arView.weeks += 12; refreshArchiveList(); }
+        else if (act === 'mark') markArchivedJob(b.dataset.job);
+        else if (act === 'excel') downloadArchiveDay(id);
+        else if (act === 'restore') restoreArchiveDay(id);
+        else if (act === 'delete') deleteArchiveDay(id);
+      });
       document.getElementById('downloadAllArchivesButton').addEventListener('click', downloadAllArchivesZip);
 
       function gpsLinkHtml(e) {
