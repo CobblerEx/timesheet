@@ -36,7 +36,7 @@
       var DB_NAME = 'timesheet-app', DB_VERSION = 1;
       var KV = 'kv', PHOTOS = 'photos', META = 'meta';
       // Keys still read with localStorage directly elsewhere in the app.
-      var LS_ONLY = { appTheme: 1, qtiAiCfg: 1, jobTimer: 1, qaRecentMaterials_v1: 1, qtiMinimized: 1, __t: 1 };
+      var LS_ONLY = { appTheme: 1, appAccent: 1, qtiAiCfg: 1, jobTimer: 1, qaRecentMaterials_v1: 1, qtiMinimized: 1, __t: 1 };
 
       var mem = new Map();
       var db = null;
@@ -264,16 +264,23 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <!-- Colour scheme: set before the page draws so it never flashes the wrong colours.
-         Saved per phone in localStorage "appTheme": ember, daylight or auto (follow the phone). -->
+         Saved per phone in localStorage "appTheme": ember (dark), daylight or auto (follow the phone),
+         and "appAccent": the main colour. -->
     <script>
     (function () {
       var THEME_BAR = { ember: '#1a1a1a', daylight: '#ffffff' };
       var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+      var ACCENTS = ['flame', 'orange', 'blue', 'green', 'purple', 'pink'], START_ACCENT = 'flame';
       function pref() { try { return localStorage.getItem('appTheme') || 'ember'; } catch (e) { return 'ember'; } }
+      function accent() {
+        var a = null; try { a = localStorage.getItem('appAccent'); } catch (e) {}
+        return ACCENTS.indexOf(a) < 0 ? START_ACCENT : a;
+      }
       function apply() {
         var p = pref();
         var t = p === 'auto' ? (mq && mq.matches ? 'daylight' : 'ember') : (p === 'daylight' ? 'daylight' : 'ember');
         document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.setAttribute('data-accent', accent());
         var m = document.querySelector('meta[name="theme-color"]');
         if (m) m.setAttribute('content', THEME_BAR[t]);
       }
@@ -282,6 +289,11 @@
         apply();
       };
       window.getAppThemePref = pref;
+      window.setAppAccent = function (a) {
+        try { localStorage.setItem('appAccent', a); } catch (e) {}
+        apply();
+      };
+      window.getAppAccent = accent;
       apply();
       if (mq) {
         var onChange = function () { if (pref() === 'auto') apply(); };
@@ -294,7 +306,10 @@
       /* ── Colour schemes ─────────────────────────────────────────────────
          Every colour in the app comes from these names. Ember is the default;
          Daylight is the light scheme. --acc-rgb, --sf-rgb and --hl-rgb are
-         "r,g,b" so they can be used as rgba(var(--acc-rgb), .3). */
+         "r,g,b" so they can be used as rgba(var(--acc-rgb), .3).
+         The main colour (--acc and its shades) also has a set for each choice in
+         Settings, one for dark and one for Daylight. White text sits on --acc and
+         --acc is used as text, so a new one must be readable both ways. */
       :root {
         color-scheme: dark;
         --bg1:#1a1a1a; --bg2:#2c3e50;
@@ -302,7 +317,7 @@
         --ink:#e0e0e0; --ink2:#bbb; --mute:#888;
         --sf:#1e1e1e; --sf-rgb:30,30,30; --sf2:#2a2a2a; --sf3:#333; --inp:#222; --line:#444; --hl-rgb:255,255,255;
         --ok-tx:#7CFF9B; --bad-tx:#ff6b7a; --warn-tx:#ffd86a; --info-tx:#9fc3ff; --pur-tx:#b07aff;
-        --bar:#161616; --shadow:0 0 24px rgba(255,69,0,.25);
+        --bar:#161616; --shadow:0 0 24px rgba(var(--acc-rgb),.25);
       }
       html[data-theme="daylight"] {
         color-scheme: light;
@@ -313,6 +328,16 @@
         --ok-tx:#1b7a3d; --bad-tx:#c0283a; --warn-tx:#8a5d00; --info-tx:#1f5fbf; --pur-tx:#6a3fc0;
         --bar:#ffffff; --shadow:0 1px 3px rgba(16,24,40,.08),0 4px 14px rgba(16,24,40,.06);
       }
+      html[data-accent="flame"] { --acc:#2b7fff; --acc-rgb:43,127,255; --acc-dk:#1259c9; --acc-hi:#ff8f3f; --acc-pale:#ffc79a; --bg2:#17335e; } /* a gas flame: blue with orange tips */
+      html[data-accent="blue"] { --acc:#2b7fff; --acc-rgb:43,127,255; --acc-dk:#1259c9; --acc-hi:#6ba8ff; --acc-pale:#b5d3ff; --bg2:#17335e; }
+      html[data-accent="green"] { --acc:#1f9d55; --acc-rgb:31,157,85; --acc-dk:#14713c; --acc-hi:#46d184; --acc-pale:#a9efc8; --bg2:#173f2d; }
+      html[data-accent="purple"] { --acc:#9d61f7; --acc-rgb:157,97,247; --acc-dk:#6f36c9; --acc-hi:#bb8fff; --acc-pale:#dcc7ff; --bg2:#33265a; }
+      html[data-accent="pink"] { --acc:#ec3f86; --acc-rgb:236,63,134; --acc-dk:#b81f60; --acc-hi:#ff7cb0; --acc-pale:#ffc2db; --bg2:#4a2038; }
+      html[data-accent="flame"][data-theme="daylight"] { --acc:#1d63d8; --acc-rgb:29,99,216; --acc-dk:#174fae; --acc-hi:#b84300; --acc-pale:#8f3600; --bg1:#f3f6fb; --bg2:#dbe5f3; }
+      html[data-accent="blue"][data-theme="daylight"] { --acc:#1d63d8; --acc-rgb:29,99,216; --acc-dk:#174fae; --acc-hi:#1a58c2; --acc-pale:#16489c; --bg1:#f3f6fb; --bg2:#dbe5f3; }
+      html[data-accent="green"][data-theme="daylight"] { --acc:#167a43; --acc-rgb:22,122,67; --acc-dk:#0f5f33; --acc-hi:#136c3b; --acc-pale:#0e552e; --bg1:#f2f8f4; --bg2:#dbebe1; }
+      html[data-accent="purple"][data-theme="daylight"] { --acc:#7a3fe0; --acc-rgb:122,63,224; --acc-dk:#5f2cb8; --acc-hi:#6d35cb; --acc-pale:#55289f; --bg1:#f6f4fb; --bg2:#e5ddf3; }
+      html[data-accent="pink"][data-theme="daylight"] { --acc:#cc2569; --acc-rgb:204,37,105; --acc-dk:#a51a53; --acc-hi:#b81f5e; --acc-pale:#8f1648; --bg1:#fbf4f7; --bg2:#f1dde6; }
       * {
         -webkit-tap-highlight-color: rgba(var(--acc-rgb), 0.3);
         -webkit-touch-callout: none;
@@ -2296,8 +2321,8 @@
       .theme-pick button:hover { transform:none; box-shadow:none; border-color:rgba(var(--acc-rgb),.5); }
       .theme-pick button[aria-checked="true"] { border:2px solid var(--acc); background:rgba(var(--acc-rgb),.1); }
       .tp-sw { width:34px; height:22px; border-radius:6px; border:1px solid rgba(127,127,127,.4); }
-      .tp-ember { background:linear-gradient(135deg,#1e1e1e 55%,#ff4500 55%); }
-      .tp-day { background:linear-gradient(135deg,#ffffff 55%,#d9420b 55%); }
+      .tp-ember { background:linear-gradient(135deg,#1e1e1e 55%,var(--acc) 55%); }
+      .tp-day { background:linear-gradient(135deg,#ffffff 55%,var(--acc) 55%); }
       .tp-auto { background:linear-gradient(90deg,#1e1e1e 50%,#ffffff 50%); }
       .theme-pick-note { font-size:.74rem; color:var(--mute); padding:0 1rem .6rem; }
 
@@ -2604,9 +2629,18 @@
         </div>
 
         <!-- Data -->
-        <div class="settings-group-label">Colour scheme</div>
-        <div class="theme-pick" id="themePick" role="radiogroup" aria-label="Colour scheme">
-          <button type="button" role="radio" data-theme-pref="ember"><span class="tp-sw tp-ember"></span>Ember</button>
+        <div class="settings-group-label">Colour</div>
+        <div class="theme-pick" id="accentPick" role="radiogroup" aria-label="Colour">
+          <button type="button" role="radio" data-accent-pref="flame"><span class="tp-sw" style="background:linear-gradient(135deg,#2b7fff 60%,#ff8f3f 60%)"></span>Blue Flame</button>
+          <button type="button" role="radio" data-accent-pref="orange"><span class="tp-sw" style="background:#ff4500"></span>Orange</button>
+          <button type="button" role="radio" data-accent-pref="blue"><span class="tp-sw" style="background:#2b7fff"></span>Blue</button>
+          <button type="button" role="radio" data-accent-pref="green"><span class="tp-sw" style="background:#1f9d55"></span>Green</button>
+          <button type="button" role="radio" data-accent-pref="purple"><span class="tp-sw" style="background:#9d61f7"></span>Purple</button>
+          <button type="button" role="radio" data-accent-pref="pink"><span class="tp-sw" style="background:#ec3f86"></span>Pink</button>
+        </div>
+        <div class="settings-group-label">Dark or light</div>
+        <div class="theme-pick" id="themePick" role="radiogroup" aria-label="Dark or light">
+          <button type="button" role="radio" data-theme-pref="ember"><span class="tp-sw tp-ember"></span>Dark</button>
           <button type="button" role="radio" data-theme-pref="daylight"><span class="tp-sw tp-day"></span>Daylight</button>
           <button type="button" role="radio" data-theme-pref="auto"><span class="tp-sw tp-auto"></span>Auto</button>
         </div>
@@ -15426,7 +15460,7 @@
       // The file lists the keys it knows (payload.keys), so restoring it leaves
       // anything added to the app later alone. New keys: add them to a list above.
       // These live in plain localStorage, not in the app store.
-      const LOCAL_ONLY_KEYS_V2 = ['qaRecentMaterials_v1', 'appTheme'];
+      const LOCAL_ONLY_KEYS_V2 = ['qaRecentMaterials_v1', 'appTheme', 'appAccent'];
       // Left out on purpose: qtiAiCfg (holds the private AI key), onlineBackup
       // (holds the GitHub key) and jobTimer (an old running clock would come
       // back and log wrong hours).
@@ -21666,7 +21700,15 @@
       function markPick() {
         const cur = typeof window.getAppThemePref === 'function' ? window.getAppThemePref() : 'ember';
         pick.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.themePref === cur)));
+        const acc = typeof window.getAppAccent === 'function' ? window.getAppAccent() : 'orange';
+        $('accentPick').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.accentPref === acc)));
       }
+      $('accentPick').addEventListener('click', e => {
+        const b = e.target.closest('button[data-accent-pref]');
+        if (!b || typeof window.setAppAccent !== 'function') return;
+        window.setAppAccent(b.dataset.accentPref);
+        markPick();
+      });
       pick.addEventListener('click', e => {
         const b = e.target.closest('button[data-theme-pref]');
         if (!b || typeof window.setAppTheme !== 'function') return;
