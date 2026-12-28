@@ -2160,11 +2160,16 @@
       #arMore { width:100%; margin:.3rem 0 0; min-height:46px; background:var(--sf2); color:var(--ink); border:1px solid rgba(var(--hl-rgb),.14); }
       .ar-none { padding:1.4rem .5rem; text-align:center; color:var(--ink2); line-height:1.5; }
       .wk-nav { display:flex; align-items:center; gap:.5rem; margin-bottom:.7rem; }
-      .wk-nav b { flex:1; text-align:center; line-height:1.35; }
+      .wk-nav select { flex:1; min-width:0; margin:0; min-height:44px; font-weight:700; }
+      .wk-weeks { display:grid; grid-template-columns:repeat(auto-fill,minmax(6.4rem,1fr)); gap:.4rem; margin-bottom:.7rem; }
+      .wk-weeks button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; margin:0; min-height:48px; padding:.3rem .2rem; font-size:.82rem; line-height:1.3; white-space:nowrap; background:var(--sf2); color:var(--ink); border:1px solid rgba(var(--hl-rgb),.14); }
+      .wk-weeks small { font-size:.8rem; font-weight:400; color:var(--ink2); }
+      .wk-weeks button[aria-pressed="true"] { background:var(--acc); color:#fff; border-color:var(--acc); }
+      .wk-weeks button[aria-pressed="true"] small { color:#fff; }
       .wk-nav button { margin:0; min-width:48px; min-height:44px; padding:0; font-size:1.5rem; line-height:1; background:var(--sf2); color:var(--ink); border:1px solid rgba(var(--hl-rgb),.14); }
       .wk-nav button:disabled { opacity:.35; }
-      .wk-day { display:flex; justify-content:space-between; gap:.75rem; padding:.5rem .2rem; border-bottom:1px solid var(--line); }
-      .wk-day small { display:block; color:var(--ink2); font-size:.8rem; }
+      .wk-day { display:flex; justify-content:space-between; gap:.75rem; padding:.4rem .2rem; border-bottom:1px solid var(--line); }
+      .wk-day small { margin-left:.35rem; color:var(--ink2); font-size:.8rem; }
       .wk-day.none { color:var(--mute); }
       .wk-day.total { border-bottom:0; font-weight:700; font-size:1.05rem; }
       .wk-note { margin:.3rem 0 .2rem; font-size:.86rem; line-height:1.45; color:var(--warn-tx); }
@@ -2834,10 +2839,11 @@
         </div>
         <div class="saved-materials-body">
           <div class="wk-nav">
-            <button type="button" id="wkPrev" aria-label="Week before">‹</button>
-            <b id="wkRange" role="status"></b>
-            <button type="button" id="wkNext" aria-label="Week after">›</button>
+            <button type="button" id="wkPrev" aria-label="Month before">‹</button>
+            <select id="wkMonth" aria-label="Month"></select>
+            <button type="button" id="wkNext" aria-label="Month after">›</button>
           </div>
+          <div id="wkWeeks" class="wk-weeks" role="group" aria-label="Weeks in this month"></div>
           <label id="wkNameWrap" hidden>Whose timesheets <select id="wkName"></select></label>
           <div id="wkDays"></div>
           <div id="wkNote" class="wk-note" role="status" hidden></div>
@@ -6575,7 +6581,7 @@
           const [m1, d1] = part(a), [m2, d2] = part(b);
           return `${m1} ${d1}-${m1 === m2 ? '' : m2 + ' '}${d2}`;
         };
-        let start = '';
+        let start = '', month = '';   // the week shown (its Sunday), and the month being looked through ("2026-12")
 
         // Every job from the archive and the open timesheet: [{ e, date, name, open }]
         function allJobs() {
@@ -6595,8 +6601,28 @@
           });
           return out;
         }
-        function readWeek() {
-          const end = addDays(start, 6), jobs = allJobs().filter(j => j.date >= start && j.date <= end);
+        // Months with timesheets, newest first, plus this month and the one on the screen
+        const monthsOf = all => [...new Set([localDateStr().slice(0, 7), month, ...all.filter(j => isYmd(j.date)).map(j => j.date.slice(0, 7))])].sort().reverse();
+        // Every week that touches the month: [{ start, jobs }], without empty weeks that haven't come yet
+        function weeksOf(m, all) {
+          const out = [], today = localDateStr();
+          for (let s = sundayOf(m + '-01'); s.slice(0, 7) <= m; s = addDays(s, 7)) {
+            const end = addDays(s, 6), jobs = all.filter(j => j.date >= s && j.date <= end);
+            if (s <= today || jobs.length) out.push({ start: s, jobs });
+          }
+          return out;
+        }
+        function goToMonth(m) {
+          const all = allJobs(), weeks = weeksOf(m, all);
+          if (!weeks.length) return;
+          month = m;
+          // Its last week with work in that month
+          start = (weeks.filter(w => w.jobs.some(j => j.date.slice(0, 7) === m)).pop() || weeks[weeks.length - 1]).start;
+          render(all);
+        }
+
+        function readWeek(all = allJobs()) {
+          const end = addDays(start, 6), jobs = all.filter(j => j.date >= start && j.date <= end);
           const names = [...new Map(jobs.filter(j => j.name).map(j => [nameKey(j.name), j.name]).reverse()).values()]; // newest spelling
           const pick = names.length > 1 ? $('wkName').value : '';
           const mine = pick && names.some(n => nameKey(n) === pick) ? jobs.filter(j => !j.name || nameKey(j.name) === pick) : jobs;
@@ -6608,17 +6634,24 @@
             who: (pick ? names.filter(n => nameKey(n) === pick) : names).join(' and ') || $('employee').value || _ls.getItem('savedEmployeeName') || '' };
         }
 
-        function render() {
-          let w = readWeek();
+        function render(all = allJobs()) {
+          let w = readWeek(all);
           const sel = $('wkName'), was = sel.value;
           sel.innerHTML = '<option value="">Everyone</option>' + w.names.map(n => `<option value="${esc(nameKey(n))}">${esc(n)}</option>`).join('');
           sel.value = w.names.some(n => nameKey(n) === was) ? was : '';
           $('wkNameWrap').hidden = w.names.length < 2;
-          w = readWeek();
-          $('wkRange').textContent = `${words(start, DAY)} to ${words(w.end, { ...DAY, year: 'numeric' })}`;
-          $('wkNext').disabled = addDays(start, 7) > localDateStr();
-          $('wkDays').innerHTML = w.days.map(d => `<div class="wk-day${d.list.length ? '' : ' none'}"><span>${esc(words(d.date, DAY))}<small>${d.list.length
-            ? `${d.list.length} job${d.list.length === 1 ? '' : 's'}${d.list.some(j => j.open) ? ', on the open timesheet' : ''}` : 'Nothing entered'}</small></span><span>${d.list.length ? formatHours(d.hours) : '—'}</span></div>`).join('')
+          w = readWeek(all);
+          const months = monthsOf(all), at = months.indexOf(month);
+          $('wkMonth').innerHTML = months.map(m => `<option value="${m}">${esc(words(m + '-01', { month: 'long', year: 'numeric' }))}</option>`).join('');
+          $('wkMonth').value = month;
+          $('wkPrev').disabled = at === months.length - 1;
+          $('wkNext').disabled = at === 0;
+          $('wkWeeks').innerHTML = weeksOf(month, all).map(x => {
+            const jobs = w.pick ? x.jobs.filter(j => !j.name || nameKey(j.name) === w.pick) : x.jobs;
+            return `<button type="button" data-start="${x.start}" aria-pressed="${x.start === start}">${esc(fileDates(x.start, addDays(x.start, 6)))}<small>${jobs.length ? formatHours(jobs.reduce((t, j) => t + hoursOf(j.e), 0)) : 'None'}</small></button>`;
+          }).join('');
+          $('wkDays').innerHTML = w.days.map(d => `<div class="wk-day${d.list.length ? '' : ' none'}"><span>${esc(words(d.date, DAY))}${d.list.length
+            ? ` <small>${d.list.length} job${d.list.length === 1 ? '' : 's'}${d.list.some(j => j.open) ? ', on the open timesheet' : ''}</small>` : ''}</span><span>${d.list.length ? formatHours(d.hours) : '—'}</span></div>`).join('')
             + `<div class="wk-day total"><span>Week total</span><span>${formatHours(w.total)}</span></div>`;
           const noTime = w.days.flatMap(d => d.list).filter(j => !hoursOf(j.e)).length;
           note(!w.count ? 'There are no timesheets in this week.' : noTime ? `${noTime} job${noTime === 1 ? ' has' : 's have'} no hours. Check the times before you send it.` : '');
@@ -6692,16 +6725,21 @@
           // Sunday to Tuesday you are most likely sending the week that just ended
           const today = localDateStr(), sun = sundayOf(today);
           start = today <= addDays(sun, 2) ? addDays(sun, -7) : sun;
+          const end = addDays(start, 6);
+          month = (end < today ? end : today).slice(0, 7);
           render();
           modal.classList.add('show'); modal.setAttribute('aria-hidden', 'false');
         }
         function close() { modal.classList.remove('show'); modal.setAttribute('aria-hidden', 'true'); }
-        const move = n => { start = addDays(start, n); render(); };
+        // To the next month that has timesheets, older (1) or newer (-1)
+        const step = n => { const months = monthsOf(allJobs()), m = months[months.indexOf(month) + n]; if (m) goToMonth(m); };
         $('sendWeekButton').addEventListener('click', open);
         $('wkCloseBtn').addEventListener('click', close);
-        $('wkPrev').addEventListener('click', () => move(-7));
-        $('wkNext').addEventListener('click', () => move(7));
-        $('wkName').addEventListener('change', render);
+        $('wkPrev').addEventListener('click', () => step(1));
+        $('wkNext').addEventListener('click', () => step(-1));
+        $('wkMonth').addEventListener('change', e => goToMonth(e.target.value));
+        $('wkWeeks').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { start = b.dataset.start; render(); } });
+        $('wkName').addEventListener('change', () => render());
         $('wkSendBtn').addEventListener('click', send);
         $('wkDaysBtn').addEventListener('click', sendDays);
         modal.addEventListener('click', e => { if (e.target === modal) close(); });
