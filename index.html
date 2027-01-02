@@ -756,12 +756,12 @@
           display:grid;
           /* minmax(0,…): plain 1fr can't shrink below the - / + buttons, which
              pushed the right-hand boxes over the edge of the card. */
-          grid-template-columns:repeat(6,minmax(0,1fr));
+          grid-template-columns:112px minmax(0,1fr) minmax(0,1.6fr);
           grid-template-areas:
-            "desc   desc   desc   desc   desc   desc"
-            "qty    qty    qty    unit   unit   unit"
-            "dist   dist   markup markup price  price"
-            "amount amount amount amount action action";
+            "desc   desc   desc"
+            "qty    unit   dist"
+            "markup markup price"
+            "amount amount action";   /* cost sits right above the sell price */
           gap:.5rem;
           background:rgba(var(--sf-rgb),.95);
           border:1px solid var(--bd);
@@ -775,8 +775,9 @@
         .ir-dist   { grid-area:dist; }
         .ir-markup { grid-area:markup; }
         .ir-price  { grid-area:price; }
-        .ir-amount { grid-area:amount; align-self:center; }
-        .ir-action { grid-area:action; align-self:center; justify-self:end; }
+        .ir-amount { grid-area:amount; align-self:stretch; }
+        .ir-action { grid-area:action; align-self:stretch; display:flex; align-items:center; justify-content:flex-end; margin-left:-.5rem; }
+        .ir-qty .qty-step-btn { width:36px; }
         /* Description – full width, prominent */
         .ir-desc {
           padding-bottom:.6rem;
@@ -806,6 +807,7 @@
           font-size:.95rem;
           padding:.45rem .4rem;
           min-height:44px;
+          min-width:0;
           margin:0;
         }
         .ir-cell input[type="number"] { -moz-appearance:textfield; appearance:textfield; }
