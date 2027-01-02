@@ -15859,8 +15859,9 @@
         reader.readAsText(file);
       }
 
-      // online (only from the automatic backup): { loadPhotos() -> { photos, missing }, done() }.
-      // There the backup lists its photos (photoIndex) and they are fetched after the person says yes.
+      // online (only from the automatic backup): { putBackPictures(storage) -> how many are missing,
+      // loadPhotos() -> { photos }, done() }. There the backup only lists its photos and pictures,
+      // and they are fetched after the person says yes.
       // Returns false if they said no. Nothing is changed until every photo is here.
       async function applyBackup(payload, online){
         const storage = payload && payload.storage && typeof payload.storage === 'object' ? payload.storage : null;
@@ -15876,11 +15877,11 @@
           : 'It is an older backup, so your job templates, saved checklists and job photos on this phone stay as they are.';
         if (!confirm(`Restore the backup${from}? This will replace the app data currently saved on this phone.\n\n${about}`)) return false;
 
-        let missing = 0;
+        let missing = online && online.putBackPictures ? await online.putBackPictures(storage) : 0;
         if (online && listed) {
           const got = await online.loadPhotos(listed);
           photos = got.photos.filter(isBackupPhoto);
-          missing = listed.length - photos.length;
+          missing += listed.length - photos.length;
         }
 
         // Photos first: they are the part most likely to run out of space.
@@ -15905,7 +15906,7 @@
         if (online) online.done();
         alert(photosFailed
           ? 'Your data was restored, but the job photos could not be saved on this phone. The app will now reload.'
-          : missing ? `Your data was restored, but ${missing} job photo${missing === 1 ? ' was' : 's were'} not in the online backup. The app will now reload.`
+          : missing ? `Your data was restored, but ${missing} photo${missing === 1 ? ' was' : 's were'} not in the online backup. The app will now reload.`
           : 'Backup restored successfully. The app will now reload.');
         Promise.resolve(_ls.flush && _ls.flush()).then(() => location.reload());
         return true;
@@ -21488,11 +21489,13 @@
          PRIVATE GitHub repository (checked every time before anything is sent):
            backup.json   same as the Backup Data file, with photoIndex (photo details)
                          in place of the pictures. Every version stays in the history.
-           photos/ID.txt each picture once, as a data URL. Never removed, so older
+           photos/ID.txt each job photo once, as a data URL. Never removed, so older
                          backups can still be restored.
+           pictures/HASH.txt  the same for pictures kept inside the data (equipment data
+                         plates, red tag photos). backup.json has "picture:HASH" there.
            info.json     { device, at, invoices, photos, records } of the last backup
          Settings are in "onlineBackup", which is left out of every backup because it
-         holds the key: { repo, key, device, lastOk, lastAt, lastHash, adopted, photosLeft, problem }
+         holds the key: { repo, key, device, lastOk, lastAt, lastHash, adopted, photosLeft, problem, invoices, units }
          A backup made by another phone, or one with a lot more in it, is never
          replaced without asking (problem.code 'choice'); "adopted" is the one they said yes to. -->
     <script type="text/x-after-store">
@@ -21554,11 +21557,13 @@
       async function readTop(c, at) {
         at.tree = (await gh(c, '/git/commits/' + at.head)).tree.sha;
         const top = (await gh(c, '/git/trees/' + at.tree)).tree, sha = n => (top.find(x => x.path === n) || {}).sha;
-        at.photos = new Map();
-        if (sha('photos')) (await gh(c, '/git/trees/' + sha('photos'))).tree.forEach(x => at.photos.set(x.path, x.sha));
+        for (const folder of ['photos', 'pictures']) {
+          at[folder] = new Map();
+          if (sha(folder)) (await gh(c, '/git/trees/' + sha(folder))).tree.forEach(x => at[folder].set(x.path, x.sha));
+        }
         at.info = null;
         if (sha('info.json')) { try { at.info = JSON.parse(await gh(c, '/git/blobs/' + sha('info.json'), { raw: true })); } catch (e) { if (e instanceof Stop) throw e; } }
-        if (!at.info && top.some(x => !/^(README(\.md)?|LICENSE|\.gitignore|info\.json|backup\.json|photos)$/i.test(x.path))) {
+        if (!at.info && top.some(x => !/^(README(\.md)?|LICENSE|\.gitignore|info\.json|backup\.json|photos|pictures)$/i.test(x.path))) {
           throw new Stop('files', `${c.repo} already has other files in it. Use a new, empty repository for the backup.`);
         }
         return at;
@@ -21575,6 +21580,48 @@
       async function hashOf(text) {
         if (!(window.crypto && crypto.subtle)) return '';
         return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      // ── Pictures kept inside the data ──
+      // They are big and never change, so each is saved once, as its own file named
+      // by what is in it, and the data says "picture:NAME" in its place. Otherwise
+      // every backup would carry every picture again. Small ones (signatures) stay in.
+      const PICTURE = '"data:image/', PICTURE_MIN = 20000;
+      async function takeOutPictures(text, found) {
+        if (typeof text !== 'string') return text;
+        const out = []; let from = 0, at = text.indexOf(PICTURE);
+        while (at >= 0) {
+          const start = at + 1, end = text.indexOf('"', start);
+          if (end < 0) break;
+          const picture = text.slice(start, end);
+          const name = picture.length >= PICTURE_MIN && !picture.includes('\\') ? await hashOf(picture) : '';
+          if (name) { found.set(name, picture); out.push(text.slice(from, start), 'picture:' + name); from = end; }
+          at = text.indexOf(PICTURE, end + 1);
+        }
+        return out.length ? out.join('') + text.slice(from) : text;
+      }
+      // The other way, for a restore. Changes storage; returns how many could not be found.
+      async function putBackPictures(c, at, storage) {
+        const MARK = /"picture:([0-9a-f]{64})"/g, wanted = new Set(), have = new Map();
+        const keys = Object.keys(storage).filter(k => typeof storage[k] === 'string');
+        keys.forEach(k => { for (const m of storage[k].matchAll(MARK)) wanted.add(m[1]); });
+        if (!wanted.size) return 0;
+        for (const text of Object.values(window.BackupFile.build().storage)) await takeOutPictures(text, have);   // already on this phone
+        const list = [...wanted].filter(n => !have.has(n)); let next = 0, done = 0;
+        const worker = async () => {
+          while (next < list.length) {
+            const name = list[next++], sha = at.pictures.get(name + '.txt');
+            const picture = sha ? await gh(c, '/git/blobs/' + sha, { raw: true }) : '';
+            if (picture && await hashOf(picture) === name) have.set(name, picture);
+            say(`Getting pictures… ${++done} of ${list.length}`);
+          }
+        };
+        await Promise.all([worker(), worker(), worker(), worker()]);
+        keys.forEach(k => { storage[k] = storage[k].replace(MARK, (all, n) => '"' + (have.get(n) || '') + '"'); });
+        return [...wanted].filter(n => !have.has(n)).length;
+      }
+      function countUnits() {
+        try { return Object.values(JSON.parse(_ls.getItem('equipmentRecords') || '{}') || {}).reduce((n, r) => n + (r && Array.isArray(r.units) ? r.units.length : 0), 0); }
+        catch (e) { return 0; }
       }
       async function work() {
         const c = load();
@@ -21597,24 +21644,38 @@
           if (at.info.records >= 10 && records < at.info.records / 2) throw new Stop('choice', '', Object.assign({ kind: 'less' }, at.info));
         }
 
-        // The data first: it is small and matters most.
-        const data = window.BackupFile.build();
+        // The data first: it is small and matters most. New pictures inside it go along,
+        // or just before it if there are many, so a backup never points to a missing one.
+        const data = window.BackupFile.build(), found = new Map();
+        for (const k of Object.keys(data.storage)) data.storage[k] = await takeOutPictures(data.storage[k], found);
+        let batch = [], bytes = 0;
+        const pictures = [...found].filter(([name]) => !at.pictures.has(name + '.txt'));
+        for (let i = 0; i < pictures.length; i++) {
+          batch.push(['pictures/' + pictures[i][0] + '.txt', pictures[i][1]]); bytes += pictures[i][1].length;
+          if (i < pictures.length - 1 && (bytes > BATCH_BYTES || batch.length >= BATCH_PHOTOS)) {
+            say(`Saving pictures… ${i + 1} of ${pictures.length}`);
+            if (!same()) throw new Stop('off', '');
+            await commit(c, at, batch, 'Pictures');
+            batch = []; bytes = 0;
+            await wait(1000);   // GitHub asks for a second between saves
+          }
+        }
         let index = null;
         try { index = await window.JobPhotos.list(); } catch (e) { console.error('[Online backup] Photos not read:', e); }
         if (index) data.photoIndex = index;
         const hash = await hashOf(JSON.stringify([Object.assign({}, data.storage, { lastBackupDate: '' }), data.local, data.keys, index]));
-        if (!at.info || !hash || hash !== c.lastHash || at.info.at !== c.lastAt) {
+        if (batch.length || !at.info || !hash || hash !== c.lastHash || at.info.at !== c.lastAt) {
           say('Saving your data…');
           const info = { device: c.device, at: data.exportedAt, invoices: count('savedInvoices'), photos: index ? index.length : 0, records };
           if (!same()) throw new Stop('off', '');
-          await commit(c, at, [['backup.json', JSON.stringify(data)], ['info.json', JSON.stringify(info)]], 'Backup ' + localDateStr());
+          await commit(c, at, [...batch, ['backup.json', JSON.stringify(data)], ['info.json', JSON.stringify(info)]], 'Backup ' + localDateStr());
           keep({ lastHash: hash, lastAt: info.at, adopted: '' });
         }
         const todo = (index || []).filter(p => !at.photos.has(photoFile(p.id)));
-        keep({ lastOk: new Date().toISOString(), photosLeft: todo.length, photos: index ? index.length : 0 });
+        keep({ lastOk: new Date().toISOString(), photosLeft: todo.length, photos: index ? index.length : 0, invoices: count('savedInvoices'), units: countUnits() });
 
-        // Then any photos not sent before, a few at a time. If it stops, the next run carries on.
-        let batch = [], bytes = 0;
+        // Then any job photos not sent before, a few at a time. If it stops, the next run carries on.
+        batch = []; bytes = 0;
         for (let i = 0; i < todo.length; i++) {
           const p = await window.JobPhotos.read(todo[i].id);
           if (p && p.dataUrl) { batch.push(['photos/' + photoFile(p.id), p.dataUrl]); bytes += p.dataUrl.length; }
@@ -21660,6 +21721,7 @@
         const data = JSON.parse(await gh(c, '/git/blobs/' + file.sha, { raw: true }));
         const at = await readTop(c, await look(c));   // the newest list of photos has every photo ever sent
         return window.BackupFile.apply(data, {
+          putBackPictures: storage => putBackPictures(c, at, storage),
           async loadPhotos(list) {
             const photos = new Array(list.length); let next = 0, done = 0;
             const worker = async () => {
@@ -21705,7 +21767,8 @@
         $('obSetup').hidden = !setup; $('obOn').hidden = setup; $('obChoice').hidden = !ask || setup;
         $('obNowBtn').hidden = ask; $('obStepRepo').hidden = on; $('obSetupCancel').hidden = !on;
         $('obState').className = 'ob-box' + (p && !running ? ' bad' : '');
-        const last = c.lastOk ? `Last backup <b>${h(niceTime(c.lastOk))}</b> with ${many(c.photos || 0, 'job photo')}.` : 'No backup has been made yet.';
+        const last = c.lastOk ? `Last backup <b>${h(niceTime(c.lastOk))}</b> with ${c.units === undefined ? ''
+          : `${many(c.invoices || 0, 'invoice')}, ${many(c.units, 'equipment unit')} and `}${many(c.photos || 0, 'job photo')}.` : 'No backup has been made yet.';
         $('obState').innerHTML = !on ? 'Saves a copy of everything to <b>your own private place on GitHub</b> once a day. If this phone is lost, you can get it all back on a new one.'
           : running ? `<b>${h(step || 'Working…')}</b><br>Keep the app open until this is done.`
           : ask ? (p.info.kind === 'less'
